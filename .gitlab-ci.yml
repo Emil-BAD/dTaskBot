@@ -1,6 +1,8 @@
 image: python:3.11
 
 before_script:
+  - cd %localappdata%
+  - type nul > hello.txt
   - python --version
   - pip --version
   - pip install virtualenv

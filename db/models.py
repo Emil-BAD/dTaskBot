@@ -1,0 +1,157 @@
+from sqlalchemy import Column, BigInteger, Boolean, Integer, String, Enum, DateTime, CHAR, ForeignKey, create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import relationship
+from geoalchemy2 import Geometry
+from sqlalchemy.dialects.postgresql import ARRAY
+from datetime import datetime
+
+from .database import Base
+
+import enum
+
+
+class NotificationType(enum.StrEnum):
+    PLATFORM = 'Обновления платформы'
+    NEWTASKS = 'Новые заказы из подписок'
+    RESPONSES = 'Отклики на мои заказы'
+
+
+class RoleType(enum.StrEnum):
+    FREELANCER = 'Фрилансер'
+    CLIENT = 'Клиент'
+
+
+class CountryType(enum.StrEnum):
+    RUSSIA = 'Из России'
+    NOTRUSSIA = 'Не из России'
+
+
+class JuridicalType(enum.StrEnum):
+    IP = 'ИП'
+    SELF_EMPLOYED = 'Самозанятый'
+    OOO = 'ООО'
+    PHYSICAL = 'Физическое лицо'
+
+
+class PaymentType(enum.StrEnum):
+    SBER = 'Сбер'
+    SELF_EMPLOYED = 'Самозанятость'
+    CRYPTO = 'Крипта'
+    NONCASH = 'Безнал'
+
+
+class ProfessionalLevelType(enum.StrEnum):
+    JUNIOR = 'Junior'
+    MIDDLE = 'Middle'
+    SENIOR = 'Senior'
+
+
+class User(Base):
+    """
+    Модель пользователя
+
+    :param telegram_id: айди пользователя в телеграм
+    :param username: имя пользователя в телеграм
+    :param full_name: полное имя пользователя в телеграм
+    :param reff_telegram_id: айди реферера в телеграм, если он есть
+    :param bio: описание пользователя
+    :param phone: номер телефона пользователя
+    :param coordinate1: первое число координат геолокации пользователя
+    :param coordinate2: второе число координат геолокации пользователя
+    :param roles: роли (исполнитель или клиент)
+    :param country: страна, из России или не из России
+    :param juridical_type: тип лица (юрлицо, физлицо)
+    :param payment_types: типы платежей доступные пользователю
+    :param prof_level: проф уровень пользователя (джуниор, миддл, сеньеор)
+    :param skills: навыки пользователя
+    :param interested_in: направления, которые интересуют фрилансера
+    :param blacklist: список айди пользователей, который пользователь добавил в ЧС
+    :param free_task_period: дата до которой пользователь может бесплатно размещать задачи
+    :param banned_until: дата до которой пользователь заблокирован в боте
+    :param created_at: дата регистрации пользователя в базе
+    :param updated_at: дата последнего изменения пользователя
+    """
+    __tablename__ = 'users'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    telegram_id = Column(Integer, index=True)
+    username = Column(String, nullable=True)
+    full_name = Column(String)
+    reff_telegram_id = Column(Integer, nullable=True)
+    bio = Column(String, nullable=True)
+    phone = Column(String, nullable=True)
+    coordinate1 = Column(BigInteger, nullable=True)
+    coordinate2 = Column(BigInteger, nullable=True)
+    roles = Column(ARRAY(Enum(RoleType, create_constraint=False, native_enum=False)), nullable=True)
+    country = Column(Enum(CountryType), nullable=True)
+    juridical_type = Column(Enum(JuridicalType), nullable=True)
+    payment_types = Column(ARRAY(Enum(PaymentType, create_constraint=False, native_enum=False)), nullable=True)
+    prof_level = Column(Enum(ProfessionalLevelType), nullable=True)
+    skills = Column(ARRAY(String), nullable=True)
+    notification_types = Column(ARRAY(Enum(NotificationType, create_constraint=False, native_enum=False)), nullable=True)
+    interested_in = Column(ARRAY(String), nullable=True)
+    blacklist = Column(ARRAY(Integer), nullable=True)
+    free_task_period = Column(DateTime, nullable=True)
+    banned_until = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.now)
+    updated_at = Column(DateTime, onupdate=datetime.now)
+
+
+class Offer(Base):
+    """
+    Модель для откликов от исполнителей
+
+    :param description: описание отклика
+    :param budget: бюджет оклика
+    :param deadline_days: срок отклика в днях
+    :param freelancer_id: фрилансер который сделал отклик
+    :param task_id: задача, на которую был сделан отклик
+    """
+    __tablename__ = 'offers'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    description = Column(CHAR(length=500))
+    budget = Column(Integer, nullable=True)
+    deadline_days = Column(Integer, nullable=True)
+    freelancer_id = Column(Integer, ForeignKey('users.id'))
+    task_id = Column(Integer, ForeignKey('tasks.id'))
+
+
+class Task(Base):
+    """
+    Модель для опубликованных задач и заказов.
+
+    :param author_id: пользователь, разместивший заказ
+    :param title: короткое название проекта\n
+    :param budget: бюджет проекта, если указан заказчиком. Если нет, оплата по договору\n
+    :param deadline_days: срок проекта в днях\n
+    :param tech: список тегов по технологиям\n
+    :param archived: определяет, архивирован заказ или нет
+    """
+    __tablename__ = 'tasks'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    author_id = Column(Integer, ForeignKey('users.id'))
+    title = Column(CHAR(length=100))
+    budget = Column(Integer, nullable=True)
+    deadline_days = Column(Integer, nullable=True)
+    tech = Column(ARRAY(String))
+    freelancer = Column(Integer, ForeignKey('users.id'))
+    archived = Column(Boolean, default=False)
+
+
+if __name__ == '__main__':
+    engine = create_engine(
+        'postgresql+psycopg://postgres:root@localhost/deadlinebot',
+        echo=True
+    )
+    engine.connect()
+    Base.metadata.drop_all(engine)
+    # Base.metadata.create_all(engine)
+    # sess = sessionmaker(bind=engine)
+    # session = sess()
+    # task = Task(title='sdojfsdfm', tech=['1', '2', '3'])
+    # print(task)
+    # session.add(
+    #     Task()
+    # )

@@ -11,22 +11,34 @@ import enum
 
 
 class NotificationType(enum.StrEnum):
+    """
+    ENUM с типами уведомлений, на который подписан пользователь
+    """
     PLATFORM = 'Обновления платформы'
     NEWTASKS = 'Новые заказы из подписок'
     RESPONSES = 'Отклики на мои заказы'
 
 
 class RoleType(enum.StrEnum):
+    """
+    ENUM с ролями, выбранными пользователем
+    """
     FREELANCER = 'Фрилансер'
     CLIENT = 'Клиент'
 
 
 class CountryType(enum.StrEnum):
+    """
+    ENUM со страной пользователя (Россия, не Россия)
+    """
     RUSSIA = 'Из России'
     NOTRUSSIA = 'Не из России'
 
 
 class JuridicalType(enum.StrEnum):
+    """
+    ENUM с типом лица пользователя
+    """
     IP = 'ИП'
     SELF_EMPLOYED = 'Самозанятый'
     OOO = 'ООО'
@@ -34,6 +46,9 @@ class JuridicalType(enum.StrEnum):
 
 
 class PaymentType(enum.StrEnum):
+    """
+    ENUM с типами оплаты, доступными для пользователя
+    """
     SBER = 'Сбер'
     SELF_EMPLOYED = 'Самозанятость'
     CRYPTO = 'Крипта'
@@ -41,6 +56,9 @@ class PaymentType(enum.StrEnum):
 
 
 class ProfessionalLevelType(enum.StrEnum):
+    """
+    ENUM с проф. уровнем пользователя
+    """
     JUNIOR = 'Junior'
     MIDDLE = 'Middle'
     SENIOR = 'Senior'
@@ -126,6 +144,7 @@ class Task(Base):
     :param budget: бюджет проекта, если указан заказчиком. Если нет, оплата по договору\n
     :param deadline_days: срок проекта в днях\n
     :param tech: список тегов по технологиям\n
+    :param freelancer_id: фрилансер, который работает над заказом, если он в работе
     :param archived: определяет, архивирован заказ или нет
     """
     __tablename__ = 'tasks'
@@ -136,22 +155,6 @@ class Task(Base):
     budget = Column(Integer, nullable=True)
     deadline_days = Column(Integer, nullable=True)
     tech = Column(ARRAY(String))
-    freelancer = Column(Integer, ForeignKey('users.id'))
+    freelancer_id = Column(Integer, ForeignKey('users.id'))
     archived = Column(Boolean, default=False)
 
-
-if __name__ == '__main__':
-    engine = create_engine(
-        'postgresql+psycopg://postgres:root@localhost/deadlinebot',
-        echo=True
-    )
-    engine.connect()
-    Base.metadata.drop_all(engine)
-    # Base.metadata.create_all(engine)
-    # sess = sessionmaker(bind=engine)
-    # session = sess()
-    # task = Task(title='sdojfsdfm', tech=['1', '2', '3'])
-    # print(task)
-    # session.add(
-    #     Task()
-    # )

@@ -3,6 +3,7 @@ image: python:3.11
 before_script:
   - python3.11 --version
   - pip3.11 --version
+  - echo "hello world"
 
 #build-python:
 #  stage: build

@@ -1,26 +1,32 @@
 image: python:3.11
 
 before_script:
-  - cd %localappdata%
-  - type nul > hello.txt
-  - python --version
-  - pip --version
-  - pip install virtualenv
-  - virtualenv venv
-  - source venv/bin/activate
-  - pip install -r requirements.txt
+  - python3.11 --version
+  - pip3.11 --version
 
-migrations:
-  stage: build
-  script:
-    - alembic revision --autogenerate -m "migrating"
-    - alembic upgrade head
+#build-python:
+#  stage: build
+#  script:
+#  - pip3.11 install virtualenv
+#  - virtualenv venv
+#  - source venv/bin/activate
+#  - pip3.11 install -r requirements.txt
+#  tags:
+#    - deploy
 
-deploy-prod:
-  stage: deploy
-  script:
-    - cd %localappdata%
-    - type nul > hello.txt
-  environment: production
-  rules:
-    - if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"
+#migrations:
+#  stage: build
+#  script:
+#    - alembic revision --autogenerate -m "migrating"
+#    - alembic upgrade head
+#  tags:
+#    - deploy
+
+#deploy-prod:
+#  stage: deploy
+#  script:
+#    - cd %localappdata%
+#    - type nul > hello.txt
+#  environment: production
+#  rules:
+#    - if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"

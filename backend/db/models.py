@@ -77,6 +77,22 @@ class UserRelationStatusType(enum.StrEnum):
     BLOCKED = 'Заблокирован'
 
 
+class SubscriptionStatusType(enum.StrEnum):
+    """
+    ENUM с типами статусов подписки (слать, не слать)
+    """
+    SEND = 'Слать'
+    DONTSEND = 'Не слать'
+
+
+class SubscriptionType(enum.StrEnum):
+    """
+    ENUM с типами подписок (и, или)
+    """
+    AND = 'И'
+    OR = 'ИЛИ'
+
+
 class User(Base):
     """
     Модель пользователя
@@ -130,14 +146,18 @@ class Subscription(Base):
 
     :param user_id: айди пользователя
     :param tags: теги, на которые подписан пользователь
-    :param created_at: дата регистрации пользователя в базе
-    :param updated_at: дата последнего изменения пользователя
+    :param status: статус подписки (слать, или не слать)
+    :param type: тип подписки (и, или)
+    :param created_at: дата добавления подписки
+    :param updated_at: дата последнего изменения подписки
     """
     __tablename__ = 'subscriptions'
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     user_id = Column(Integer, ForeignKey('users.id'))
     tags = Column(ARRAY(String(50)), nullable=True)
+    status = Column(Enum(SubscriptionStatusType))
+    type = Column(Enum(SubscriptionType))
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
 

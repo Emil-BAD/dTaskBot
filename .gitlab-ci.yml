@@ -1,12 +1,15 @@
 image: python:3.11
 
+services:
+  - postgres:15.1
+
 before_script:
   - python3.11 --version
   - pip3.11 --version
   - echo "hello world"
 
 build-python:
-  stage: test
+  stage: build
   script:
     - echo "this is test job"
     - cd backend
@@ -16,23 +19,11 @@ build-python:
     - pip3.11 install -r requirements.txt
     - echo "ended building python test job"
 
-#build-python:
-#  stage: build
-#  script:
-#  - pip3.11 install virtualenv
-#  - virtualenv venv
-#  - source venv/bin/activate
-#  - pip3.11 install -r requirements.txt
-#  tags:
-#    - deploy
-
-#migrations:
-#  stage: build
-#  script:
-#    - alembic revision --autogenerate -m "migrating"
-#    - alembic upgrade head
-#  tags:
-#    - deploy
+migrations:
+  stage: build
+  script:
+    - alembic revision --autogenerate -m "migrating"
+    - alembic upgrade head
 
 #deploy-prod:
 #  stage: deploy

@@ -20,3 +20,4 @@ build-python:
     - echo "ended building python test job"
     - alembic revision --autogenerate -m "migrating"
     - alembic upgrade head
+    -

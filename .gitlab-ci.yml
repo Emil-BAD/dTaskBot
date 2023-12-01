@@ -5,6 +5,11 @@ before_script:
   - pip3.11 --version
   - echo "hello world"
 
+build-python:
+  stage: test
+  script:
+    - echo "this is test job"
+
 #build-python:
 #  stage: build
 #  script:

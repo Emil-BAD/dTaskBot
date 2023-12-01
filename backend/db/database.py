@@ -4,7 +4,6 @@ from sqlalchemy.orm import sessionmaker
 
 import loader
 
-
 # Инициализируем engine для доступа к БД и создаем экземпляр sessionmaker,
 # чтобы быстро создавать и закрывать сессии при запросах
 engine = create_engine(loader.DATABASE_URL)

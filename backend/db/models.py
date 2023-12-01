@@ -64,6 +64,19 @@ class ProfessionalLevelType(enum.StrEnum):
     SENIOR = 'Senior'
 
 
+class UserRelationStatusType(enum.StrEnum):
+    """
+    ENUM с типами статусов отношений между пользователями
+    """
+    HIDE_OFFERS = 'Скрывать предложения'
+    OFFERSENDED = 'Отклик отправлен'
+    STARTWORK = 'Работа начата'
+    WORKINVITE = 'Приглашен на работу'
+    WORKDONE = 'Работа окончена'
+    ONECLOSEDPROJECT = 'Есть один общий проект'
+    BLOCKED = 'Заблокирован'
+
+
 class User(Base):
     """
     Модель пользователя
@@ -82,8 +95,6 @@ class User(Base):
     :param payment_types: типы платежей доступные пользователю
     :param prof_level: проф уровень пользователя (джуниор, миддл, сеньеор)
     :param skills: навыки пользователя
-    :param interested_in: направления, которые интересуют фрилансера
-    :param blacklist: список айди пользователей, который пользователь добавил в ЧС
     :param free_task_period: дата до которой пользователь может бесплатно размещать задачи
     :param banned_until: дата до которой пользователь заблокирован в боте
     :param created_at: дата регистрации пользователя в базе
@@ -107,10 +118,46 @@ class User(Base):
     prof_level = Column(Enum(ProfessionalLevelType), nullable=True)
     skills = Column(ARRAY(String), nullable=True)
     notification_types = Column(ARRAY(Enum(NotificationType, create_constraint=False, native_enum=False)), nullable=True)
-    interested_in = Column(ARRAY(String), nullable=True)
-    blacklist = Column(ARRAY(Integer), nullable=True)
     free_task_period = Column(DateTime, nullable=True)
     banned_until = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.now)
+    updated_at = Column(DateTime, onupdate=datetime.now)
+
+
+class Subscription(Base):
+    """
+    Модель для подписок фрилансеров на определенные категории
+
+    :param user_id: айди пользователя
+    :param tags: теги, на которые подписан пользователь
+    :param created_at: дата регистрации пользователя в базе
+    :param updated_at: дата последнего изменения пользователя
+    """
+    __tablename__ = 'subscriptions'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey('users.id'))
+    tags = Column(ARRAY(String(50)), nullable=True)
+    created_at = Column(DateTime, default=datetime.now)
+    updated_at = Column(DateTime, onupdate=datetime.now)
+
+
+class UserRelation(Base):
+    """
+    Модель для определения статусов отношений между пользователями
+
+    :param user_id: айди пользователя
+    :param related_user_id: айди второго пользователя, в отношении которого применяется статус
+    :param status: статус отношений (заблокирован, скрывать предложения etc.)
+    :param created_at: дата регистрации пользователя в базе
+    :param updated_at: дата последнего изменения пользователя
+    """
+    __tablename__ = 'user_relations'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey('users.id'))
+    related_user_id = Column(Integer, ForeignKey('users.id'))
+    status = Column(Enum(UserRelationStatusType))
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
 
@@ -124,6 +171,8 @@ class Offer(Base):
     :param deadline_days: срок отклика в днях
     :param freelancer_id: фрилансер который сделал отклик
     :param task_id: задача, на которую был сделан отклик
+    :param created_at: дата регистрации пользователя в базе
+    :param updated_at: дата последнего изменения пользователя
     """
     __tablename__ = 'offers'
 
@@ -133,6 +182,8 @@ class Offer(Base):
     deadline_days = Column(Integer, nullable=True)
     freelancer_id = Column(Integer, ForeignKey('users.id'))
     task_id = Column(Integer, ForeignKey('tasks.id'))
+    created_at = Column(DateTime, default=datetime.now)
+    updated_at = Column(DateTime, onupdate=datetime.now)
 
 
 class Task(Base):
@@ -146,6 +197,8 @@ class Task(Base):
     :param tech: список тегов по технологиям\n
     :param freelancer_id: фрилансер, который работает над заказом, если он в работе
     :param archived: определяет, архивирован заказ или нет
+    :param created_at: дата регистрации пользователя в базе
+    :param updated_at: дата последнего изменения пользователя
     """
     __tablename__ = 'tasks'
 
@@ -157,4 +210,6 @@ class Task(Base):
     tech = Column(ARRAY(String))
     freelancer_id = Column(Integer, ForeignKey('users.id'))
     archived = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=datetime.now)
+    updated_at = Column(DateTime, onupdate=datetime.now)
 

@@ -9,6 +9,12 @@ build-python:
   stage: test
   script:
     - echo "this is test job"
+    - cd backend
+    - pip3.11 install virtualenv
+    - virtualenv venv
+    - source venv/bin/activate
+    - pip3.11 install -r requirements.txt
+    - echo "ended building python test job"
 
 #build-python:
 #  stage: build

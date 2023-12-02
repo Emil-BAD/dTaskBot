@@ -1,0 +1,6 @@
+version: '1'
+services:
+  tg_bot:
+    build: .
+    restart: always
+    command: python3 main.py

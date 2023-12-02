@@ -18,6 +18,8 @@ DATABASE_URL = f'postgresql+psycopg://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT
 # ссылка на которую будут приходить обновление от телеграм
 WEBHOOK_PATH = f'/bot/{TOKEN}'
 # полная ссылка на вебхук
+print(URL)
+print(WEBHOOK_PATH)
 WEBHOOK_URL = URL + WEBHOOK_PATH
 
 # экземпляры для работы с aiogram: клиент бота и диспетчер

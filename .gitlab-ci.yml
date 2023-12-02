@@ -3,19 +3,13 @@ image: python:3.11
 services:
   - postgres:15.1
 
-before_script:
-  - python3.11 --version
-  - pip3.11 --version
-
 build-python:
-  stage: build
+  stage: deploy
+  before_script:
+    - python3.11 --version
+    - pip3.11 --version
   script:
-    - echo $DB_HOST
-    - echo $DB_USER
     - cd backend
-    - pip3.11 install virtualenv
-    - virtualenv venv
-    - source venv/bin/activate
     - pip3.11 install -r requirements.txt
     - alembic upgrade head
     - python3 main.py

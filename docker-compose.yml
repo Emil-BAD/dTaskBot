@@ -4,3 +4,11 @@ services:
     build: .
     restart: always
     command: bash -c "alembic upgrade head && python3.11 main.py"
+    environment:
+      DB_NAME: ${DB_NAME}
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      TOKEN: ${TOKEN}
+      URL: ${URL}

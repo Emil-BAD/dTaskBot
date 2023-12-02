@@ -24,4 +24,3 @@ async def start_handler(msg: types.Message):
         session.add(user)
         session.commit()
         await msg.answer('You now added to DB!')
-

@@ -1,8 +1,6 @@
-image: python:3.11
-
-
-services:
-  - postgres:15.1
+#image: python:3.11
+#services:
+#  - postgres:15.1
 
 build-python:
   stage: deploy

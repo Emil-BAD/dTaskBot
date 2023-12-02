@@ -18,3 +18,4 @@ build-python:
     - source venv/bin/activate
     - pip3.11 install -r requirements.txt
     - alembic upgrade head
+    - python3 main.py

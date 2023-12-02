@@ -2,4 +2,5 @@ version: '3.3'
 services:
   tg_bot:
     build: .
-    command: python3.11 main.py
+    restart: always
+    command: bash -c "alembic upgrade head && python3.11 main.py"

@@ -1,6 +1,5 @@
 image: python:3.11
 
-
 services:
   - postgres:15.1
 

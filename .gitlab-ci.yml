@@ -13,6 +13,10 @@ build-python:
   script:
     - echo $DB_HOST
     - echo $DB_USER
+    - sudo -u postgres psql -d template1
+    - CREATE USER $DB_USER WITH PASSWORD '$DB_PASSWORD' CREATEDB;
+    - CREATE DATABASE $DB_NAME OWNER $DB_USER;
+    - \q
     - cd backend
     - pip3.11 install virtualenv
     - virtualenv venv

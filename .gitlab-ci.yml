@@ -9,7 +9,4 @@ build-python:
     - python3.11 --version
     - pip3.11 --version
   script:
-    - cd backend
-    - pip3.11 install -r requirements.txt
-    - alembic upgrade head
-    - python3 main.py
+    - docker-compose up --build -d

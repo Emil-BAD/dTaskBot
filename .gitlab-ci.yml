@@ -11,6 +11,8 @@ before_script:
 build-python:
   stage: build
   script:
+    - echo $DB_HOST
+    - echo $DB_USER
     - cd backend
     - pip3.11 install virtualenv
     - virtualenv venv

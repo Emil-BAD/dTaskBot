@@ -1,11 +1,10 @@
 version: '3.3'
 services:
   tg_bot:
+    network_mode: "host"
     build: .
     restart: always
     command: bash -c "alembic upgrade head && python3.11 main.py"
-    extra_hosts:
-      - "host.docker.internal:92.63.193.114"
     environment:
       DB_NAME: ${DB_NAME}
       DB_HOST: ${DB_HOST}

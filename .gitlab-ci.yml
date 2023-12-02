@@ -1,7 +1,8 @@
 image: python:3.11
 
-services:
-  - postgres:15.1
+default:
+  services:
+    - postgres:15.1
 
 before_script:
   - python3.11 --version

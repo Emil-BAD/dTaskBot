@@ -15,6 +15,7 @@ URL = getenv('URL')  # ссылка на бэк
 
 # ссылка для доступа к БД
 DATABASE_URL = f'postgresql+psycopg://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}'
+print(DATABASE_URL)
 # ссылка на которую будут приходить обновление от телеграм
 WEBHOOK_PATH = f'/bot/{TOKEN}'
 # полная ссылка на вебхук

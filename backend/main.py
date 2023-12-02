@@ -6,6 +6,7 @@ from db.database import SessionLocal
 from db.models import User
 
 import loader
+import asyncio
 
 
 bot = Bot(loader.TOKEN)
@@ -24,3 +25,10 @@ async def start_handler(msg: types.Message):
         session.add(user)
         session.commit()
         await msg.answer('You now added to DB!')
+
+
+async def main():
+    await dp.start_polling(bot)
+
+
+asyncio.run(main())

@@ -4,7 +4,7 @@ services:
     network_mode: "host"
     build: .
     restart: always
-    command: bash -c "alembic upgrade head && python3.11 main.py"
+    command: bash -c "alembic upgrade head && python3.11 bot.py"
     environment:
       DB_NAME: ${DB_NAME}
       DB_HOST: ${DB_HOST}

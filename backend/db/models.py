@@ -1,8 +1,9 @@
-from sqlalchemy import Column, BigInteger, Boolean, Integer, String, Enum, DateTime, CHAR, ForeignKey, create_engine
+from sqlalchemy import Column, BigInteger, Float, Boolean, Integer, String, Enum, DateTime, CHAR, ForeignKey, create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.orm import relationship
-from geoalchemy2 import Geometry
 from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.ext.mutable import Mutable
+from geoalchemy2 import Geometry
 from datetime import datetime
 
 from .database import Base
@@ -93,6 +94,43 @@ class SubscriptionType(enum.StrEnum):
     OR = 'ИЛИ'
 
 
+class MutableList(Mutable, list):
+    """
+    Кастомная модель, делающая массив изменяемым (mutable)
+    """
+    def append(self, value):
+        """
+        Добавление элемента в массив
+
+        :param value: значение добавляемого элемента
+        :return: None
+        """
+        list.append(self, value)
+        self.changed()
+
+    def remove(self, value):
+        """
+        Удаления элемента из массива по его значению
+
+        :param value: значение элемента, которого нужно удалить
+        :return: None
+        """
+        list.remove(self, value)
+        self.changed()
+
+    @classmethod
+    def coerce(cls, key, value):
+        """
+        Хз что это ¯\_(ツ)_/¯
+        """
+        if not isinstance(value, MutableList):
+            if isinstance(value, list):
+                return MutableList(value)
+            return Mutable.coerce(key, value)
+        else:
+            return value
+
+
 class User(Base):
     """
     Модель пользователя
@@ -103,8 +141,8 @@ class User(Base):
     :param reff_telegram_id: айди реферера в телеграм, если он есть
     :param bio: описание пользователя
     :param phone: номер телефона пользователя
-    :param coordinate1: первое число координат геолокации пользователя
-    :param coordinate2: второе число координат геолокации пользователя
+    :param location_latitude: первое число координат геолокации пользователя
+    :param location_longitude: второе число координат геолокации пользователя
     :param roles: роли (исполнитель или клиент)
     :param country: страна, из России или не из России
     :param juridical_type: тип лица (юрлицо, физлицо)
@@ -119,21 +157,21 @@ class User(Base):
     __tablename__ = 'users'
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    telegram_id = Column(Integer, index=True)
+    telegram_id = Column(BigInteger)
     username = Column(String, nullable=True)
     full_name = Column(String)
     reff_telegram_id = Column(Integer, nullable=True)
     bio = Column(String, nullable=True)
     phone = Column(String, nullable=True)
-    coordinate1 = Column(BigInteger, nullable=True)
-    coordinate2 = Column(BigInteger, nullable=True)
-    roles = Column(ARRAY(Enum(RoleType, create_constraint=False, native_enum=False)), nullable=True)
+    location_latitude = Column(Float, nullable=True)
+    location_longitude = Column(Float, nullable=True)
+    roles = Column(MutableList.as_mutable(ARRAY(Enum(RoleType, create_constraint=False, native_enum=False))), default=[])
     country = Column(Enum(CountryType), nullable=True)
     juridical_type = Column(Enum(JuridicalType), nullable=True)
-    payment_types = Column(ARRAY(Enum(PaymentType, create_constraint=False, native_enum=False)), nullable=True)
+    payment_types = Column(MutableList.as_mutable(ARRAY(Enum(PaymentType, create_constraint=False, native_enum=False))), default=[])
     prof_level = Column(Enum(ProfessionalLevelType), nullable=True)
-    skills = Column(ARRAY(String), nullable=True)
-    notification_types = Column(ARRAY(Enum(NotificationType, create_constraint=False, native_enum=False)), nullable=True)
+    skills = Column(MutableList.as_mutable(ARRAY(String)), nullable=True)
+    notification_types = Column(MutableList.as_mutable(ARRAY(Enum(NotificationType, create_constraint=False, native_enum=False))), default=[])
     free_task_period = Column(DateTime, nullable=True)
     banned_until = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.now)
@@ -155,7 +193,7 @@ class Subscription(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     user_id = Column(Integer, ForeignKey('users.id'))
-    tags = Column(ARRAY(String(50)), nullable=True)
+    tags = Column(MutableList.as_mutable(ARRAY(String(50))), nullable=True)
     status = Column(Enum(SubscriptionStatusType))
     type = Column(Enum(SubscriptionType))
     created_at = Column(DateTime, default=datetime.now)
@@ -227,7 +265,7 @@ class Task(Base):
     title = Column(CHAR(length=100))
     budget = Column(Integer, nullable=True)
     deadline_days = Column(Integer, nullable=True)
-    tech = Column(ARRAY(String))
+    tech = Column(MutableList.as_mutable(ARRAY(String)))
     freelancer_id = Column(Integer, ForeignKey('users.id'))
     archived = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.now)

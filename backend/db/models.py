@@ -1,9 +1,6 @@
 from sqlalchemy import Column, BigInteger, Float, Boolean, Integer, String, Enum, DateTime, CHAR, ForeignKey, create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.orm import relationship
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.mutable import Mutable
-from geoalchemy2 import Geometry
 from datetime import datetime
 
 from .database import Base

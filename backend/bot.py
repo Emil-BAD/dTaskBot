@@ -1,9 +1,4 @@
 from aiogram import Bot, Dispatcher
-from aiogram import F
-from aiogram import types
-
-from db.database import SessionLocal
-from db.models import User
 from bot.routers.start_router import r as start_router
 
 import loader
@@ -16,7 +11,10 @@ dp = Dispatcher()
 
 
 async def main():
-    """Мейн функция запуска бота"""
+    """
+    Мейн функция запуска бота.
+    Добавляем роутеры в диспетчера и начинаем проверять обновления.
+    """
     dp.include_routers(start_router)
     await dp.start_polling(bot)
 

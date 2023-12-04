@@ -1,6 +1,6 @@
 from aiogram import Router, F, types
 from aiogram.fsm.context import FSMContext
-from aiogram.filters import and_f
+from aiogram.filters import Command, CommandObject
 from sqlalchemy.orm.session import Session
 from datetime import timedelta
 

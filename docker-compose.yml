@@ -13,11 +13,10 @@ services:
       POSTGRES_DB: "bot"
 
   tg_bot:
-    network_mode: "host"
     build: .
     restart: always
     command: bash -c "alembic upgrade head && python3.11 bot.py"
-    links:
+    depends_on:
       - db
     environment:
       DB_NAME: ${DB_NAME}

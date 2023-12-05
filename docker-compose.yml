@@ -1,7 +1,7 @@
 version: '3.3'
 services:
   db:
-    image: postgres:15.1
+    image: postgres:latest
     restart: always
 #    command: postgres -c 'max_connections=300'
     ports:

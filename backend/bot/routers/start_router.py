@@ -18,7 +18,7 @@ r.callback_query.middleware(DefaultMiddleware())
 async def start_handler(msg: types.Message, state: FSMContext, db_session: Session, user: User):
     """
     Приветствие и запрос телефона номера для регистрации. Если юзер уже в системе, просто главное меню.
-    Если юзер в системе но заполнил свои данные (is_registered = False), предлагаем заполнить.
+    Если юзер в системе, но не заполнил свои данные (is_registered = False), предлагаем заполнить.
     """
     if not user or not user.is_registered:
         user = User(

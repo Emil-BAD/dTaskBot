@@ -1,0 +1,135 @@
+from aiogram import Router, types
+from aiogram.fsm.context import FSMContext
+from aiogram.filters import Command, CommandObject
+from sqlalchemy.orm import Session
+
+from bot.middlewares.default_middleware import DefaultMiddleware
+from bot.states.create_task_states import CreateTaskState
+from bot.keyboards.create_task_keyboards import *
+from db.models import User, Task
+
+r = Router(name='create_task_router')
+r.message.middleware(DefaultMiddleware())
+r.callback_query.middleware(DefaultMiddleware())
+
+
+@r.message(Command('newtask'))
+async def newtask_handler(msg: types.Message, state: FSMContext):
+    await state.set_state(CreateTaskState.title)
+    await msg.answer(
+        'Дайте заголовок вашей задаче.'
+    )
+
+
+@r.message(CreateTaskState.title)
+async def title_handler(msg, state):
+    await state.update_data(title=msg.text)
+    await state.set_state(CreateTaskState.description)
+    await msg.answer(
+        'Максимально подробно опишите вашу задачу без внешних ссылок (кроме Notion, Google, Behance, Pinterest)'
+    )
+
+
+@r.message(CreateTaskState.description)
+async def description_handler(msg, state):
+    await state.update_data(description=msg.text)
+    await state.set_state(CreateTaskState.tags)
+    await msg.answer(
+        'Теперь отправьте теги для данной задачи (технологии, требования) через запятую. Пример:\n\n'
+        '<b>figma, python, design, javascript</b>'
+    )
+
+
+@r.message(CreateTaskState.tags)
+async def tags_handler(msg, state, db_session, user):
+    await state.update_data(tags=[tag.strip() for tag in msg.text.split(',')])
+    await state.set_state(CreateTaskState.price)
+    await msg.answer(
+        'Напишите цену проекта в формате {от}-{до}. Числа должны быть <b>БЕЗ ПРОБЕЛОВ</b>. '
+        'Или выберите один из вариантов ниже👇',
+        reply_markup=choose_budget()
+    )
+
+
+@r.message(CreateTaskState.price)
+async def price_message_handler(msg, state):
+    try:
+        budget_from = int(msg.text.split('-')[0])
+        budget_to = int(msg.text.split('-')[1])
+        assert budget_from <= budget_to
+    except:
+        await msg.answer(
+            'Неправильный формат. Бюджет должен указывать в формате {от}-{до}. БЕЗ ПРОБЕЛОВ. Пример:\n\n'
+            '55000-90000'
+        )
+    else:
+        await state.set_state(CreateTaskState.deadline)
+        await msg.answer('Отправьте срок задачи в днях.')
+
+
+@r.callback_query(CreateTaskState.price)
+async def price_handler(cb, state):
+    if cb.data == 'none':
+        await state.update_data(budget_from=None, budget_to=None)
+    else:
+        budget = [int(i) for i in cb.data.split('-')]
+        await state.update_data(budget_from=budget[0], budget_to=budget[1])
+    await state.set_state(CreateTaskState.deadline)
+    await cb.bot.send_message(
+        cb.from_user.id,
+        'Напишите срок задачи в днях'
+    )
+
+
+@r.message(CreateTaskState.deadline)
+async def deadline_handler(msg, state):
+    try:
+        int(msg.text)
+    except:
+        await msg.answer('Неправильный формат. Число дней должно быть ЦЕЛЫМ, БЕЗ ПРОБЕЛОВ.')
+    else:
+        await state.update_data(deadline_days=int(msg.text))
+        await confirm_task_sender(msg, state)
+
+
+async def confirm_task_sender(event, state):
+    task_data = await state.get_data()
+    budget = f'от {task_data["budget_from"]}₽ до {task_data["budget_to"]}₽' if task_data["budget_from"] else 'по договору'
+    await state.set_state(CreateTaskState.confirm)
+    await event.bot.send_message(
+        event.from_user.id,
+        f'Подтвердите данные вашего заказа перед его публикацией:\n\n'
+        f'<b>Заголовок:</b>\n'
+        f'{task_data["title"]}\n\n'
+        f'<b>Описание:</b>\n'
+        f'{task_data["description"]}\n\n'
+        f'<b>Бюджет:</b>\n'
+        f'{budget}\n\n'
+        f'<b>Срок в днях:</b>\n'
+        f'{task_data["deadline_days"]}\n\n'
+        f'<b>Теги:</b>\n'
+        f'{", ".join(task_data["tags"])}',
+        reply_markup=confirm_task()
+    )
+
+
+@r.callback_query(CreateTaskState.confirm)
+async def confirm_task_handler(cb, state, db_session, user):
+    if cb.data == 'confirm':
+        state_data = await state.get_data()
+        task = Task(
+            author_id=user.id,
+            **state_data
+        )
+        db_session.add(task)
+        db_session.commit()
+        await cb.message.edit_text(
+            'Ваша задача успешно создана и опубликована.',
+            reply_markup=None
+        )
+    else:
+        await cb.message.edit_text(
+            'Ваша задача сброшена. Создать заново: /newtask',
+            reply_markup=None
+        )
+    await state.clear()

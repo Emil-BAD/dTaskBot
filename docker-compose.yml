@@ -3,8 +3,6 @@ services:
   db:
     image: postgres:14
     restart: always
-    ports:
-      - "5432:5432"
     volumes:
       - /database:/var/lib/postgresql
     environment:
@@ -12,6 +10,8 @@ services:
       POSGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: "bot"
       PGDATA: "/var/lib/postgresql/data/pgdata"
+    ports:
+      - "5432:5432"
 
   tg_bot:
     network_mode: "host"

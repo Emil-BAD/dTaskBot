@@ -16,8 +16,11 @@ r.callback_query.middleware(DefaultMiddleware())
 
 @r.message(F.text.startswith('/start'))
 async def start_handler(msg: types.Message, state: FSMContext, db_session: Session, user: User):
-    """Приветствие и запрос телефона номера для регистрации. Если юзер уже в системе, просто главное меню"""
-    if not user:
+    """
+    Приветствие и запрос телефона номера для регистрации. Если юзер уже в системе, просто главное меню.
+    Если юзер в системе но заполнил свои данные (is_registered = False), предлагаем заполнить.
+    """
+    if not user or not user.is_registered:
         user = User(
             telegram_id=msg.from_user.id,
             username=msg.from_user.username,
@@ -180,6 +183,8 @@ async def get_notifications(cb: types.CallbackQuery, state: FSMContext, db_sessi
             await cb.answer('⚠️Выберите хотя бы один способ оплаты')
             return
         await state.clear()
+        user.is_registered = True
+        db_session.commit()
         await cb.message.edit_text('Главное меню')
     else:
         if NotificationType[cb.data] in user.notification_types:

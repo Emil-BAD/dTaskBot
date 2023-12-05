@@ -1,4 +1,4 @@
-from sqlalchemy import Column, BigInteger, Float, Boolean, Integer, String, Enum, DateTime, CHAR, ForeignKey, create_engine
+from sqlalchemy import Column, Boolean, BigInteger, Float, Boolean, Integer, String, Enum, DateTime, CHAR, ForeignKey, create_engine
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.mutable import Mutable
 from datetime import datetime
@@ -146,6 +146,8 @@ class User(Base):
     :param payment_types: типы платежей доступные пользователю
     :param prof_level: проф уровень пользователя (джуниор, миддл, сеньеор)
     :param skills: навыки пользователя
+    :param notification_types: типы уведомлений на которых подписался пользователь
+    :param is_registered: проверка о заполнении пользователем формы
     :param free_task_period: дата до которой пользователь может бесплатно размещать задачи
     :param banned_until: дата до которой пользователь заблокирован в боте
     :param created_at: дата регистрации пользователя в базе
@@ -168,6 +170,7 @@ class User(Base):
     payment_types = Column(MutableList.as_mutable(ARRAY(Enum(PaymentType, create_constraint=False, native_enum=False))), default=[])
     prof_level = Column(Enum(ProfessionalLevelType), nullable=True)
     skills = Column(MutableList.as_mutable(ARRAY(String)), nullable=True)
+    is_registered = Column(Boolean, default=False)
     notification_types = Column(MutableList.as_mutable(ARRAY(Enum(NotificationType, create_constraint=False, native_enum=False))), default=[])
     free_task_period = Column(DateTime, nullable=True)
     banned_until = Column(DateTime, nullable=True)

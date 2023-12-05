@@ -17,6 +17,8 @@ services:
     build: .
     restart: always
     command: bash -c "alembic upgrade head && python3.11 bot.py"
+    links:
+      - db
     environment:
       DB_NAME: ${DB_NAME}
       DB_HOST: ${DB_HOST}

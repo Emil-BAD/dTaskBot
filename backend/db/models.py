@@ -250,9 +250,12 @@ class Task(Base):
 
     :param author_id: пользователь, разместивший заказ
     :param title: короткое название проекта\n
+    :param description: описание задачи
     :param budget: бюджет проекта, если указан заказчиком. Если нет, оплата по договору\n
+    :param budget_from: минимум бюджета размещенной задачи
+    :param budget_to: максимум бюджета размещенной задачи
     :param deadline_days: срок проекта в днях\n
-    :param tech: список тегов по технологиям\n
+    :param tags: список тегов по задаче\n
     :param freelancer_id: фрилансер, который работает над заказом, если он в работе
     :param archived: определяет, архивирован заказ или нет
     :param created_at: дата регистрации пользователя в базе
@@ -262,10 +265,13 @@ class Task(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     author_id = Column(Integer, ForeignKey('users.id'))
-    title = Column(CHAR(length=100))
+    title = Column(String(100))
+    description = Column(String(5000))
     budget = Column(Integer, nullable=True)
+    budget_from = Column(Integer, nullable=True)
+    budget_to = Column(Integer, nullable=True)
     deadline_days = Column(Integer, nullable=True)
-    tech = Column(MutableList.as_mutable(ARRAY(String)))
+    tags = Column(MutableList.as_mutable(ARRAY(String)))
     freelancer_id = Column(Integer, ForeignKey('users.id'))
     archived = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.now)

@@ -14,7 +14,10 @@ r.callback_query.middleware(DefaultMiddleware())
 
 
 @r.message(Command('newtask'))
-async def newtask_handler(msg: types.Message, state: FSMContext):
+async def newtask_handler(msg, state):
+    """
+    Триггер на команду /newtask. Начинает форму заполнения нового заказа с заголовка.
+    """
     await state.set_state(CreateTaskState.title)
     await msg.answer(
         'Дайте заголовок вашей задаче.'
@@ -23,6 +26,9 @@ async def newtask_handler(msg: types.Message, state: FSMContext):
 
 @r.message(CreateTaskState.title)
 async def title_handler(msg, state):
+    """
+    Получает заголовок, запрашивает описание задачи.
+    """
     await state.update_data(title=msg.text)
     await state.set_state(CreateTaskState.description)
     await msg.answer(
@@ -32,6 +38,9 @@ async def title_handler(msg, state):
 
 @r.message(CreateTaskState.description)
 async def description_handler(msg, state):
+    """
+    Получает описание, запрашивает теги задачи.
+    """
     await state.update_data(description=msg.text)
     await state.set_state(CreateTaskState.tags)
     await msg.answer(
@@ -41,11 +50,14 @@ async def description_handler(msg, state):
 
 
 @r.message(CreateTaskState.tags)
-async def tags_handler(msg, state, db_session, user):
+async def tags_handler(msg, state):
+    """
+    Получает теги, запрашивает бюджет задачи.
+    """
     await state.update_data(tags=[tag.strip() for tag in msg.text.split(',')])
     await state.set_state(CreateTaskState.price)
     await msg.answer(
-        'Напишите цену проекта в формате {от}-{до}. Числа должны быть <b>БЕЗ ПРОБЕЛОВ</b>. '
+        'Напишите бюджет проекта в формате {от}-{до}. Числа должны быть <b>БЕЗ ПРОБЕЛОВ</b>. '
         'Или выберите один из вариантов ниже👇',
         reply_markup=choose_budget()
     )
@@ -53,6 +65,9 @@ async def tags_handler(msg, state, db_session, user):
 
 @r.message(CreateTaskState.price)
 async def price_message_handler(msg, state):
+    """
+    Получает бюджет задачи (через ручное написание), запрашивает срок задачи.
+    """
     try:
         budget_from = int(msg.text.split('-')[0])
         budget_to = int(msg.text.split('-')[1])
@@ -69,6 +84,9 @@ async def price_message_handler(msg, state):
 
 @r.callback_query(CreateTaskState.price)
 async def price_handler(cb, state):
+    """
+    Получает бюджет задачи (из предложенных вариантов), запрашивает срок задачи.
+    """
     if cb.data == 'none':
         await state.update_data(budget_from=None, budget_to=None)
     else:
@@ -83,6 +101,9 @@ async def price_handler(cb, state):
 
 @r.message(CreateTaskState.deadline)
 async def deadline_handler(msg, state):
+    """
+    Получает срок задачи, запрашивает подтверждение данных заказа.
+    """
     try:
         int(msg.text)
     except:
@@ -93,6 +114,9 @@ async def deadline_handler(msg, state):
 
 
 async def confirm_task_sender(event, state):
+    """
+    Метод для запроса подтверждения. Отправляет список параметров и предлагает вариант "подтвердить" и "сбросить"
+    """
     task_data = await state.get_data()
     budget = f'от {task_data["budget_from"]}₽ до {task_data["budget_to"]}₽' if task_data["budget_from"] else 'по договору'
     await state.set_state(CreateTaskState.confirm)
@@ -115,6 +139,9 @@ async def confirm_task_sender(event, state):
 
 @r.callback_query(CreateTaskState.confirm)
 async def confirm_task_handler(cb, state, db_session, user):
+    """
+    Метод для обработки подтверждения. В случае подтверждения заказа создает заказ и отправляет на рассылку. В случае сброса, сбрасывает
+    """
     if cb.data == 'confirm':
         state_data = await state.get_data()
         task = Task(

@@ -2,6 +2,7 @@ version: '3.3'
 services:
   rabbitmq:
     image: rabbitmq
+    command: rabbitmq-server
     restart: always
     expose:
       - "5672"

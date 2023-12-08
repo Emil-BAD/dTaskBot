@@ -12,6 +12,8 @@ services:
     command: python3.11 new_task_consumer.py
     depends_on:
       - rabbitmq
+    env_file:
+      - .env
 
   search_task_consumer:
     build: ./backend
@@ -19,6 +21,8 @@ services:
     command: python3.11 search_tasks_consumer.py
     depends_on:
       - rabbitmq
+    env_file:
+      - .env
 
   db:
     image: postgres:latest
@@ -38,11 +42,5 @@ services:
     command: bash -c "alembic upgrade head && python3.11 bot.py"
     depends_on:
       - db
-    environment:
-      DB_NAME: ${DB_NAME}
-      DB_HOST: ${DB_HOST}
-      DB_PORT: ${DB_PORT}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
-      TOKEN: ${TOKEN}
-      URL: ${URL}
+    env_file:
+      - .env

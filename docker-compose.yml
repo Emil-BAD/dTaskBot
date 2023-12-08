@@ -20,6 +20,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       TOKEN: ${TOKEN}
       URL: ${URL}
+      RABBIT_HOST: ${RABBIT_HOST}
 
   search_task_consumer:
     build: ./backend
@@ -34,6 +35,7 @@ services:
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       TOKEN: ${TOKEN}
+      RABBIT_HOST: ${RABBIT_HOST}
       URL: ${URL}
 
   db:
@@ -61,4 +63,5 @@ services:
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       TOKEN: ${TOKEN}
+      RABBIT_HOST: ${RABBIT_HOST}
       URL: ${URL}

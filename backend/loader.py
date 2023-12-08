@@ -12,6 +12,7 @@ DB_HOST = getenv('DB_HOST')  # хост БД
 DB_PORT = getenv('DB_PORT')  # порт БД
 TOKEN = getenv('TOKEN')  # токен бота телеграм
 URL = getenv('URL')  # ссылка на бэк
+RABBIT_HOST = getenv('RABBIT_HOST')  # хост реббитмк
 
 # ссылка для доступа к БД
 DATABASE_URL = f'postgresql+psycopg://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}'

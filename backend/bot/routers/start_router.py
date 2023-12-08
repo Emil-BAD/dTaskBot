@@ -7,6 +7,7 @@ from datetime import timedelta
 from bot.keyboards.start_keyboards import *
 from bot.states.start_states import *
 from bot.middlewares.default_middleware import DefaultMiddleware
+from bot.routers.subscribe_router import set_subscription
 from db.models import *
 
 r = Router(name='start_router')
@@ -35,9 +36,9 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
                 if ref:
                     user.reff_telegram_id = ref.telegram_id
                     if ref.free_task_period:
-                        ref.free_task_period = max(ref.free_task_period + timedelta(days=7), datetime.now() + timedelta(days=7))
+                        ref.free_task_period = max(ref.free_task_period + timedelta(days=5), datetime.now() + timedelta(days=5))
                     else:
-                        ref.free_task_period = datetime.now() + timedelta(days=7)
+                        ref.free_task_period = datetime.now() + timedelta(days=5)
             except ValueError:
                 pass
         # добавляем минимальные данные юзера в базу
@@ -175,7 +176,7 @@ async def get_bio(msg: types.Message, state: FSMContext, db_session: Session, us
 
 
 @r.callback_query(Registration.notifications)
-async def get_notifications(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):
+async def get_notifications(cb, state, db_session, user):
     """Получение типов уведомлений (такой же множественный выбор как при выборе ролей и оплат).
     Последний этап регистрации после которого уже функционал бота"""
     if cb.data == 'next':
@@ -185,7 +186,13 @@ async def get_notifications(cb: types.CallbackQuery, state: FSMContext, db_sessi
         await state.clear()
         user.is_registered = True
         db_session.commit()
-        await cb.message.edit_text('Главное меню')
+        if RoleType.FREELANCER in user.roles:
+            await set_subscription(cb, state)
+        else:
+            await cb.bot.send_message(
+                cb.from_user.id,
+                'Для создания нового заказа отправьте команду /newtask'
+            )
     else:
         if NotificationType[cb.data] in user.notification_types:
             user.notification_types.remove(NotificationType[cb.data])

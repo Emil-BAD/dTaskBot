@@ -2,6 +2,10 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 
 def choose_budget():
+    """
+    Создает клавиатуру для выбора бюджета задачи.
+    :return: Клавиатура с вариантами бюджета
+    """
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text='0₽ - 1000₽', callback_data='0-1000'),
@@ -13,6 +17,10 @@ def choose_budget():
 
 
 def confirm_task():
+    """
+    Создает клавиатуру для подтверждения создания задачи
+    :return: Клавиатура с подтверждением создания задачи
+    """
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text='Подтвердить', callback_data='confirm'),

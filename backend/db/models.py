@@ -1,9 +1,10 @@
 from sqlalchemy import Column, Boolean, BigInteger, Float, Boolean, Integer, String, Enum, DateTime, CHAR, ForeignKey, create_engine
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.ext.mutable import Mutable
+from sqlalchemy.orm import relationship
 from datetime import datetime
 
-from .database import Base
+from .database import *
 
 import enum
 
@@ -182,7 +183,8 @@ class Subscription(Base):
     """
     Модель для подписок фрилансеров на определенные категории
 
-    :param user_id: айди пользователя
+    :param user_id: foreign key пользователя
+    :param user: пользователь
     :param tags: теги, на которые подписан пользователь
     :param status: статус подписки (слать, или не слать)
     :param type: тип подписки (и, или)
@@ -193,8 +195,9 @@ class Subscription(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     user_id = Column(Integer, ForeignKey('users.id'))
-    tags = Column(MutableList.as_mutable(ARRAY(String(50))), nullable=True)
-    status = Column(Enum(SubscriptionStatusType))
+    user = relationship('User', backref='my_subscriptions', foreign_keys=[user_id])
+    tags = Column(MutableList.as_mutable(ARRAY(String(50))))
+    status = Column(Enum(SubscriptionStatusType), default=SubscriptionStatusType.SEND)
     type = Column(Enum(SubscriptionType))
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
@@ -204,8 +207,10 @@ class UserRelation(Base):
     """
     Модель для определения статусов отношений между пользователями
 
-    :param user_id: айди пользователя
-    :param related_user_id: айди второго пользователя, в отношении которого применяется статус
+    :param user_id: foreign key пользователя
+    :param user: пользователь
+    :param related_user_id: foreign key второго пользователя, в отношении которого применяется статус
+    :param related_user: второй пользователь, в отношении которого применяется статус
     :param status: статус отношений (заблокирован, скрывать предложения etc.)
     :param created_at: дата регистрации пользователя в базе
     :param updated_at: дата последнего изменения пользователя
@@ -214,7 +219,9 @@ class UserRelation(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     user_id = Column(Integer, ForeignKey('users.id'))
+    user = relationship('User', backref='my_relations', foreign_keys=[user_id])
     related_user_id = Column(Integer, ForeignKey('users.id'))
+    related_user = relationship('User', backref='my_relation_relateds', foreign_keys=[related_user_id])
     status = Column(Enum(UserRelationStatusType))
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
@@ -227,8 +234,10 @@ class Offer(Base):
     :param description: описание отклика
     :param budget: бюджет оклика
     :param deadline_days: срок отклика в днях
-    :param freelancer_id: фрилансер который сделал отклик
-    :param task_id: задача, на которую был сделан отклик
+    :param freelancer_id: foreign key фрилансера который сделал отклик
+    :param freelancer: фрилансер который сдал отклик
+    :param task_id: foreign key задачи, на которую был сделан отклик
+    :param task: задача, на которую был сделан отклик
     :param created_at: дата регистрации пользователя в базе
     :param updated_at: дата последнего изменения пользователя
     """
@@ -239,7 +248,9 @@ class Offer(Base):
     budget = Column(Integer, nullable=True)
     deadline_days = Column(Integer, nullable=True)
     freelancer_id = Column(Integer, ForeignKey('users.id'))
+    freelancer = relationship('User', backref='my_offers', foreign_keys=[freelancer_id])
     task_id = Column(Integer, ForeignKey('tasks.id'))
+    task = relationship('Task', backref='offers', foreign_keys=[task_id])
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
 
@@ -248,7 +259,8 @@ class Task(Base):
     """
     Модель для опубликованных задач и заказов.
 
-    :param author_id: пользователь, разместивший заказ
+    :param author_id: foreign key пользователя, разместившего заказ
+    :param author: пользователь, разместивший заказ
     :param title: короткое название проекта\n
     :param description: описание задачи
     :param budget: бюджет проекта, если указан заказчиком. Если нет, оплата по договору\n
@@ -256,7 +268,8 @@ class Task(Base):
     :param budget_to: максимум бюджета размещенной задачи
     :param deadline_days: срок проекта в днях\n
     :param tags: список тегов по задаче\n
-    :param freelancer_id: фрилансер, который работает над заказом, если он в работе
+    :param freelancer_id: foreign key фрилансерa, который работает над заказом, если он в работе
+    :param freelancer: фрилансер, который работает над заказом, если он в работе
     :param archived: определяет, архивирован заказ или нет
     :param created_at: дата регистрации пользователя в базе
     :param updated_at: дата последнего изменения пользователя
@@ -265,6 +278,7 @@ class Task(Base):
 
     id = Column(Integer, primary_key=True, autoincrement=True)
     author_id = Column(Integer, ForeignKey('users.id'))
+    author = relationship('User', backref='my_tasks', foreign_keys=[author_id])
     title = Column(String(100))
     description = Column(String(5000))
     budget = Column(Integer, nullable=True)
@@ -272,7 +286,8 @@ class Task(Base):
     budget_to = Column(Integer, nullable=True)
     deadline_days = Column(Integer, nullable=True)
     tags = Column(MutableList.as_mutable(ARRAY(String)))
-    freelancer_id = Column(Integer, ForeignKey('users.id'))
+    freelancer_id = Column(Integer, ForeignKey('users.id'), nullable=True)
+    freelancer = relationship('User', backref='my_freelancer_tasks', foreign_keys=[freelancer_id])
     archived = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)

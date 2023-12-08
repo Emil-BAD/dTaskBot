@@ -1,0 +1,67 @@
+import aio_pika
+import asyncio
+
+from sqlalchemy import and_
+
+import loader
+from db.database import SessionLocal
+from db.models import Task, Subscription, SubscriptionStatusType, SubscriptionType
+from bot.keyboards.new_task_keyboards import *
+from loader import bot
+
+
+async def new_task_consumer():
+    """
+    Консюмер сообщений о новых заказах
+    """
+    # создаем соединение
+    connection = await aio_pika.connect_robust(host=loader.RABBIT_HOST, port=5672, timeout=10)
+    async with connection:
+        # берем канал
+        channel = await connection.channel()
+
+        # берем целевую очередь для принятия сообщений
+        queue = await channel.declare_queue('new_task_published', auto_delete=True)
+
+        async with queue.iterator() as queue_iter:
+            async for message in queue_iter:
+                # обработка поступающих сообщений
+                async with message.process():
+                    # выводит айди нового заказа
+                    print(message.body.decode())
+                    # берем сессию из БД
+                    session = SessionLocal()
+                    # берем объект заказа
+                    task = session.query(Task).filter(Task.id == int(message.body.decode())).first()
+                    # список пользователей, которым подходит заказ
+                    receivers = set()
+                    for tag in task.tags:
+                        # получение подписок со схожими тегами
+                        subscriptions = session.query(Subscription).filter(
+                            and_(Subscription.tags.contains([tag]), Subscription.status == SubscriptionStatusType.SEND)).distinct()
+                        for sub in subscriptions:
+                            if (sub.type == SubscriptionType.AND and set(sub.tags).issubset(task.tags)) or (
+                                    sub.type == SubscriptionType.OR):
+                                # добавляем пользователя в список получателей, если подписка подходят
+                                receivers.add(sub.user)
+                    # текст сообщения
+                    message_text = f"""<b>По вашим подпискам опубликован новый заказ!</b>\n
+<b>Разместил:</b> {task.author.full_name + (" @" + task.author.username if task.author.username else "")}\n
+<b>Заголовок:</b> {task.title}\n
+<b>Описание:</b> {task.description}\n
+<b>Бюджета:</b> {task.budget_from + " - " + task.budget_to + "₽" if task.budget_from else "по договору"}\n
+<b>Срок в днях:</b> {task.deadline_days}\n
+<b>Теги</b>: {", ".join(task.tags)}"""
+                    for user in receivers:
+                        # ну и проходимся по получателям и отправляем сообщения
+                        await bot.send_message(
+                            user.telegram_id,
+                            message_text,
+                            reply_markup=new_task(task)
+                        )
+                        await asyncio.sleep(1)
+
+
+if __name__ == '__main__':
+    asyncio.run(new_task_consumer())
+

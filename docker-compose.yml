@@ -1,5 +1,25 @@
 version: '3.3'
 services:
+  rabbitmq:
+    image: rabbitmq
+    restart: always
+    ports:
+      - "5672:5672"
+
+  new_task_consumer:
+    build: ./backend
+    restart: always
+    command: python3.11 new_task_consumer.py
+    depends_on:
+      - rabbitmq
+
+  search_task_consumer:
+    build: ./backend
+    restart: always
+    command: python3.11 search_tasks_consumer.py
+    depends_on:
+      - rabbitmq
+
   db:
     image: postgres:latest
     restart: always
@@ -13,7 +33,7 @@ services:
       POSTGRES_DB: "bot"
 
   tg_bot:
-    build: .
+    build: ./backend
     restart: always
     command: bash -c "alembic upgrade head && python3.11 bot.py"
     depends_on:

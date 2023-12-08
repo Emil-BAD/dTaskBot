@@ -1,12 +1,12 @@
-from aiogram import Router, types
-from aiogram.fsm.context import FSMContext
-from aiogram.filters import Command, CommandObject
-from sqlalchemy.orm import Session
+from aiogram import Router
+from aiogram.filters import Command
 
 from bot.middlewares.default_middleware import DefaultMiddleware
 from bot.states.create_task_states import CreateTaskState
 from bot.keyboards.create_task_keyboards import *
 from db.models import User, Task
+
+import aio_pika
 
 r = Router(name='create_task_router')
 r.message.middleware(DefaultMiddleware())
@@ -54,7 +54,7 @@ async def tags_handler(msg, state):
     """
     Получает теги, запрашивает бюджет задачи.
     """
-    await state.update_data(tags=[tag.strip() for tag in msg.text.split(',')])
+    await state.update_data(tags=[tag.strip().lower() for tag in msg.text.split(',')])
     await state.set_state(CreateTaskState.price)
     await msg.answer(
         'Напишите бюджет проекта в формате {от}-{до}. Числа должны быть <b>БЕЗ ПРОБЕЛОВ</b>. '
@@ -150,6 +150,7 @@ async def confirm_task_handler(cb, state, db_session, user):
         )
         db_session.add(task)
         db_session.commit()
+        await publish_new_task(task)
         await cb.message.edit_text(
             'Ваша задача успешно создана и опубликована.',
             reply_markup=None
@@ -160,3 +161,21 @@ async def confirm_task_handler(cb, state, db_session, user):
             reply_markup=None
         )
     await state.clear()
+
+
+async def publish_new_task(task):
+    """
+    Продюсер, отправляющий сообщение в консюмер для новых заказов
+    """
+    # устанавливаем соединение
+    connection = await aio_pika.connect_robust()
+    async with connection:
+        # название очереди, вроде как
+        routing_key = 'new_task_published'
+        # получаем канал
+        channel = await connection.channel()
+        # публикуем сообщение о новом заказе
+        await channel.default_exchange.publish(
+            aio_pika.Message(body=str(task.id).encode()),
+            routing_key=routing_key
+        )

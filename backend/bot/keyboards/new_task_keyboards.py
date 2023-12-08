@@ -1,0 +1,20 @@
+from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
+
+
+def new_task(task):
+    """
+    Создает клавиатуру для уведомления о новом заказе
+    :param task: Задача, о которой отправляется уведомление
+    :return: Клавиатура для уведомления о новом заказе
+    """
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text='Откликнуться', callback_data='make_offer')],
+            [InlineKeyboardButton(text='Не уведомлять от этого заказчика',
+                                  callback_data=f'turn_off_not:{task.author_id}')],
+            [InlineKeyboardButton(text='Заблокировать этого заказчика',
+                                  callback_data=f'block:{task.author_id}')],
+            [InlineKeyboardButton(text='Отключить подписку', callback_data='turn_off_sub')],
+            [InlineKeyboardButton(text='Это спам', callback_data=f'spam:{task.id}')],
+        ]
+    )

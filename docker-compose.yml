@@ -22,7 +22,7 @@ services:
     depends_on:
       - rabbitmq
     env_file:
-      - .env
+      - ./backend/.env
 
   db:
     image: postgres:latest
@@ -43,4 +43,4 @@ services:
     depends_on:
       - db
     env_file:
-      - .env
+      - ./backend/.env

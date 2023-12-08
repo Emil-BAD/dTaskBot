@@ -16,10 +16,6 @@ RABBIT_HOST = getenv('RABBIT_HOST')  # хост реббитмк
 
 # ссылка для доступа к БД
 DATABASE_URL = f'postgresql+psycopg://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}'
-# ссылка на которую будут приходить обновление от телеграм
-WEBHOOK_PATH = f'/bot/{TOKEN}'
-# полная ссылка на вебхук
-WEBHOOK_URL = URL + WEBHOOK_PATH
 
 # экземпляры для работы с aiogram: клиент бота и диспетчер
 bot = Bot(TOKEN, parse_mode='HTML')

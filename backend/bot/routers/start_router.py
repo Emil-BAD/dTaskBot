@@ -81,6 +81,8 @@ async def get_location(msg: types.Message, state: FSMContext, db_session: Sessio
 async def get_role(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):
     """Выбор ролей. Если нажали далее, переходим далее (выбор страны).
     Если нажали другую кнопку, значит выбрали роль или отменили выбор"""
+    print(cb.data)
+    print(user.roles)
     if cb.data == 'next':
         if not user.roles:
             await cb.answer('⚠️Выберите хотя бы одну роль')
@@ -96,6 +98,7 @@ async def get_role(cb: types.CallbackQuery, state: FSMContext, db_session: Sessi
         else:
             user.roles.append(RoleType[cb.data])
         db_session.commit()
+        print(user.roles)
         await cb.message.edit_reply_markup(reply_markup=choose_role_keyboard(user.roles))
 
 

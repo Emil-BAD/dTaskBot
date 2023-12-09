@@ -93,6 +93,7 @@ async def price_handler(cb, state):
     else:
         budget = [int(i) for i in cb.data.split('-')]
         await state.update_data(budget_from=budget[0], budget_to=budget[1])
+    await cb.message.delete()
     await state.set_state(CreateTaskState.deadline)
     await cb.bot.send_message(
         cb.from_user.id,

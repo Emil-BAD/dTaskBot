@@ -2,21 +2,17 @@ version: '3.3'
 services:
   rabbitmq:
     image: rabbitmq
-    command: rabbitmq-server
     restart: always
     ports:
       - "5672:5672"
       - "15672:15672"
-    healthcheck:
-      test: [ "CMD", "nc", "-z", "localhost", "5672" ]
-      interval: 5s
-      timeout: 15s
-      retries: 1
 
   new_task_consumer:
     build: ./backend
     restart: on-failure
     command: python3.11 new_task_consumer.py
+    links:
+      - rabbitmq
     depends_on:
       - rabbitmq
     environment:
@@ -33,6 +29,8 @@ services:
     build: ./backend
     restart: on-failure
     command: python3.11 search_tasks_consumer.py
+    links:
+      - rabbitmq
     depends_on:
       - rabbitmq
     environment:

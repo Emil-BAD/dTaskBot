@@ -79,6 +79,7 @@ async def price_message_handler(msg, state):
             '55000-90000'
         )
     else:
+        await state.update_data(budget_from=budget_from, budget_to=budget_to)
         await state.set_state(CreateTaskState.deadline)
         await msg.answer('Отправьте срок задачи в днях.')
 

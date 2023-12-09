@@ -50,14 +50,14 @@ async def new_task_consumer():
                             if (sub.type == SubscriptionType.AND and set(sub.tags).issubset(task.tags)) or (
                                     sub.type == SubscriptionType.OR):
                                 # добавляем пользователя в список получателей, если подписка подходят
-                                if not sub.budget_from or (sub.buget_from <= task.budget_to and sub.budget_to >= task.budget_from):
+                                if not sub.budget_from or (sub.budget_from <= task.budget_to and sub.budget_to >= task.budget_from):
                                     receivers.add(sub)
                     # текст сообщения
                     message_text = f"""<b>По вашим подпискам опубликован новый заказ!</b>\n
 <b>Разместил:</b> {task.author.full_name + (" @" + task.author.username if task.author.username else "")}\n
 <b>Заголовок:</b> {task.title}\n
 <b>Описание:</b> {task.description}\n
-<b>Бюджета:</b> {task.budget_from + " - " + task.budget_to + "₽" if task.budget_from else "по договору"}\n
+<b>Бюджета:</b> {str(task.budget_from) + " - " + str(task.budget_to) + "₽" if task.budget_from else "по договору"}\n
 <b>Срок в днях:</b> {task.deadline_days}\n
 <b>Теги</b>: {", ".join(task.tags)}"""
                     received = set()

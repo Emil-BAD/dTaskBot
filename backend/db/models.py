@@ -186,6 +186,8 @@ class Subscription(Base):
     :param user_id: foreign key пользователя
     :param user: пользователь
     :param tags: теги, на которые подписан пользователь
+    :param budget_from: минимальный бюджет заказов
+    :param budget_to: максимальный бюджет заказов
     :param status: статус подписки (слать, или не слать)
     :param type: тип подписки (и, или)
     :param created_at: дата добавления подписки
@@ -197,6 +199,8 @@ class Subscription(Base):
     user_id = Column(Integer, ForeignKey('users.id'))
     user = relationship('User', backref='my_subscriptions', foreign_keys=[user_id])
     tags = Column(MutableList.as_mutable(ARRAY(String(50))))
+    budget_from = Column(Integer, nullable=True)
+    budget_to = Column(Integer, nullable=True)
     status = Column(Enum(SubscriptionStatusType), default=SubscriptionStatusType.SEND)
     type = Column(Enum(SubscriptionType))
     created_at = Column(DateTime, default=datetime.now)

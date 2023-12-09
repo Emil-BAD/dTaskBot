@@ -61,6 +61,9 @@ async def search_tasks_consumer():
 <b>Срок в днях:</b> %DEADLINE%\n
 <b>Теги</b>: %TAGS%"""
                         for task in tasks:
+                            if subscription.budget_from:
+                                if subscription.budget_from > task.budget_to or subscription.budget_to < task.budget_from:
+                                    continue
                             await bot.send_message(
                                 subscription.user.telegram_id,
                                 message_text.replace(

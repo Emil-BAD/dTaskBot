@@ -9,4 +9,5 @@ class SubscriptionState(StatesGroup):
         subscription_type (State): тип подписки (И, ИЛИ)
     """
     tags = State()
+    budget = State()
     subscription_type = State()

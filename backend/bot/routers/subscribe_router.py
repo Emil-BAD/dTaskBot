@@ -1,6 +1,7 @@
 from aiogram import Router
 from aiogram.filters import Command
 
+import loader
 from bot.states.subscription_states import SubscriptionState
 from bot.middlewares.default_middleware import DefaultMiddleware
 from bot.keyboards.subscription_keyboards import *
@@ -70,7 +71,7 @@ async def publish_search_task_message(subscription):
     """
     Продюсер, отправляющий сообщение о создании подписки и необходимости поиска подходящих заказов
     """
-    connection = await aio_pika.connect_robust()
+    connection = await aio_pika.connect_robust(host=loader.RABBIT_HOST, port=5672, timeout=10)
     async with connection:
         routing_key = 'search_tasks'
         channel = await connection.channel()

@@ -7,6 +7,7 @@ from bot.keyboards.create_task_keyboards import *
 from db.models import User, Task
 
 import aio_pika
+import loader
 
 r = Router(name='create_task_router')
 r.message.middleware(DefaultMiddleware())
@@ -168,7 +169,7 @@ async def publish_new_task(task):
     Продюсер, отправляющий сообщение в консюмер для новых заказов
     """
     # устанавливаем соединение
-    connection = await aio_pika.connect_robust()
+    connection = await aio_pika.connect_robust(host=loader.RABBIT_HOST, port=5672, timeout=10)
     async with connection:
         # название очереди, вроде как
         routing_key = 'new_task_published'

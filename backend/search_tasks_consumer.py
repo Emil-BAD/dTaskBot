@@ -15,6 +15,7 @@ async def search_tasks_consumer():
     # создаем соединение
     while True:
         try:
+            print(loader.RABBIT_HOST)
             connection = await aio_pika.connect_robust(host=loader.RABBIT_HOST, port=5672, timeout=10)
         except:
             await asyncio.sleep(1)

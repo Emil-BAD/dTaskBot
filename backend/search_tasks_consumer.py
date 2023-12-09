@@ -13,7 +13,13 @@ async def search_tasks_consumer():
     Консюмер принимающий сообщения о поиске заказов по подписке
     """
     # создаем соединение
-    connection = await aio_pika.connect_robust(host=loader.RABBIT_HOST, port=5672, timeout=10)
+    while True:
+        try:
+            connection = await aio_pika.connect_robust(host=loader.RABBIT_HOST, port=5672, timeout=10)
+        except:
+            await asyncio.sleep(1)
+        else:
+            break
     async with connection:
         # создаем канал
         channel = await connection.channel()

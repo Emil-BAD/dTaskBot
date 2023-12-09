@@ -59,8 +59,12 @@ async def new_task_consumer():
 <b>Бюджета:</b> {task.budget_from + " - " + task.budget_to + "₽" if task.budget_from else "по договору"}\n
 <b>Срок в днях:</b> {task.deadline_days}\n
 <b>Теги</b>: {", ".join(task.tags)}"""
+                    receivers = set()
                     for sub in receivers:
                         # ну и проходимся по получателям и отправляем сообщения
+                        if sub.user.id in receivers:
+                            continue
+                        receivers.add(sub.user.id)
                         await bot.send_message(
                             sub.user.telegram_id,
                             message_text,

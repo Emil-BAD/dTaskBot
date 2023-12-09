@@ -82,7 +82,7 @@ async def search_tasks_consumer():
                                     '%TAGS%',
                                     ', '.join(task.tags)
                                 ),
-                                reply_markup=new_task(task)
+                                reply_markup=new_task(task, subscription)
                             )
                             await asyncio.sleep(1)
 

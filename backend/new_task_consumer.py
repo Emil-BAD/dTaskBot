@@ -50,7 +50,7 @@ async def new_task_consumer():
                             if (sub.type == SubscriptionType.AND and set(sub.tags).issubset(task.tags)) or (
                                     sub.type == SubscriptionType.OR):
                                 # добавляем пользователя в список получателей, если подписка подходят
-                                receivers.add(sub.user)
+                                receivers.add(sub)
                     # текст сообщения
                     message_text = f"""<b>По вашим подпискам опубликован новый заказ!</b>\n
 <b>Разместил:</b> {task.author.full_name + (" @" + task.author.username if task.author.username else "")}\n
@@ -59,12 +59,12 @@ async def new_task_consumer():
 <b>Бюджета:</b> {task.budget_from + " - " + task.budget_to + "₽" if task.budget_from else "по договору"}\n
 <b>Срок в днях:</b> {task.deadline_days}\n
 <b>Теги</b>: {", ".join(task.tags)}"""
-                    for user in receivers:
+                    for sub in receivers:
                         # ну и проходимся по получателям и отправляем сообщения
                         await bot.send_message(
-                            user.telegram_id,
+                            sub.user.telegram_id,
                             message_text,
-                            reply_markup=new_task(task)
+                            reply_markup=new_task(task, sub)
                         )
                         await asyncio.sleep(1)
 

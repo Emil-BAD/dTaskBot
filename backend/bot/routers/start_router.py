@@ -22,11 +22,13 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
     Если юзер в системе, но не заполнил свои данные (is_registered = False), предлагаем заполнить.
     """
     if not user or not user.is_registered:
-        user = User(
-            telegram_id=msg.from_user.id,
-            username=msg.from_user.username,
-            full_name=msg.from_user.full_name,
-        )
+        if not user:
+            user = User(
+                telegram_id=msg.from_user.id,
+                username=msg.from_user.username,
+                full_name=msg.from_user.full_name,
+            )
+            db_session.add(user)
         if msg.text.replace('/start', ''):  # проверяем, есть ли в команде старт айди реферера
             try:
                 ref_id = int(msg.text.replace('/start ', ''))
@@ -42,7 +44,6 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
             except ValueError:
                 pass
         # добавляем минимальные данные юзера в базу
-        db_session.add(user)
         db_session.commit()
         # состояние в ожидании номера
         await state.set_state(Registration.phone)

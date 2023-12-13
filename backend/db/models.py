@@ -10,6 +10,21 @@ import enum
 import uuid
 
 
+class TaskStatusType(enum.StrEnum):
+    ATWORK = 'ATWORK'
+    ACCEPTSOFFERS = 'ACCEPTSOFFERS'
+    ARCHIVED = 'ARCHIVED'
+    COMPLETED = 'COMPLETED'
+    CANCELLED = 'CANCELLED'
+
+
+class OfferStatusType(enum.StrEnum):
+    SAMPLED = 'SAMPLED'
+    PENDING = 'PENDING'
+    REJECTED = 'REJECTED'
+    ACCEPTED = 'ACCEPTED'
+
+
 class NotificationType(enum.StrEnum):
     """
     ENUM с типами уведомлений, на который подписан пользователь
@@ -68,7 +83,9 @@ class UserRelationStatusType(enum.StrEnum):
     """
     ENUM с типами статусов отношений между пользователями
     """
+    NEUTRAL = 'Нейтрал'
     HIDE_OFFERS = 'Скрывать предложения'
+    DISALLOW_OFFERS = 'Заблокировать откликаться'
     OFFERSENDED = 'Отклик отправлен'
     STARTWORK = 'Работа начата'
     WORKINVITE = 'Приглашен на работу'
@@ -231,7 +248,7 @@ class UserRelation(Base):
     user = relationship('User', backref='my_relations', foreign_keys=[user_id])
     related_user_id = Column(Integer, ForeignKey('users.id'))
     related_user = relationship('User', backref='my_relation_relateds', foreign_keys=[related_user_id])
-    status = Column(Enum(UserRelationStatusType))
+    status = Column(Enum(UserRelationStatusType), default=UserRelationStatusType.NEUTRAL)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
 
@@ -241,10 +258,11 @@ class Offer(Base):
     Модель для откликов от исполнителей
 
     :param description: описание отклика
+    :param status: статус отклика (выбран в выборку, ожидает ответа, отклонен, и т.д.)
     :param budget: бюджет оклика
     :param deadline_days: срок отклика в днях
-    :param freelancer_id: foreign key фрилансера который сделал отклик
-    :param freelancer: фрилансер который сдал отклик
+    :param author_id: foreign key фрилансера который сделал отклик
+    :param author: фрилансер который сдал отклик
     :param task_id: foreign key задачи, на которую был сделан отклик
     :param task: задача, на которую был сделан отклик
     :param created_at: дата регистрации пользователя в базе
@@ -253,11 +271,12 @@ class Offer(Base):
     __tablename__ = 'offers'
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    description = Column(CHAR(length=500))
+    description = Column(String(4096))
+    status = Column(Enum(OfferStatusType), default=OfferStatusType.PENDING)
     budget = Column(Integer, nullable=True)
     deadline_days = Column(Integer, nullable=True)
-    freelancer_id = Column(Integer, ForeignKey('users.id'))
-    freelancer = relationship('User', backref='my_offers', foreign_keys=[freelancer_id])
+    author_id = Column(Integer, ForeignKey('users.id'))
+    author = relationship('User', backref='my_offers', foreign_keys=[author_id])
     task_id = Column(Integer, ForeignKey('tasks.id'))
     task = relationship('Task', backref='offers', foreign_keys=[task_id])
     created_at = Column(DateTime, default=datetime.now)
@@ -286,6 +305,7 @@ class Task(Base):
     __tablename__ = 'tasks'
 
     id = Column(Integer, primary_key=True, autoincrement=True)
+    status = Column(Enum(TaskStatusType), default=TaskStatusType.ACCEPTSOFFERS)
     author_id = Column(Integer, ForeignKey('users.id'))
     author = relationship('User', backref='my_tasks', foreign_keys=[author_id])
     title = Column(String(100))
@@ -298,5 +318,7 @@ class Task(Base):
     freelancer_id = Column(Integer, ForeignKey('users.id'), nullable=True)
     freelancer = relationship('User', backref='my_freelancer_tasks', foreign_keys=[freelancer_id])
     archived = Column(Boolean, default=False)
+    work_started_at = Column(DateTime, nullable=True)
+    work_stopped_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)

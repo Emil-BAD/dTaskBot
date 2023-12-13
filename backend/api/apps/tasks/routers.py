@@ -2,7 +2,7 @@ from fastapi import APIRouter, Request, Response, status
 from fastapi.responses import JSONResponse
 from typing import Any, List
 
-from api.routers.tasks.schemas import TaskGetSchema, TaskUpdateSchema
+from api.apps.tasks.schemas import TaskGetSchema, TaskUpdateSchema
 
 from db.models import Task
 

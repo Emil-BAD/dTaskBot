@@ -287,6 +287,7 @@ class Task(Base):
     """
     Модель для опубликованных задач и заказов.
 
+    :param status: статус заказа (в работе, отменен)
     :param author_id: foreign key пользователя, разместившего заказ
     :param author: пользователь, разместивший заказ
     :param title: короткое название проекта\n
@@ -299,6 +300,8 @@ class Task(Base):
     :param freelancer_id: foreign key фрилансерa, который работает над заказом, если он в работе
     :param freelancer: фрилансер, который работает над заказом, если он в работе
     :param archived: определяет, архивирован заказ или нет
+    :param work_started_at: дата начала работ по заказу
+    :param work_stopped_at: дата завершения заказа
     :param created_at: дата регистрации пользователя в базе
     :param updated_at: дата последнего изменения пользователя
     """

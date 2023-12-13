@@ -20,3 +20,14 @@ DATABASE_URL = f'postgresql+psycopg://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT
 # экземпляры для работы с aiogram: клиент бота и диспетчер
 bot = Bot(TOKEN, parse_mode='HTML')
 dp = Dispatcher()
+
+FASTAPI_TAGS = [
+    {
+        'name': 'tasks',
+        'description': 'API endpoints for managing tasks'
+    },
+    {
+        'name': 'offers',
+        'description': 'API endpoints for managing offers'
+    }
+]

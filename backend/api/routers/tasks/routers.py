@@ -2,17 +2,24 @@ from fastapi import APIRouter, Request, Response, status
 from fastapi.responses import JSONResponse
 from typing import Any, List
 
-from api.apps.tasks.schemas import TaskGetSchema, TaskUpdateSchema
+from api.routers.tasks.schemas import TaskGetSchema, TaskUpdateSchema
 
 from db.models import Task
 
 router = APIRouter()
-
+# готовый ответ в случае, если заказа не существует
 task_not_found_response = JSONResponse({'error': 'Task with such id not found.'}, status_code=404)
 
 
 @router.get('/my', response_model=List[TaskGetSchema])
-async def my_tasks(request: Request, tags: str | None = None, archived: bool | None = None):
+async def my_tasks(request: Request, tags: str | None = None, archived: bool | None = False):
+    """
+    Получить мои задачи
+    :param request: Запрос пользователя
+    :param tags: необязательные теги для фильтрации
+    :param archived: необязательный параметр, по умолчанию false
+    :return: список заказов
+    """
     q = request.state.session.query(Task).filter(Task.author_id == request.state.user.id)
     if tags:
         q = q.filter(Task.tags.contains([tags.split(',')]))
@@ -25,6 +32,12 @@ async def my_tasks(request: Request, tags: str | None = None, archived: bool | N
 
 @router.patch('/archive')
 async def archive_task(request: Request, task_id: int):
+    """
+    Архивировать заказ
+    :param request: Запрос пользователя
+    :param task_id: Айди заказа
+    :return: 200 or 404
+    """
     task = request.state.session.query(Task).filter(
         Task.id == task_id).filter(Task.author_id == request.state.user.id).first()
     if not task:
@@ -36,6 +49,12 @@ async def archive_task(request: Request, task_id: int):
 
 @router.patch('/change')
 async def change_task(request: Request, updated_task: TaskUpdateSchema):
+    """
+    Изменить данные заказа
+    :param request: Запрос пользователя
+    :param updated_task: Новые параметры заказа
+    :return: Обновленный заказ
+    """
     task = request.state.session.query(Task).filter(Task.id == updated_task.id).filter(
         Task.author_id == request.state.user.id
     )

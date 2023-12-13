@@ -1,5 +1,5 @@
 from sqlalchemy import Column, Boolean, BigInteger, Float, Boolean, Integer, String, Enum, DateTime, CHAR, ForeignKey, create_engine
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.ext.mutable import Mutable
 from sqlalchemy.orm import relationship
 from datetime import datetime
@@ -7,6 +7,7 @@ from datetime import datetime
 from .database import *
 
 import enum
+import uuid
 
 
 class NotificationType(enum.StrEnum):
@@ -157,6 +158,7 @@ class User(Base):
     __tablename__ = 'users'
 
     id = Column(Integer, primary_key=True, autoincrement=True)
+    token = Column(UUID(as_uuid=True), default=uuid.uuid1)
     telegram_id = Column(BigInteger)
     username = Column(String, nullable=True)
     full_name = Column(String)
@@ -177,6 +179,9 @@ class User(Base):
     banned_until = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
+
+    def __str__(self):
+        return f'<User:{self.id} {"@" + self.username if self.username else ""} {self.full_name}>'
 
 
 class Subscription(Base):
@@ -216,8 +221,8 @@ class UserRelation(Base):
     :param related_user_id: foreign key второго пользователя, в отношении которого применяется статус
     :param related_user: второй пользователь, в отношении которого применяется статус
     :param status: статус отношений (заблокирован, скрывать предложения etc.)
-    :param created_at: дата регистрации пользователя в базе
-    :param updated_at: дата последнего изменения пользователя
+    :param created_at: дата создания отношений
+    :param updated_at: дата последнего изменения отношений
     """
     __tablename__ = 'user_relations'
 
@@ -295,4 +300,3 @@ class Task(Base):
     archived = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
-

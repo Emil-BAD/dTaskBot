@@ -62,6 +62,7 @@ async def get_phone(msg: types.Message, state: FSMContext, db_session: Session, 
     user.phone = msg.contact.phone_number
     db_session.commit()
     await state.set_state(Registration.location)
+    await msg.answer('Ваш номер записан.', reply_markup=types.ReplyKeyboardRemove())
     await msg.answer('Теперь отправьте вашу геолокацию.', reply_markup=send_location_keyboard())
 
 

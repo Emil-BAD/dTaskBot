@@ -10,6 +10,8 @@ from bot.keyboards.new_task_keyboards import *
 from loader import bot
 
 
+# TODO: учитывать user_relation (block, turn off not)
+
 async def new_task_consumer():
     """
     Консюмер сообщений о новых заказах

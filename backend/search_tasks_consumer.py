@@ -10,6 +10,9 @@ from bot.keyboards.new_task_keyboards import *
 from loader import bot
 
 
+# TODO: add check for task status
+
+
 async def search_tasks_consumer():
     """
     Консюмер принимающий сообщения о поиске заказов по подписке

@@ -53,7 +53,7 @@ async def get_deadline(msg: types.Message, state, db_session, user):
         await msg.answer('Создаем и отправляем ваш отклик...')
         data = await state.get_data()
         offer = Offer(
-            freelancer_id=user.id,
+            author_id=user.id,
             **data
         )
         db_session.add(offer)

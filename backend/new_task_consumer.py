@@ -10,7 +10,7 @@ from bot.keyboards.new_task_keyboards import *
 from loader import bot
 
 
-# TODO: add check for task status
+# TODO: add check for task status and check for notification type
 
 
 async def new_task_consumer():

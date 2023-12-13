@@ -1,4 +1,4 @@
-from aiogram import Router
+from aiogram import Router, F
 from aiogram.filters import Command
 
 import loader
@@ -6,13 +6,23 @@ from bot.states.subscription_states import SubscriptionState
 from bot.middlewares.default_middleware import DefaultMiddleware
 from bot.keyboards.subscription_keyboards import *
 
-from db.models import Subscription, SubscriptionType
+from db.models import Subscription, SubscriptionType, SubscriptionStatusType
 
 import aio_pika
 
 r = Router(name='subscribe_router')
 r.message.middleware(DefaultMiddleware())
 r.callback_query.middleware(DefaultMiddleware())
+
+
+@r.callback_query(F.data.startswith('turn_off_sub'))
+async def turn_off_sub_handler(cb, db_session, user):
+    subscription_id = int(cb.data.replace('turn_off_sub:', ''))
+    subscription = db_session.query(Subscription).filter(Subscription.id == subscription_id).first()
+    subscription.status = SubscriptionStatusType.DONTSEND
+    db_session.commit()
+    await cb.message.edit_reply_markup(None)
+    await cb.answer('⚠️Теперь данная подписка отключена')
 
 
 @r.message(Command('sub'))

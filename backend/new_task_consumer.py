@@ -5,12 +5,10 @@ from sqlalchemy import and_
 
 import loader
 from db.database import SessionLocal
-from db.models import Task, Subscription, SubscriptionStatusType, SubscriptionType
+from db.models import Task, Subscription, SubscriptionStatusType, SubscriptionType, UserRelation, UserRelationStatusType
 from bot.keyboards.new_task_keyboards import *
 from loader import bot
 
-
-# TODO: учитывать user_relation (block, turn off not)
 
 async def new_task_consumer():
     """
@@ -53,7 +51,11 @@ async def new_task_consumer():
                                     sub.type == SubscriptionType.OR):
                                 # добавляем пользователя в список получателей, если подписка подходят
                                 if not sub.budget_from or (sub.budget_from <= task.budget_to and sub.budget_to >= task.budget_from):
-                                    receivers.add(sub)
+                                    # проверяем не заблокировал ли или не скрыл ли подписчик заказчика
+                                    user_relation = session.query(UserRelation).filter(and_(
+                                        UserRelation.user_id == sub.user_id, UserRelation.related_user_id == task.author_id)).first()
+                                    if not user_relation or (user_relation.status != UserRelationStatusType.BLOCKED and user_relation.status != UserRelationStatusType.HIDE_OFFERS):
+                                        receivers.add(sub)
                     # текст сообщения
                     message_text = f"""<b>По вашим подпискам опубликован новый заказ!</b>\n
 <b>Разместил:</b> {task.author.full_name + (" @" + task.author.username if task.author.username else "")}\n

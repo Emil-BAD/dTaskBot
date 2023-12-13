@@ -1,14 +1,14 @@
 import aio_pika
 import asyncio
-
 import loader
+
+from sqlalchemy import and_
+
 from db.database import SessionLocal
-from db.models import Task, Subscription, SubscriptionStatusType, SubscriptionType
+from db.models import Task, Subscription, SubscriptionStatusType, SubscriptionType, UserRelationStatusType, UserRelation
 from bot.keyboards.new_task_keyboards import *
 from loader import bot
 
-
-# TODO: учитывать user_relation (block, turn off not)
 
 async def search_tasks_consumer():
     """
@@ -49,7 +49,16 @@ async def search_tasks_consumer():
                         tasks.update(filtered.filter(Task.tags.contains([subscription.tags])).distinct())
                     if subscription.budget_from:
                         tasks = [task for task in tasks if subscription.budget_from <= task.budget_to and subscription.budget_to >= task.budget_from]
-                    if not tasks:
+                    final_tasks = []
+                    # еще раз фильтруем на предмет блока со стороны подписчиком заказчика
+                    for task in tasks:
+                        user_relation = session.query(UserRelation).filter(and_(
+                            UserRelation.user_id == subscription.user_id,
+                            UserRelation.related_user_id == task.author_id)).first()
+                        if not user_relation or (
+                                user_relation.status != UserRelationStatusType.BLOCKED and user_relation.status != UserRelationStatusType.HIDE_OFFERS):
+                            final_tasks.append(task)
+                    if not final_tasks:
                         # если заказов нема, уведомляем об этом
                         await bot.send_message(
                             subscription.user.telegram_id,
@@ -64,7 +73,7 @@ async def search_tasks_consumer():
 <b>Бюджета:</b> %BUDGET%\n
 <b>Срок в днях:</b> %DEADLINE%\n
 <b>Теги</b>: %TAGS%"""
-                        for task in tasks:
+                        for task in final_tasks:
                             await bot.send_message(
                                 subscription.user.telegram_id,
                                 message_text.replace(

@@ -4,9 +4,12 @@ from aiogram.filters import Command
 import loader
 from bot.states.task_offer_states import *
 from bot.keyboards.task_offer_keyboards import *
+from bot.middlewares.default_middleware import DefaultMiddleware
 from db.models import Offer, Task
 
 r = Router()
+r.message.middleware(DefaultMiddleware())
+r.callback_query.middleware(DefaultMiddleware())
 
 
 @r.callback_query(F.data.startswith('make_offer'))

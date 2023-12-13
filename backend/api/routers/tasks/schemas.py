@@ -3,7 +3,7 @@ from typing import List
 
 from db.models import *
 
-from api.routers.offers.schemas import FreelancerSchema
+from api.routers.users.schemas import FreelancerSchema
 
 
 class TaskUpdateSchema(BaseModel):

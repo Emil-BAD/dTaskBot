@@ -3,26 +3,9 @@ import datetime
 from pydantic import BaseModel, ConfigDict, Field
 
 from api.routers.tasks.schemas import TaskGetSchema
+from api.routers.users.schemas import FreelancerSchema
 
 from db.models import OfferStatusType
-
-
-class FreelancerSchema(BaseModel):
-    """
-    Схема с краткой информацией фрилансера. Скоро перенесем на отдельный апи по фрилансерам мб
-
-    Attributes:
-        id (int): айди фрилансера
-        username (str): имя пользователя
-        full_name (str): полное имя
-        bio (str): описание о себе
-        phone (str): номер телефона
-    """
-    id: int
-    username: str | None
-    full_name: str
-    bio: str | None
-    phone: str | None
 
 
 class GetOffersSchema(BaseModel):

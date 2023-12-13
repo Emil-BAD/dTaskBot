@@ -1,6 +1,7 @@
 from aiogram import Router, F, types
 from aiogram.filters import Command
 
+import loader
 from bot.states.task_offer_states import *
 from bot.keyboards.task_offer_keyboards import *
 from db.models import Offer, Task
@@ -62,10 +63,10 @@ async def get_deadline(msg: types.Message, state, db_session, user):
             f'Исполнитель: {user.full_name}\n'
             f'Фото: {"есть" if pfp else "нет"}\n'
             f'Дата регистрации: {user.created_at}\n\n'
-            f'Отклики по данной задаче: ###\n\n'  # TODO: link to api
-            f'Отклик по всем задачам: тут\n'
-            f'Все ваши задачи: тут\n'
-            f'API-документация: https://dtb.productlab.pro/docs\n\n'
-            f'Ваш токен: <b>TOKEN</b>'
+            f'Отклики по данной задаче: {loader.URL}/offers/get?token={user.token}&task_id={task.id}\n\n'
+            f'Отклик по всем задачам: <a href="{loader.URL}/offers/get?token={user.token}">тут</a>\n'
+            f'Все ваши задачи: {loader.URL}/tasks/my?token={user.token}\n'
+            f'API-документация: {loader.URL}/docs\n\n'
+            f'Ваш токен: <b>{user.token}</b>'
         )
         await msg.answer('Ваш отклик успешно отправлен.')

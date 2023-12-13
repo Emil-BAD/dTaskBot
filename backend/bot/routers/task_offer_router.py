@@ -57,6 +57,7 @@ async def get_deadline(msg: types.Message, state, db_session, user):
         db_session.commit()
         task = db_session.query(Task).filter(Task.id == data['task_id']).first()
         pfp = await msg.from_user.get_profile_photos(limit=1)
+        #
         await msg.bot.send_message(
             task.author.telegram_id,
             f'У вас новый отклик на заказ {task.title}\n\n'

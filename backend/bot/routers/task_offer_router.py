@@ -15,7 +15,7 @@ async def make_offer_handler(cb, state):
     await state.set_state(MakeOfferState.description)
     await cb.message.edit_reply_markup(None)
     await cb.bot.send_message(
-        cb.from_user,
+        cb.from_user.id,
         'Напишите описание вашему отклику на проект'
     )
 

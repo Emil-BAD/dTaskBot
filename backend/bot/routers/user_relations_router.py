@@ -1,10 +1,13 @@
 from aiogram import Router, F
-
-from db.models import *
-
 from sqlalchemy import and_
 
+from db.models import *
+from bot.middlewares.default_middleware import DefaultMiddleware
+
+
 r = Router()
+r.message.middleware(DefaultMiddleware())
+r.callback_query.middleware(DefaultMiddleware())
 
 
 async def set_user_relation(db_session, user_id, related_user_id, status):

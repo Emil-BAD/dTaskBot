@@ -5,8 +5,7 @@ import asyncio
 os.chdir('..')
 os.chdir('..')
 sys.path.append(os.getcwd())
-print(os.getcwd())
-print('bRO WHAT THE FUCK!!!!!')
+print(sys.path)
 
 from distributors.search_tasks.search_tasks_consumer import search_tasks_consumer
 

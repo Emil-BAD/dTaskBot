@@ -1,9 +1,3 @@
-import sys
-import os
-os.chdir('..')
-os.chdir('..')
-sys.path.append(os.getcwd())
-
 import aio_pika
 import asyncio
 import loader
@@ -45,7 +39,3 @@ async def new_task_consumer():
                     task = session.query(Task).filter(Task.id == int(message.body.decode())).first()
                     # список пользователей, которым подходит заказ
                     await send_new_task(task, session)
-
-
-if __name__ == '__main__':
-    asyncio.run(new_task_consumer())

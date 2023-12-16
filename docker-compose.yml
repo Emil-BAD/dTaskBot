@@ -10,7 +10,7 @@ services:
   new_task_consumer:
     build: ./backend
     restart: on-failure
-    command: python3.11 distributors/new_task/main.py
+    command: bash -c "ls && python3.11 distributors/new_task/main.py"
     links:
       - rabbitmq
     depends_on:

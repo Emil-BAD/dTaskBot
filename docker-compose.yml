@@ -10,7 +10,7 @@ services:
   new_task_consumer:
     build: ./backend
     restart: on-failure
-    command: ls && python3.11 /distributors/new_task/new_task_consumer.py
+    command: python3.11 distributors/new_task/new_task_consumer.py
     links:
       - rabbitmq
     depends_on:
@@ -28,7 +28,7 @@ services:
   search_task_consumer:
     build: ./backend
     restart: on-failure
-    command: bash -c "ls && python3.11 /distributors/search_tasks/search_tasks_consumer.py"
+    command: bash -c "ls && python3.11 distributors/search_tasks/search_tasks_consumer.py"
     links:
       - rabbitmq
     depends_on:

@@ -12,9 +12,10 @@ task_not_found_response = JSONResponse({'error': 'Task with such id not found.'}
 
 
 @router.get('/my', response_model=List[TaskGetSchema])
-async def my_tasks(request: Request, tags: str | None = None, archived: bool | None = False):
+async def my_tasks(request: Request, token: str, tags: str | None = None, archived: bool | None = False):
     """
     Получить мои задачи
+    :param token: Токен для авторизации
     :param request: Запрос пользователя
     :param tags: необязательные теги для фильтрации
     :param archived: необязательный параметр, по умолчанию false
@@ -31,9 +32,10 @@ async def my_tasks(request: Request, tags: str | None = None, archived: bool | N
 
 
 @router.patch('/archive')
-async def archive_task(request: Request, task_id: int):
+async def archive_task(request: Request, token: str, task_id: int):
     """
     Архивировать заказ
+    :param token: Токен для авторизации
     :param request: Запрос пользователя
     :param task_id: Айди заказа
     :return: 200 or 404
@@ -48,9 +50,10 @@ async def archive_task(request: Request, task_id: int):
 
 
 @router.patch('/change')
-async def change_task(request: Request, updated_task: TaskUpdateSchema):
+async def change_task(request: Request, token: str, updated_task: TaskUpdateSchema):
     """
     Изменить данные заказа
+    :param token: Токен для авторизации
     :param request: Запрос пользователя
     :param updated_task: Новые параметры заказа
     :return: Обновленный заказ

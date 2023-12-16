@@ -16,10 +16,11 @@ offer_not_found_response = JSONResponse({'error': 'Offer not found.'}, status_co
 
 
 @router.get('/get', response_model=List[GetOffersSchema])
-async def my_offers(request: Request, task_id: int | None = None):
+async def my_offers(request: Request, token: str, task_id: int | None = None):
     """
     Получить отклики, все или по конкретному заказу
 
+    :param token: Токен для авторизации
     :param request: Запрос пользователя
     :param task_id: Необязательный айди заказа, по которому берутся отклики
     :return: Список найденных откликов
@@ -33,9 +34,10 @@ async def my_offers(request: Request, task_id: int | None = None):
 
 
 @router.patch('/changeStatus')
-async def reject_offer(request: Request, offer: Annotated[dict, Depends(offer_parameter)], status: OfferStatusType):
+async def reject_offer(request: Request, token: str, offer: Annotated[dict, Depends(offer_parameter)], status: OfferStatusType):
     """
     Изменить статус отклика. Можно отклонить, добавить в выборку
+    :param token: Токен для авторизации
     :param request: Запрос пользователя
     :param offer: объект отклика
     :param status: новый статус отклика
@@ -49,9 +51,10 @@ async def reject_offer(request: Request, offer: Annotated[dict, Depends(offer_pa
 
 
 @router.get('/disallow')
-async def disallow_offers(request: Request, offer: Annotated[dict, Depends(offer_parameter)]):
+async def disallow_offers(request: Request, token: str, offer: Annotated[dict, Depends(offer_parameter)]):
     """
     Заблокировать фрилансера откликаться на мои заказы
+    :param token: Токен для авторизации
     :param request: Запрос пользователя
     :param offer: объект отклика
     :return: 200 or 404
@@ -71,9 +74,10 @@ async def disallow_offers(request: Request, offer: Annotated[dict, Depends(offer
 
 
 @router.get('/accept')
-async def accept_offer(request: Request, offer: Annotated[dict, Depends(offer_parameter)]):
+async def accept_offer(request: Request, token: str, offer: Annotated[dict, Depends(offer_parameter)]):
     """
     Принять отклик в работу
+    :param token: Токен для авторизации
     :param request: Запрос пользователя
     :param offer: Объект отклика
     :return: Заказ
@@ -100,9 +104,10 @@ async def accept_offer(request: Request, offer: Annotated[dict, Depends(offer_pa
 
 
 @router.get('/complaint')
-async def complaint_offer(request: Request, offer: Annotated[dict, Depends(offer_parameter)], complaint_type: str):
+async def complaint_offer(request: Request, token: str, offer: Annotated[dict, Depends(offer_parameter)], complaint_type: str):
     """
     Soon...
+    :param token: Токен для авторизации
     :param request:
     :param offer:
     :param complaint_type:

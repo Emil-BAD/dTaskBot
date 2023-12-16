@@ -1,3 +1,9 @@
+import sys
+import os
+os.chdir('..')
+os.chdir('..')
+sys.path.append(os.getcwd())
+
 import aio_pika
 import asyncio
 import loader

@@ -1,13 +1,17 @@
+import sys
+import os
+os.chdir('..')
+os.chdir('..')
+sys.path.append(os.getcwd())
+
 import aio_pika
 import asyncio
-# import loader
 
-from sqlalchemy import and_
+from distributors.search_tasks.search_tasks_distributor import send_tasks
+from db.database import SessionLocal
+from db.models import Subscription
 
-from backend.distributors.search_tasks.search_tasks_distributor import send_tasks
-from backend.db.database import SessionLocal
-from backend.db.models import Subscription
-from backend import loader
+import loader
 
 
 async def search_tasks_consumer():

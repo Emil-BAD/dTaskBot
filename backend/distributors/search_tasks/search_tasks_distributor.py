@@ -5,8 +5,8 @@ from distributors.common_filters import filter_task_notif_by_relations
 from sqlalchemy import and_, or_
 from sqlalchemy.orm import Session
 
-from backend import loader
 import asyncio
+import loader
 
 
 async def filter_relations(sub, tasks_query, session: Session):

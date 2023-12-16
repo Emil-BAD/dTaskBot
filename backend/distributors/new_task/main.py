@@ -3,7 +3,7 @@ import os
 import asyncio
 
 os.chdir('..')
-os.chdir('..')
+# os.chdir('..')
 sys.path.append(os.getcwd())
 print(sys.path)
 

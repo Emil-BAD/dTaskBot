@@ -24,6 +24,7 @@ services:
       TOKEN: ${TOKEN}
       URL: ${URL}
       RABBIT_HOST: ${RABBIT_HOST}
+      ADMINS: ${ADMINS}
 
   massive_messaging_consumer:
     build: ./backend
@@ -42,6 +43,7 @@ services:
       TOKEN: ${TOKEN}
       RABBIT_HOST: ${RABBIT_HOST}
       URL: ${URL}
+      ADMINS: ${ADMINS}
 
   search_task_consumer:
     build: ./backend
@@ -60,6 +62,7 @@ services:
       TOKEN: ${TOKEN}
       RABBIT_HOST: ${RABBIT_HOST}
       URL: ${URL}
+      ADMINS: ${ADMINS}
 
   db:
     image: postgres
@@ -96,6 +99,7 @@ services:
       TOKEN: ${TOKEN}
       RABBIT_HOST: ${RABBIT_HOST}
       URL: ${URL}
+      ADMINS: ${ADMINS}
 
   backend:
     build: ./backend
@@ -116,3 +120,4 @@ services:
       TOKEN: ${TOKEN}
       RABBIT_HOST: ${RABBIT_HOST}
       URL: ${URL}
+      ADMINS: ${ADMINS}

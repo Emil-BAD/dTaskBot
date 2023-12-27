@@ -1,18 +1,14 @@
 from aiogram import Router, F, types
 from aiogram.fsm.context import FSMContext
-from aiogram.filters import Command, CommandObject
 from sqlalchemy.orm.session import Session
 from datetime import timedelta
 
 from bot.keyboards.start_keyboards import *
 from bot.states.start_states import *
-from bot.middlewares.default_middleware import DefaultMiddleware
 from bot.routers.subscribe_router import set_subscription
 from db.models import *
 
 r = Router(name='start_router')
-r.message.middleware(DefaultMiddleware())
-r.callback_query.middleware(DefaultMiddleware())
 
 
 @r.message(F.text.startswith('/start'))

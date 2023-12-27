@@ -4,6 +4,7 @@ from bot.keyboards.new_task_keyboards import new_task
 from distributors.common_filters import filter_task_notif_by_relations
 
 from sqlalchemy import and_, or_
+from aiogram.exceptions import TelegramForbiddenError
 
 import asyncio
 
@@ -64,9 +65,14 @@ async def send_new_task(task, session):
         if sub.user.id in received:
             continue
         received.add(sub.user.id)
-        await bot.send_message(
-            sub.user.telegram_id,
-            message_text,
-            reply_markup=new_task(task, sub)
-        )
+        try:
+            await bot.send_message(
+                sub.user.telegram_id,
+                message_text,
+                reply_markup=new_task(task, sub)
+            )
+        except TelegramForbiddenError:
+            user = session.query(User).filter(User.id == sub.user.id).first()
+            user.is_dead = True
+            session.commit()
         await asyncio.sleep(1)

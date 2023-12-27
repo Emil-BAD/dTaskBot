@@ -1,7 +1,6 @@
 from aiogram import Router
 from aiogram.filters import Command
 
-from bot.middlewares.default_middleware import DefaultMiddleware
 from bot.states.create_task_states import CreateTaskState
 from bot.keyboards.create_task_keyboards import *
 from db.models import User, Task
@@ -10,8 +9,6 @@ import aio_pika
 import loader
 
 r = Router(name='create_task_router')
-r.message.middleware(DefaultMiddleware())
-r.callback_query.middleware(DefaultMiddleware())
 
 
 @r.message(Command('newtask'))

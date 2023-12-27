@@ -3,7 +3,6 @@ from aiogram.filters import Command
 
 import loader
 from bot.states.subscription_states import SubscriptionState
-from bot.middlewares.default_middleware import DefaultMiddleware
 from bot.keyboards.subscription_keyboards import *
 
 from db.models import Subscription, SubscriptionType, SubscriptionStatusType
@@ -11,8 +10,6 @@ from db.models import Subscription, SubscriptionType, SubscriptionStatusType
 import aio_pika
 
 r = Router(name='subscribe_router')
-r.message.middleware(DefaultMiddleware())
-r.callback_query.middleware(DefaultMiddleware())
 
 
 @r.callback_query(F.data.startswith('turn_off_sub'))

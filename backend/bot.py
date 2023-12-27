@@ -5,6 +5,7 @@ from bot.routers.create_task_router import r as create_task_router
 from bot.routers.subscribe_router import r as subscribe_router
 from bot.routers.task_offer_router import r as task_offer_router
 from bot.routers.user_relations_router import r as user_relations_router
+from bot.middlewares.default_middleware import DefaultMiddleware
 
 import loader
 import asyncio
@@ -27,6 +28,8 @@ async def main():
         task_offer_router,
         user_relations_router
     )
+    dp.message.outer_middleware(DefaultMiddleware())
+    dp.callback_query.outer_middleware(DefaultMiddleware())
     await dp.start_polling(bot)
 
 

@@ -25,6 +25,24 @@ services:
       URL: ${URL}
       RABBIT_HOST: ${RABBIT_HOST}
 
+  massive_messaging_consumer:
+    build: ./backend
+    restart: on-failure
+    command: python3.11 distributors/massive_messaging/main.py
+    links:
+      - rabbitmq
+    depends_on:
+      - rabbitmq
+    environment:
+      DB_NAME: ${DB_NAME}
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      TOKEN: ${TOKEN}
+      RABBIT_HOST: ${RABBIT_HOST}
+      URL: ${URL}
+
   search_task_consumer:
     build: ./backend
     restart: on-failure

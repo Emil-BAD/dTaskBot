@@ -204,6 +204,17 @@ class User(Base):
         return f'<User:{self.id} {"@" + self.username if self.username else ""} {self.full_name}>'
 
 
+class Distribution(Base):
+    __tablename__ = 'distributions'
+
+    id = Column(Integer, autoincrement=True, primary_key=True)
+    author_id = Column(Integer, ForeignKey('users.id'))
+    author = relationship('User', backref='my_distributions', foreign_keys=[author_id])
+    roles = Column(MutableList.as_mutable(ARRAY(Enum(RoleType, create_constraint=False, native_enum=False))), default=[])
+    message_chat_id = Column(Integer)
+    message_id = Column(Integer)
+
+
 class Subscription(Base):
     """
     Модель для подписок фрилансеров на определенные категории

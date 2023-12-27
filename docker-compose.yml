@@ -44,7 +44,7 @@ services:
       URL: ${URL}
 
   db:
-    image: postgres:latest
+    image: postgres
     restart: always
     volumes:
       - /database:/var/lib/postgresql

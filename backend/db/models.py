@@ -196,6 +196,7 @@ class User(Base):
     notification_types = Column(MutableList.as_mutable(ARRAY(Enum(NotificationType, create_constraint=False, native_enum=False))), default=[])
     free_task_period = Column(DateTime, nullable=True)
     banned_until = Column(DateTime, nullable=True)
+    registered_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
 

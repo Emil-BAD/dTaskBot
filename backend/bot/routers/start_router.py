@@ -186,6 +186,7 @@ async def get_notifications(cb, state, db_session, user):
             return
         await state.clear()
         user.is_registered = True
+        user.registered_at = datetime.now()
         db_session.commit()
         if RoleType.FREELANCER in user.roles:
             await set_subscription(cb, state)

@@ -1,7 +1,7 @@
 import aio_pika
 import asyncio
 
-from distributors.search_tasks.search_tasks_distributor import send_tasks
+from distributors.search_tasks.distributor import send_tasks
 from db.database import SessionLocal
 from db.models import Subscription
 

@@ -4,7 +4,7 @@ import asyncio
 
 sys.path.append(os.getcwd())
 
-from distributors.search_tasks.search_tasks_consumer import search_tasks_consumer
+from distributors.search_tasks.consumer import search_tasks_consumer
 
 
 if __name__ == '__main__':

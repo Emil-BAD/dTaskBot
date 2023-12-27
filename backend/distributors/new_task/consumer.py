@@ -4,7 +4,7 @@ import loader
 
 from db.database import SessionLocal
 from db.models import Task
-from distributors.new_task.new_task_distributor import send_new_task
+from distributors.new_task.distributor import send_new_task
 
 
 async def new_task_consumer():

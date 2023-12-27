@@ -6,8 +6,7 @@ from aiogram import Bot, Dispatcher
 # Получаем секретные данные с файла .env
 load_dotenv()
 
-print(getenv('ADMINS'))
-ADMINS = loads(getenv('ADMINS'))
+ADMINS = loads(getenv('ADMINS'))  # список админов
 
 DB_USER = getenv('DB_USER')  # имя пользователя БД
 DB_PASSWORD = getenv('DB_PASSWORD')  # пароль пользователя БД

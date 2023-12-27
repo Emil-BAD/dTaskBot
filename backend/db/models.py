@@ -211,8 +211,8 @@ class Distribution(Base):
     author_id = Column(Integer, ForeignKey('users.id'))
     author = relationship('User', backref='my_distributions', foreign_keys=[author_id])
     roles = Column(MutableList.as_mutable(ARRAY(Enum(RoleType, create_constraint=False, native_enum=False))), default=[])
-    message_chat_id = Column(Integer)
-    message_id = Column(Integer)
+    message_chat_id = Column(BigInteger)
+    message_id = Column(BigInteger)
 
 
 class Subscription(Base):

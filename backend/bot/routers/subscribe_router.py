@@ -12,16 +12,6 @@ import aio_pika
 r = Router(name='subscribe_router')
 
 
-@r.callback_query(F.data.startswith('turn_off_sub'))
-async def turn_off_sub_handler(cb, db_session, user):
-    subscription_id = int(cb.data.replace('turn_off_sub:', ''))
-    subscription = db_session.query(Subscription).filter(Subscription.id == subscription_id).first()
-    subscription.status = SubscriptionStatusType.DONTSEND
-    db_session.commit()
-    await cb.message.edit_reply_markup(None)
-    await cb.answer('⚠️Теперь данная подписка отключена')
-
-
 @r.message(Command('sub'))
 async def set_subscription(cb, state):
     """
@@ -115,6 +105,16 @@ async def get_subscription_type(cb, state, db_session, user):
     )
     # вызываем продюсер, публикующий сообщение для консюмера по поиску заказов
     await publish_search_task_message(subscription)
+
+
+@r.callback_query(F.data.startswith('turn_off_sub'))
+async def turn_off_sub_handler(cb, db_session, user):
+    subscription_id = int(cb.data.replace('turn_off_sub:', ''))
+    subscription = db_session.query(Subscription).filter(Subscription.id == subscription_id).first()
+    subscription.status = SubscriptionStatusType.DONTSEND
+    db_session.commit()
+    await cb.message.edit_reply_markup(None)
+    await cb.answer('⚠️Теперь данная подписка отключена')
 
 
 async def publish_search_task_message(subscription):

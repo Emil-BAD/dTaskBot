@@ -78,3 +78,4 @@ async def send_tasks(subscription, session):
                 reply_markup=new_task(task, subscription)
             )
             await asyncio.sleep(1)
+    session.close()

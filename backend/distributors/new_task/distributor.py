@@ -76,3 +76,4 @@ async def send_new_task(task, session):
             user.is_dead = True
             session.commit()
         await asyncio.sleep(1)
+    session.close()

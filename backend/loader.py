@@ -1,9 +1,12 @@
 from dotenv import load_dotenv
+from json import loads
 from os import getenv
 from aiogram import Bot, Dispatcher
 
 # Получаем секретные данные с файла .env
 load_dotenv()
+
+ADMINS = loads(getenv('ADMINS'))
 
 DB_USER = getenv('DB_USER')  # имя пользователя БД
 DB_PASSWORD = getenv('DB_PASSWORD')  # пароль пользователя БД

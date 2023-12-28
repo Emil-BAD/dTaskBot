@@ -66,9 +66,12 @@ services:
 
   db:
     image: postgres
+    command: postgres -c config_file=/etc/postgresql.conf hba_file=/etc/pg_hba.conf
     restart: always
     volumes:
       - /database:/var/lib/postgresql
+      - ./config/custom_pg_hba.conf
+      - ./config/custom_postgresql.conf
     ports:
       - "5432:5432"
     environment:

@@ -30,6 +30,7 @@ async def my_offers(request: Request, token: str, task_id: int | None = None):
     if task_id:
         # дополнительно фильтруем запрос в БД, если передан айди конкретной задачи
         q = q.filter(Offer.task.has(id=task_id))
+    print(len(q.all()))
     return q.all()
 
 

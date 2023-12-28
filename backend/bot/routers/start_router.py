@@ -173,6 +173,23 @@ async def get_bio(msg: types.Message, state: FSMContext, db_session: Session, us
     )
 
 
+async def new_user_notification(bot, user):
+    """
+    Уведомление админов о новом пользователе
+    :param bot: инстанс бота
+    :param user: пользователь
+    """
+    for admin in loader.ADMINS:
+        await bot.send_message(
+            admin,
+            f'Новый пользователь в базе: <b>{user.full_name}</b>\n'
+            f'Адрес: <b>{user.username}</b>\n'
+            f'ID Telegram: <b>{user.telegram_id}</b>\n'
+            f'ID в базе: <b>{user.id}</b>\n'
+            f'Краткое описание: <i>{user.bio}</i>'
+        )
+
+
 @r.callback_query(Registration.notifications)
 async def get_notifications(cb, state, db_session, user):
     """Получение типов уведомлений (такой же множественный выбор как при выборе ролей и оплат).
@@ -182,16 +199,22 @@ async def get_notifications(cb, state, db_session, user):
             await cb.answer('⚠️Выберите хотя бы один способ оплаты')
             return
         await state.clear()
-        user.is_registered = True
-        user.registered_at = datetime.now()
-        db_session.commit()
-        if RoleType.FREELANCER in user.roles:
-            await set_subscription(cb, state)
+        if user.is_registered:
+            # если пользователь не новичок а просто перезаполняет профиль
+            await cb.bot.send_message(cb.from_user.id, 'Ваш профиль успешно заполнен.')
         else:
-            await cb.bot.send_message(
-                cb.from_user.id,
-                'Для создания нового заказа отправьте команду /newtask'
-            )
+            # если новичок, отмечаем что уже зареган
+            user.is_registered = True
+            user.registered_at = datetime.now()
+            db_session.commit()
+            if RoleType.FREELANCER in user.roles:
+                await set_subscription(cb, state)
+            else:
+                await cb.bot.send_message(
+                    cb.from_user.id,
+                    'Для создания нового заказа отправьте команду /newtask'
+                )
+            await new_user_notification(cb.bot, user)
     else:
         if NotificationType[cb.data] in user.notification_types:
             user.notification_types.remove(NotificationType[cb.data])

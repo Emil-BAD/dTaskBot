@@ -1,6 +1,11 @@
 from aiogram import Router, filters, F
+from operator import itemgetter
 
 from bot.keyboards import profile_keyboards as kb
+from bot.keyboards.start_keyboards import send_phone_number_keyboard
+from bot.states.start_states import Registration
+
+from db.models import *
 
 import loader
 
@@ -51,5 +56,36 @@ async def get_push_message(msg):
 
 
 @r.message(filters.Command('settings'))
-async def get_settings(msg):
-    pass
+async def get_settings(msg, user: User):
+    """
+    Просмотр профиля. Предлагает перезаполнить данные.
+    :param msg: объект сообщения
+    :param user: пользователь в БД
+    """
+    await msg.answer(
+        f'<b>{user.full_name}</b>\n\n'
+        f'Роль: <b>{", ".join([role.value for role in user.roles])}</b>\n'
+        f'Номер: <b>{user.phone}</b>\n'
+        f'Из России: <b>{"да" if user.country == CountryType.RUSSIA else "нет"}</b>\n'
+        f'Юридический статус: <b>{user.juridical_type.value}</b>\n'
+        f'Проф. уровень: <b>{user.prof_level.value}</b>\n'
+        f'Навыки: <b>{", ".join(user.skills)}</b>\n'
+        f'О себе: <b>{user.bio}</b>',
+        reply_markup=kb.settings_keyboard()
+    )
+
+
+@r.callback_query(F.data == 'restart_register')
+async def get_register_restart(cb, state):
+    """
+    Реагирует на коллбек перезаполнения
+    :param cb: коллбек
+    :param state: состояние
+    """
+    await state.set_state(Registration.phone)
+    await cb.message.edit_reply_markup(None)
+    await cb.bot.send_message(
+        cb.from_user.id,
+        'Отправьте ваш номер телефона через кнопку снизу:',
+        reply_markup=send_phone_number_keyboard()
+    )

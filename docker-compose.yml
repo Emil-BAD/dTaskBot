@@ -70,7 +70,7 @@ services:
     restart: always
     volumes:
       - /database:/var/lib/postgresql
-      - ./backend/config/custom_pg_hba.conf:/var/lib/postgresql/data/pg_hba.conf
+      - ./backend/config/custom_pg_hba.conf:/etc/postgres/pg_hba.conf
       - ./backend/config/custom_postgresql.conf:/etc/postgresql.conf
     ports:
       - "5432:5432"

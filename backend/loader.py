@@ -7,13 +7,15 @@ from aiogram import Bot, Dispatcher
 load_dotenv()
 
 ADMINS = loads(getenv('ADMINS'))  # список админов
+BOT_ADDRESS = getenv('BOT_ADDRESS')  # адрес бота в ТГ
+TOKEN = getenv('TOKEN')  # токен бота телеграм
 
 DB_USER = getenv('DB_USER')  # имя пользователя БД
 DB_PASSWORD = getenv('DB_PASSWORD')  # пароль пользователя БД
 DB_NAME = getenv('DB_NAME')  # название БД
 DB_HOST = getenv('DB_HOST')  # хост БД
 DB_PORT = getenv('DB_PORT')  # порт БД
-TOKEN = getenv('TOKEN')  # токен бота телеграм
+
 URL = getenv('URL')  # ссылка на бэк
 RABBIT_HOST = getenv('RABBIT_HOST')  # хост реббитмк
 
@@ -24,6 +26,7 @@ DATABASE_URL = f'postgresql+psycopg://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT
 bot = Bot(TOKEN, parse_mode='HTML')
 dp = Dispatcher()
 
+# теги фастапи для документации сваггер
 FASTAPI_TAGS = [
     {
         'name': 'tasks',

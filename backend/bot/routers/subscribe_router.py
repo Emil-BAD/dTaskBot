@@ -1,4 +1,4 @@
-from aiogram import Router, F
+from aiogram import Router, F, types
 from aiogram.filters import Command
 
 import loader
@@ -12,17 +12,110 @@ import aio_pika
 r = Router(name='subscribe_router')
 
 
-@r.message(Command('sub'))
-async def set_subscription(cb, state):
+@r.callback_query(F.data == 'my_subs')
+async def get_my_subs(cb, user):
     """
-    Триггер на команду /sub, запускает форму для создания новой подписки. Сперва запрашивает список тегов
+    Получение списка моих подписок
+    :param cb: коллбек
+    :param user: пользователь в БД
+    """
+    await cb.message.edit_text(
+        'Список ваших подписок:',
+        reply_markup=my_subscriptions_list(user.my_subscriptions)
+    )
+
+
+@r.callback_query(F.data.startswith('view_sub:'))
+async def view_sub_handler(cb, db_session):
+    """
+    Интерфейс для отдельной подписки
+    :param cb: коллбек
+    :param db_session: сессия БД
+    """
+    sub = db_session.query(Subscription).filter(
+        Subscription.id == int(cb.data.replace('view_sub:', ''))).first()
+    await cb.message.edit_text(
+        f'Теги: <b>{", ".join(sub.tags)}</b>\n'
+        f'Тип: <b>{"ИЛИ" if sub.type == SubscriptionType.OR else "И"}</b>\n'
+        f'Минимальный бюджет: <b>{"не задан" if not sub.budget_from else str(sub.budget_from) + " ₽"}</b>\n'
+        f'Максимальный бюджет: <b>{"не задан" if not sub.budget_to else str(sub.budget_to) + " ₽"}</b>\n'
+        f'Статус: <b>{"ВКЛ" if sub.status == SubscriptionStatusType.SEND else "ОТКЛ"}</b>',
+        reply_markup=my_subscription_view(sub)
+    )
+
+
+@r.callback_query(F.data.startswith('sub_on_off:'))
+async def sub_on_off_handler(cb: types.CallbackQuery, db_session):
+    """
+    Включить или отключить подписку
+    :param cb: коллбек
+    :param db_session: сессия БД
+    """
+    sub = db_session.query(Subscription).filter(
+        Subscription.id == int(cb.data.replace('sub_on_off:', ''))).first()
+    if sub.status == SubscriptionStatusType.SEND:
+        sub.status = SubscriptionStatusType.DONTSEND
+        await cb.message.edit_text(
+            cb.message.html_text.replace('ВКЛ', 'ОТКЛ'),
+            reply_markup=my_subscription_view(sub)
+        )
+    else:
+        sub.status = SubscriptionStatusType.SEND
+        await cb.message.edit_text(
+            cb.message.html_text.replace('ОТКЛ', 'ВКЛ'),
+            reply_markup=my_subscription_view(sub)
+        )
+    db_session.commit()
+
+
+@r.callback_query(F.data.startswith('sub_del:'))
+async def sub_del_handler(cb, db_session, user):
+    """
+    Удаление подписки
+    :param cb: коллбек
+    :param db_session: сессия БД
+    :param user: пользователь
+    """
+    db_session.query(Subscription).filter(
+        Subscription.id == int(cb.data.replace('sub_del:', ''))).delete()
+    db_session.commit()
+    await cb.message.edit_text(
+        'Подписка удалена',
+        reply_markup=my_subscriptions_list(user.my_subscriptions)
+    )
+
+
+async def set_subscription(event, state):
+    """
+    Запускает форму для создания подписки
+    :param event: событие
+    :param state: состояние юзера
     """
     await state.set_state(SubscriptionState.tags)
-    await cb.bot.send_message(
-        cb.from_user.id,
+    await event.bot.send_message(
+        event.from_user.id,
         'Давайте настроим вашу первую подписку. Перечислите направления которые вас интересуют, через запятую. '
         'Пример: <b>figma, design, python, fastapi</b>.'
     )
+
+
+@r.callback_query(F.data == 'add_sub')
+async def set_subscription_callback(cb, state):
+    """
+    Запуск формы для новой подписки с коллбека
+    :param cb: коллбек
+    :param state: состояние
+    """
+    await set_subscription(cb, state)
+    await cb.message.delete()
+
+
+@r.message(Command('sub'))
+async def set_subscription_command(msg, state):
+    """
+    Триггер на команду /sub, запускает форму для создания новой подписки.
+    """
+    await set_subscription(msg, state)
 
 
 @r.message(SubscriptionState.tags)

@@ -6,6 +6,7 @@ from bot.routers.subscribe_router import r as subscribe_router
 from bot.routers.task_offer_router import r as task_offer_router
 from bot.routers.user_relations_router import r as user_relations_router
 from bot.routers.admin_router import r as admin_router
+from bot.routers.profile_router import r as profile_router
 from bot.middlewares.default_middleware import DefaultMiddleware
 
 import loader
@@ -28,7 +29,8 @@ async def main():
         subscribe_router,
         task_offer_router,
         user_relations_router,
-        admin_router
+        admin_router,
+        profile_router
     )
     dp.message.outer_middleware(DefaultMiddleware())
     dp.callback_query.outer_middleware(DefaultMiddleware())

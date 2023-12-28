@@ -24,7 +24,7 @@ class FetchUserMiddleware(BaseHTTPMiddleware):
         token = request.query_params.get('token')
         try:
             user = session.query(User).filter(User.token == token).first()
-        except ...:
+        except:
             user = None
         if not user:
             session.close()

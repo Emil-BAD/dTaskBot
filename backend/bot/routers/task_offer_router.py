@@ -61,11 +61,11 @@ async def get_deadline(msg: types.Message, state, db_session, user):
             f'Исполнитель: {user.full_name}\n'
             f'Фото: {"есть" if pfp else "нет"}\n'
             f'Дата регистрации: {user.created_at}\n\n'
-            f'Отклики по данной задаче: {loader.URL}/offers/get?token={user.token}&task_id={task.id}\n\n'
-            f'Отклик по всем задачам: <a href="{loader.URL}/offers/get?token={user.token}">тут</a>\n'
-            f'Все ваши задачи: <a href="{loader.URL}/tasks/my?token={user.token}">тут</a>\n'
+            f'Отклики по данной задаче: {loader.URL}/offers/get?token={task.author.token}&task_id={task.id}\n\n'
+            f'Отклик по всем задачам: <a href="{loader.URL}/offers/get?token={task.author.token}">тут</a>\n'
+            f'Все ваши задачи: <a href="{loader.URL}/tasks/my?token={task.author.token}">тут</a>\n'
             f'API-документация: <a href="{loader.URL}/docs">тут</a>\n\n'
-            f'Ваш токен: <b>{user.token}</b>',
+            f'Ваш токен: <b>{task.author.token}</b>',
             disable_web_page_preview=True
         )
         await msg.answer('Ваш отклик успешно отправлен.')

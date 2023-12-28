@@ -25,14 +25,11 @@ async def my_offers(request: Request, token: str, task_id: int | None = None):
     :param task_id: Необязательный айди заказа, по которому берутся отклики
     :return: Список найденных откликов
     """
-    print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
-    print(len(request.state.session.query(Offer).all()))
     q = request.state.session.query(Offer).filter(
         and_(Offer.task.has(author_id=request.state.user.id), Offer.task.has(archived=False)))
     if task_id:
         # дополнительно фильтруем запрос в БД, если передан айди конкретной задачи
         q = q.filter(Offer.task.has(id=task_id))
-    print(len(q.all()))
     return q.all()
 
 

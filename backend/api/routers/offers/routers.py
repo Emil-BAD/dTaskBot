@@ -70,6 +70,7 @@ async def disallow_offers(request: Request, token: str, offer: Annotated[dict, D
             user_id=request.state.user.id,
             related_user_id=offer.author_id
         )
+        request.state.session.add(user_relation)
     user_relation.status = UserRelationStatusType.DISALLOW_OFFERS
     request.state.session.commit()
     return {'ok': 'This user is not allowed to send offers.'}

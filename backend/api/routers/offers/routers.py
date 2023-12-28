@@ -19,7 +19,7 @@ offer_not_found_response = JSONResponse({'error': 'Offer not found.'}, status_co
 async def my_offers(request: Request, token: str, task_id: int | None = None):
     """
     Получить отклики, все или по конкретному заказу
-
+    \f
     :param token: Токен для авторизации
     :param request: Запрос пользователя
     :param task_id: Необязательный айди заказа, по которому берутся отклики
@@ -37,6 +37,7 @@ async def my_offers(request: Request, token: str, task_id: int | None = None):
 async def reject_offer(request: Request, token: str, offer: Annotated[dict, Depends(offer_parameter)], status: OfferStatusType):
     """
     Изменить статус отклика. Можно отклонить, добавить в выборку
+    \f
     :param token: Токен для авторизации
     :param request: Запрос пользователя
     :param offer: объект отклика
@@ -54,6 +55,7 @@ async def reject_offer(request: Request, token: str, offer: Annotated[dict, Depe
 async def disallow_offers(request: Request, token: str, offer: Annotated[dict, Depends(offer_parameter)]):
     """
     Заблокировать фрилансера откликаться на мои заказы
+    \f
     :param token: Токен для авторизации
     :param request: Запрос пользователя
     :param offer: объект отклика
@@ -77,6 +79,7 @@ async def disallow_offers(request: Request, token: str, offer: Annotated[dict, D
 async def accept_offer(request: Request, token: str, offer: Annotated[dict, Depends(offer_parameter)]):
     """
     Принять отклик в работу
+    \f
     :param token: Токен для авторизации
     :param request: Запрос пользователя
     :param offer: Объект отклика
@@ -107,6 +110,7 @@ async def accept_offer(request: Request, token: str, offer: Annotated[dict, Depe
 async def complaint_offer(request: Request, token: str, offer: Annotated[dict, Depends(offer_parameter)], complaint_type: str):
     """
     Soon...
+    \f
     :param token: Токен для авторизации
     :param request:
     :param offer:

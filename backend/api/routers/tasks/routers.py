@@ -15,6 +15,7 @@ task_not_found_response = JSONResponse({'error': 'Task with such id not found.'}
 async def my_tasks(request: Request, token: str, tags: str | None = None, archived: bool | None = False):
     """
     Получить мои задачи
+    \f
     :param token: Токен для авторизации
     :param request: Запрос пользователя
     :param tags: необязательные теги для фильтрации
@@ -35,6 +36,7 @@ async def my_tasks(request: Request, token: str, tags: str | None = None, archiv
 async def archive_task(request: Request, token: str, task_id: int):
     """
     Архивировать заказ
+    \f
     :param token: Токен для авторизации
     :param request: Запрос пользователя
     :param task_id: Айди заказа
@@ -53,6 +55,7 @@ async def archive_task(request: Request, token: str, task_id: int):
 async def change_task(request: Request, token: str, updated_task: TaskUpdateSchema):
     """
     Изменить данные заказа
+    \f
     :param token: Токен для авторизации
     :param request: Запрос пользователя
     :param updated_task: Новые параметры заказа

@@ -26,6 +26,7 @@ async def my_offers(request: Request, token: str, task_id: int | None = None):
     :return: Список найденных откликов
     """
     print("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!")
+    print(len(request.state.session.query(Offer).all()))
     q = request.state.session.query(Offer).filter(
         and_(Offer.task.has(author_id=request.state.user.id), Offer.task.has(archived=False)))
     if task_id:

@@ -29,85 +29,100 @@ class NotificationType(enum.StrEnum):
     """
     ENUM с типами уведомлений, на который подписан пользователь
     """
-    PLATFORM = 'Обновления платформы'
-    NEWTASKS = 'Новые заказы из подписок'
-    RESPONSES = 'Отклики на мои заказы'
+    PLATFORM = 'PLATFORM'
+    NEWTASKS = 'NEWTASKS'
+    RESPONSES = 'RESPONSES'
 
 
 class RoleType(enum.StrEnum):
     """
     ENUM с ролями, выбранными пользователем
     """
-    FREELANCER = 'Фрилансер'
-    CLIENT = 'Клиент'
+    FREELANCER = 'FREELANCER'
+    CLIENT = 'CLIENT'
 
 
 class CountryType(enum.StrEnum):
     """
     ENUM со страной пользователя (Россия, не Россия)
     """
-    RUSSIA = 'Из России'
-    NOTRUSSIA = 'Не из России'
+    RUSSIA = 'RUSSIA'
+    NOTRUSSIA = 'NOTRUSSIA'
 
 
 class JuridicalType(enum.StrEnum):
     """
     ENUM с типом лица пользователя
     """
-    IP = 'ИП'
-    SELF_EMPLOYED = 'Самозанятый'
-    OOO = 'ООО'
-    PHYSICAL = 'Физическое лицо'
+    IP = 'IP'
+    SELF_EMPLOYED = 'SELF_EMPLOYED'
+    OOO = 'OOO'
+    PHYSICAL = 'PHYSICAL'
 
 
 class PaymentType(enum.StrEnum):
     """
     ENUM с типами оплаты, доступными для пользователя
     """
-    SBER = 'Сбер'
-    SELF_EMPLOYED = 'Самозанятость'
-    CRYPTO = 'Крипта'
-    NONCASH = 'Безнал'
+    SBER = 'SBER'
+    SELF_EMPLOYED = 'SELF_EMPLOYED'
+    CRYPTO = 'CRYPTO'
+    NONCASH = 'NONCASH'
 
 
 class ProfessionalLevelType(enum.StrEnum):
     """
     ENUM с проф. уровнем пользователя
     """
-    JUNIOR = 'Junior'
-    MIDDLE = 'Middle'
-    SENIOR = 'Senior'
+    JUNIOR = 'JUNIOR'
+    MIDDLE = 'MIDDLE'
+    SENIOR = 'SENIOR'
 
 
 class UserRelationStatusType(enum.StrEnum):
     """
     ENUM с типами статусов отношений между пользователями
     """
-    NEUTRAL = 'Нейтрал'
-    HIDE_OFFERS = 'Скрывать предложения'
-    DISALLOW_OFFERS = 'Заблокировать откликаться'
-    OFFERSENDED = 'Отклик отправлен'
-    STARTWORK = 'Работа начата'
-    WORKINVITE = 'Приглашен на работу'
-    WORKDONE = 'Работа окончена'
-    ONECLOSEDPROJECT = 'Есть один общий проект'
-    BLOCKED = 'Заблокирован'
+    NEUTRAL = 'NEUTRAL'
+    HIDE_OFFERS = 'HIDE_OFFERS'
+    DISALLOW_OFFERS = 'DISALLOW_OFFERS'
+    OFFERSENDED = 'OFFERSENDED'
+    STARTWORK = 'STARTWORK'
+    WORKINVITE = 'WORKINVITE'
+    WORKDONE = 'WORKDONE'
+    ONECLOSEDPROJECT = 'ONECLOSEDPROJECT'
+    BLOCKED = 'BLOCKED'
 
 
 class SubscriptionStatusType(enum.StrEnum):
     """
     ENUM с типами статусов подписки (слать, не слать)
     """
-    SEND = 'Слать'
-    DONTSEND = 'Не слать'
+    SEND = 'SEND'
+    DONTSEND = 'DONTSEND'
 
 
 class SubscriptionType(enum.StrEnum):
     """
     ENUM с типами подписок (и, или)
     """
-    AND = 'И'
-    OR = 'ИЛИ'
+    AND = 'AND'
+    OR = 'OR'
+
+
+class TaskEventType(enum.StrEnum):
+    ACCEPTOFFER = 'ACCEPTOFFER'
+    STARTWORK = 'STARTWORK'
+    SUBMITWORK = 'SUBMITWORK'
+    DEADLINESPENT = 'DEADLINESPENT'
+    AUTOSCREENS = 'AUTOSCREENS'
+    MESSAGE = 'MESSAGE'
+
+
+class TaskEventSourceType(enum.StrEnum):
+    WINDOWSCLIENT = 'WINDOWSCLIENT'
+    BOT = 'BOT'
+    WEB = 'WEB'
 
 
 class MutableList(Mutable, list):
@@ -293,6 +308,36 @@ class Offer(Base):
     author = relationship('User', backref='my_offers', foreign_keys=[author_id])
     task_id = Column(Integer, ForeignKey('tasks.id'))
     task = relationship('Task', backref='offers', foreign_keys=[task_id])
+    created_at = Column(DateTime, default=datetime.now)
+    updated_at = Column(DateTime, onupdate=datetime.now)
+
+
+class TaskEventFile(Base):
+    __tablename__ = 'task_event'
+
+    id = Column(Integer, autoincrement=True, primary_key=True)
+    name = Column(String)
+    bucket_name = Column(String, default='deadlinetaskbot-default-bucket')
+    path = Column(String)
+    task_event_id = Column(Integer, ForeignKey('task_events.id'))
+    task_event = relationship('TaskEvent', backref='attachments', foreign_keys=[task_event_id])
+
+
+class TaskEvent(Base):
+    __tablename__ = 'task_events'
+
+    id = Column(Integer, autoincrement=True, primary_key=True)
+    author_id = Column(Integer, ForeignKey('users.id'))
+    author = relationship('User', backref='my_events', foreign_keys=[author_id])
+    task_id = Column(Integer, ForeignKey('tasks.id'))
+    task = relationship('Task', backref='events', foreign_keys=[task_id])
+    event_type = Column(Enum(TaskEventType))
+    source_type = Column(Enum(TaskEventSourceType))
+    message = Column(String, nullable=True)
+    is_deleted = Column(Boolean, default=False)
+    is_delivered = Column(Boolean, default=False)
+    is_read = Column(Boolean, default=False)
+    tg_delivered = Column(Boolean, default=None)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
 

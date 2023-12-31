@@ -313,7 +313,7 @@ class Offer(Base):
 
 
 class TaskEventFile(Base):
-    __tablename__ = 'task_event'
+    __tablename__ = 'task_event_files'
 
     id = Column(Integer, autoincrement=True, primary_key=True)
     name = Column(String)

@@ -50,7 +50,6 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
         )
     else:
         if 'task' in msg.text:  # проверяем открывает ли пользователь ссылку заказа
-            print(msg.text)
             try:
                 task_id = int(msg.text.replace('/start task', ''))
                 task = db_session.query(Task).filter(Task.id == task_id).first()

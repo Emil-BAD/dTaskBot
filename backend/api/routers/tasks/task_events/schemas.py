@@ -33,7 +33,6 @@ class PostTaskEventSchema(BaseModel):
         source_type (TaskEventSourceType): тип источника события
         message (str): текстовое сообщение
     """
-    author_id: int | None = None
     task_id: int
     event_type: TaskEventType
     source_type: TaskEventSourceType

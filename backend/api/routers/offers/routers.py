@@ -33,7 +33,7 @@ async def my_offers(request: Request, token: str, task_id: int | None = None):
     return q.all()
 
 
-@router.patch('/status')
+@router.post('/status')
 async def change_offer_status(request: Request, token: str, offer: Annotated[dict, Depends(offer_parameter)], status: OfferStatusType):
     """
     Изменить статус отклика. Можно отклонить, добавить в выборку
@@ -51,7 +51,7 @@ async def change_offer_status(request: Request, token: str, offer: Annotated[dic
     return {'ok': f'Offer status changed to {status}'}
 
 
-@router.get('/disallow')
+@router.post('/disallow')
 async def disallow_offers(request: Request, token: str, offer: Annotated[dict, Depends(offer_parameter)]):
     """
     Заблокировать фрилансера откликаться на мои заказы
@@ -76,7 +76,7 @@ async def disallow_offers(request: Request, token: str, offer: Annotated[dict, D
     return {'ok': 'This user is not allowed to send offers.'}
 
 
-@router.get('/accept')
+@router.post('/accept')
 async def accept_offer(request: Request, token: str, offer: Annotated[dict, Depends(offer_parameter)]):
     """
     Принять отклик в работу
@@ -107,7 +107,7 @@ async def accept_offer(request: Request, token: str, offer: Annotated[dict, Depe
     return {'ok': 'You accepted offer.', 'task': TaskGetSchema.model_validate(offer_task)}
 
 
-@router.get('/complaint')
+@router.post('/complaint')
 async def complaint_offer(request: Request, token: str, offer: Annotated[dict, Depends(offer_parameter)], complaint_type: str):
     """
     Soon...

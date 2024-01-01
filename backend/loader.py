@@ -35,6 +35,10 @@ FASTAPI_TAGS = [
     {
         'name': 'offers',
         'description': 'API endpoints for managing offers'
+    },
+    {
+        'name': 'users',
+        'description': 'API endpoints for managing users'
     }
 ]
 

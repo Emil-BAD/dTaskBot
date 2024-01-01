@@ -1,10 +1,17 @@
 from pydantic import BaseModel
 
 
+class UpdateFreelancerBioSchema(BaseModel):
+    """
+    Форма для описания
+    """
+    new_bio: str
+
+
 class FreelancerSchema(BaseModel):
     """
     Схема с краткой информацией фрилансера. Скоро перенесем на отдельный апи по фрилансерам мб
-
+    \f
     Attributes:
         id (int): айди фрилансера
         username (str): имя пользователя

@@ -1,9 +1,9 @@
 import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, Field
 
 from api.routers.tasks.schemas import TaskGetSchema
-from api.routers.users.schemas import FreelancerSchema
+from api.routers.users.freelancer.schemas import FreelancerSchema
 
 from db.models import OfferStatusType
 

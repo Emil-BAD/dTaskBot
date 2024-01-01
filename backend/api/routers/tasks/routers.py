@@ -1,9 +1,9 @@
-from fastapi import APIRouter, Request, Response, status
+from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from typing import List
 
 from api.routers.tasks.schemas import TaskGetSchema, TaskUpdateSchema
-from api.routers.task_events.routers import router as TaskEventRouter
+from api.routers.tasks.task_events.routers import router as task_event_router
 
 from db.models import Task
 
@@ -34,7 +34,7 @@ async def my_tasks(request: Request, token: str, tags: str | None = None, archiv
     return q.all()
 
 
-@router.patch('/archive')
+@router.post('/archive')
 async def archive_task(request: Request, token: str, task_id: int):
     """
     Архивировать заказ
@@ -84,6 +84,6 @@ async def change_task(request: Request, token: str, updated_task: TaskUpdateSche
 
 # добавляем роутер событий
 router.include_router(
-    TaskEventRouter,
+    task_event_router,
     prefix='/events'
 )

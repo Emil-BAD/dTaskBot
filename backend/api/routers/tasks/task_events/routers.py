@@ -1,5 +1,5 @@
-from fastapi import APIRouter, Request, UploadFile, Depends, Query, Response
-from typing import List, Annotated
+from fastapi import APIRouter, Request, UploadFile, Depends, Response
+from typing import Annotated
 from sqlalchemy import and_, or_
 
 import aioboto3
@@ -7,8 +7,8 @@ import io
 import loader
 import datetime
 
-from api.routers.task_events.schemas import PostTaskEventSchema, RetrieveTaskEventSchema
-from api.routers.task_events.dependencies import task_event_parameter
+from api.routers.tasks.task_events.schemas import PostTaskEventSchema, RetrieveTaskEventSchema
+from api.routers.tasks.task_events.dependencies import task_event_parameter
 
 from db.models import TaskEvent, Task, TaskEventFile, TaskEventType, TaskEventSourceType
 

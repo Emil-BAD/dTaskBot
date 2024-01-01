@@ -10,12 +10,12 @@ from db.models import Offer, UserRelation, Task, OfferStatusType, UserRelationSt
 from .schemas import GetOffersSchema
 from .dependencies import offer_parameter
 
-router = APIRouter()
+router = APIRouter(tags=['offers'])
 # ответ на случай, если такого отклика не существует
 offer_not_found_response = JSONResponse({'error': 'Offer not found.'}, status_code=404)
 
 
-@router.get('/get', response_model=List[GetOffersSchema])
+@router.get('', response_model=List[GetOffersSchema])
 async def my_offers(request: Request, token: str, task_id: int | None = None):
     """
     Получить отклики, все или по конкретному заказу
@@ -33,8 +33,8 @@ async def my_offers(request: Request, token: str, task_id: int | None = None):
     return q.all()
 
 
-@router.patch('/changeStatus')
-async def reject_offer(request: Request, token: str, offer: Annotated[dict, Depends(offer_parameter)], status: OfferStatusType):
+@router.patch('/status')
+async def change_offer_status(request: Request, token: str, offer: Annotated[dict, Depends(offer_parameter)], status: OfferStatusType):
     """
     Изменить статус отклика. Можно отклонить, добавить в выборку
     \f

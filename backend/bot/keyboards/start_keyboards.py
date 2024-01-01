@@ -4,6 +4,24 @@ from aiogram.types import ReplyKeyboardMarkup, KeyboardButton
 from db.models import RoleType, PaymentType, NotificationType
 
 
+def open_task(task):
+    """
+    Создает клавиатуру для открытого по ссылке заказа
+    :param task: заказ
+    :return: клавиатура заказа
+    """
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text='Откликнуться', callback_data=f'make_offer:{task.id}')],
+            [InlineKeyboardButton(text='Не уведомлять от этого заказчика',
+                                  callback_data=f'turn_off_not:{task.author_id}')],
+            [InlineKeyboardButton(text='Заблокировать этого заказчика',
+                                  callback_data=f'block_user:{task.author_id}')],
+            [InlineKeyboardButton(text='Это спам', callback_data=f'spam_task:{task.id}')],
+        ]
+    )
+
+
 def send_phone_number_keyboard():
     """
     Создание клавиатуры для отправки номера

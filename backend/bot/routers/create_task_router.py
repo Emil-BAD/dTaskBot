@@ -152,7 +152,7 @@ async def confirm_task_handler(cb, state, db_session, user):
         db_session.commit()
         await publish_new_task(task)
         await cb.message.edit_text(
-            'Ваша задача успешно создана и опубликована.',
+            f'Ваша задача успешно создана и опубликована. Она доступна в боте по ссылке {loader.BOT_ADDRESS}?start=task{task.id}',
             reply_markup=None
         )
     else:

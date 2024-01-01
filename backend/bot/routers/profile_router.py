@@ -19,7 +19,7 @@ async def get_referral(msg):
     :param msg: объект сообщения
     """
     await msg.answer(
-        f'Ваша уникальная ссылка для приглашения в телеграм-бота: {loader.BOT_ADDRESS}?start={msg.from_user.id}\n\n'
+        f'Ваша уникальная ссылка для приглашения в телеграм-бота: {loader.BOT_ADDRESS}?start=ref{msg.from_user.id}\n\n'
         f'С каждого исполнителя и заказчика вы будете получать бонусы на платформе!'
     )
 

@@ -25,9 +25,9 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
                 full_name=msg.from_user.full_name,
             )
             db_session.add(user)
-        if msg.text.replace('/start', ''):  # проверяем, есть ли в команде старт айди реферера
+        if 'ref' in msg.text:  # проверяем, есть ли в команде старт айди реферера
             try:
-                ref_id = int(msg.text.replace('/start ', ''))
+                ref_id = int(msg.text.replace('/start ref', ''))
                 # проверяем, существует ли он в базе
                 ref = db_session.query(User).filter(User.telegram_id == ref_id).first()
                 # если существует, добавляем его айди в reff_telegram_id юзера и продлеваем ему бесплатный период
@@ -49,7 +49,23 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
             reply_markup=send_phone_number_keyboard()
         )
     else:
-        await msg.answer('Главное меню')
+        if 'task' in msg.text:  # проверяем открывает ли пользователь ссылку заказа
+            print(msg.text)
+            try:
+                task_id = int(msg.text.replace('/start task', ''))
+                task = db_session.query(Task).filter(Task.id == task_id).first()
+                if task:
+                    message_text = f"<b>Заказ:</b> {task.title}\n\n" \
+                        f"<b>Разместил:</b> {task.author.full_name + (' @' + task.author.username if task.author.username else '')}\n" \
+                        f"<b>Описание:</b> {task.description}\n" \
+                        f"<b>Бюджета:</b> {str(task.budget_from) + ' - ' + str(task.budget_to) + '₽' if task.budget_from else 'по договору'}\n" \
+                        f"<b>Срок в днях:</b> {task.deadline_days}\n" \
+                        f"<b>Теги</b>: {', '.join(task.tags)}"
+                    await msg.answer(message_text, reply_markup=open_task(task))
+            except ValueError:
+                pass
+        else:
+            await msg.answer('Главное меню')
 
 
 @r.message(Registration.phone, F.contact)

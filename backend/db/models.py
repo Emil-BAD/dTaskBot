@@ -208,6 +208,7 @@ class User(Base):
     skills = Column(MutableList.as_mutable(ARRAY(String)), nullable=True)
     is_registered = Column(Boolean, default=False)
     is_dead = Column(Boolean, default=False)
+    has_windows_client = Column(Boolean, default=False)
     notification_types = Column(MutableList.as_mutable(ARRAY(Enum(NotificationType, create_constraint=False, native_enum=False))), default=[])
     free_task_period = Column(DateTime, nullable=True)
     banned_until = Column(DateTime, nullable=True)

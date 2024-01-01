@@ -87,8 +87,8 @@ async def make_offer(request: Request, token: str, task_id: int, offer_body: Mak
         f'У вас новый отклик на заказ {task.title}\n\n'
         f'Исполнитель: {request.state.user.full_name}\n'
         f'Дата регистрации: {request.state.user.created_at}\n\n'
-        f'Отклики по данной задаче: {loader.URL}/offers/get?token={task.author.token}&task_id={task.id}\n\n'
-        f'Отклик по всем задачам: <a href="{loader.URL}/offers/get?token={task.author.token}">тут</a>\n'
+        f'Отклики по данной задаче: {loader.URL}/offers?token={task.author.token}&task_id={task.id}\n\n'
+        f'Отклик по всем задачам: <a href="{loader.URL}/offers?token={task.author.token}">тут</a>\n'
         f'Все ваши задачи: <a href="{loader.URL}/tasks/my?token={task.author.token}">тут</a>\n'
         f'API-документация: <a href="{loader.URL}/docs">тут</a>\n\n'
         f'Ваш токен: <b>{task.author.token}</b>',

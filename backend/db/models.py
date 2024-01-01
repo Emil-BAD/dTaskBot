@@ -221,6 +221,18 @@ class User(Base):
 
 
 class Distribution(Base):
+    """
+    Таблица с информацией о рассылках
+    Attributes:
+        id (int): айди рассылки
+        author_id (int): автор рассылки
+        author (User): объект автора
+        roles (list): целевые роли рассылки
+        message_chat_id (int): чат сообщения рассылки
+        message_id (int): сообщение рассылки
+        created_at (datetime): дата создания
+        updated_at (datetime): дата последнего изменения
+    """
     __tablename__ = 'distributions'
 
     id = Column(Integer, autoincrement=True, primary_key=True)
@@ -229,6 +241,8 @@ class Distribution(Base):
     roles = Column(MutableList.as_mutable(ARRAY(Enum(RoleType, create_constraint=False, native_enum=False))), default=[])
     message_chat_id = Column(BigInteger)
     message_id = Column(BigInteger)
+    created_at = Column(DateTime, default=datetime.now)
+    updated_at = Column(DateTime, onupdate=datetime.now)
 
 
 class Subscription(Base):
@@ -314,6 +328,19 @@ class Offer(Base):
 
 
 class TaskEventFile(Base):
+    """
+    Таблица с информацией о файлах событий
+    Attributes:
+        id (int): айди файла в БД
+        key (str): ключ файла по которому получается доступ в S3
+        bucket_name (str): бакет
+        path (str): название файла
+        task_event_id (int): событие к которому прикреплен файл
+        task_event (TaskEvent): событие к которому прикреплен файл
+        is_uploaded (bool): загружен/не загружен
+        created_at (datetime): дата создания
+        updated_at (datetime): дата последнего изменения
+    """
     __tablename__ = 'task_event_files'
 
     id = Column(Integer, autoincrement=True, primary_key=True)
@@ -323,9 +350,29 @@ class TaskEventFile(Base):
     task_event_id = Column(Integer, ForeignKey('task_events.id'))
     task_event = relationship('TaskEvent', backref='attachments', foreign_keys=[task_event_id])
     is_uploaded = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=datetime.now)
+    updated_at = Column(DateTime, onupdate=datetime.now)
 
 
 class TaskEvent(Base):
+    """
+    Таблица с событиями по заказу
+    Attributes:
+        id (int): айди события
+        author_id (int): автор события
+        author (User): автор события
+        task_id (int): заказ события
+        task (Task): заказ события
+        event_type (TaskEventType): тип события
+        source_type (TaskEventSourceType): источник события
+        message (str): сообщение
+        is_deleted (bool): удалено/не удалено
+        is_delivered (bool): доставлено/не доставлено
+        is_read (bool): прочитано/не прочитано
+        tg_delivered (bool): доставлено/не доставлено в тг
+        created_at (datetime): дата создания
+        updated_at (datetime): дата последнего изменения
+    """
     __tablename__ = 'task_events'
 
     id = Column(Integer, autoincrement=True, primary_key=True)

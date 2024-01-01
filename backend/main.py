@@ -9,7 +9,7 @@ from api.middlewares import FetchUserMiddleware
 app = FastAPI(openapi_tags=loader.FASTAPI_TAGS)
 app.add_middleware(FetchUserMiddleware)
 # роутер по заказам
-app.include_router(task_router, prefix='/tasks', tags=['tasks'])
+app.include_router(task_router, prefix='/tasks')
 # роутер по откликам
-app.include_router(offer_router, prefix='/offers', tags=['offers'])
+app.include_router(offer_router, prefix='/offers')
 

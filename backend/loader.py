@@ -37,3 +37,7 @@ FASTAPI_TAGS = [
         'description': 'API endpoints for managing offers'
     }
 ]
+
+# ключи для с3
+S3_KEY_ID = getenv('S3_KEY_ID')
+S3_SECRET_KEY = getenv('S3_SECRET_KEY')

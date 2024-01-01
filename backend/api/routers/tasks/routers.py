@@ -3,10 +3,12 @@ from fastapi.responses import JSONResponse
 from typing import List
 
 from api.routers.tasks.schemas import TaskGetSchema, TaskUpdateSchema
+from api.routers.task_events.routers import router as TaskEventRouter
 
 from db.models import Task
 
-router = APIRouter()
+router = APIRouter(tags=['tasks'])
+
 # готовый ответ в случае, если заказа не существует
 task_not_found_response = JSONResponse({'error': 'Task with such id not found.'}, status_code=404)
 
@@ -79,3 +81,9 @@ async def change_task(request: Request, token: str, updated_task: TaskUpdateSche
     )
     request.state.session.commit()
     return {'ok': updated_task.dict(exclude_none=True)}
+
+# добавляем роутер событий
+router.include_router(
+    TaskEventRouter,
+    prefix='/events'
+)

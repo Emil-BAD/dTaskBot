@@ -104,6 +104,7 @@ async def accept_offer(request: Request, token: str, offer: Annotated[dict, Depe
     offer_task.work_started_at = datetime.datetime.now()
 
     request.state.session.commit()
+    offer_task = request.state.session.query(Task).get(offer_task.id)
     return {'ok': 'You accepted offer.', 'task': TaskGetSchema.model_validate(offer_task)}
 
 

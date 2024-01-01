@@ -316,11 +316,12 @@ class TaskEventFile(Base):
     __tablename__ = 'task_event_files'
 
     id = Column(Integer, autoincrement=True, primary_key=True)
-    name = Column(String)
+    key = Column(String)
     bucket_name = Column(String, default='deadlinetaskbot-default-bucket')
     path = Column(String)
     task_event_id = Column(Integer, ForeignKey('task_events.id'))
     task_event = relationship('TaskEvent', backref='attachments', foreign_keys=[task_event_id])
+    is_uploaded = Column(Boolean, default=False)
 
 
 class TaskEvent(Base):

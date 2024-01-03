@@ -4,17 +4,17 @@ from typing import Annotated
 from sqlalchemy import and_, or_
 
 from db.models import Offer, OfferStatusType, Task, TaskEvent, TaskEventType, TaskEventSourceType, TaskStatusType, UserRelation, UserRelationStatusType
-from api.routers.users.freelancer.freelancer_tasks.dependencies import freelancer_task_parameter
-from api.routers.users.freelancer.freelancer_tasks.schemas import MakeOfferSchema, MyTasksSchema
+from api.routers.tasks.freelancer_tasks.dependencies import freelancer_task_parameter
+from api.routers.tasks.freelancer_tasks.schemas import MakeOfferSchema, MyTasksSchema
 
 import loader
 
-router = APIRouter()
+router = APIRouter(tags=['Freelancer tasks'])
 # ответ на запрос если не найден заказ
 task_not_found = JSONResponse({'error': 'Task not found.'}, status_code=404)
 
 
-# TODO: rework this method and schema, also refactor freelancer tasks to tasks app
+# TODO: rework this method and schema
 @router.get('', response_model=list[MyTasksSchema])
 async def get_my_tasks(request: Request, token: str):
     return request.state.user.my_freelancer_tasks

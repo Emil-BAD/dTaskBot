@@ -29,12 +29,20 @@ dp = Dispatcher()
 # теги фастапи для документации сваггер
 FASTAPI_TAGS = [
     {
-        'name': 'tasks',
-        'description': 'API endpoints for managing tasks'
+        'name': 'Task events',
+        'description': 'Task event management.'
     },
     {
-        'name': 'offers',
-        'description': 'API endpoints for managing offers'
+        'name': 'Client tasks',
+        'description': 'Client task management.'
+    },
+    {
+        'name': 'Freelancer tasks',
+        'description': 'Freelancer task management.'
+    },
+    {
+        'name': 'Client offers',
+        'description': 'Client offer management.'
     },
     {
         'name': 'users',

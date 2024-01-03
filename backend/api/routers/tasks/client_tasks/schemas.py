@@ -10,7 +10,6 @@ class TaskUpdateSchema(BaseModel):
     """
     Форма для обновления заказа
     Attributes:
-        id (int): айди заказа
         title (str | None): новое название заказа
         description (str | None): новое описание заказа
         budget (int | None): новый бюджет заказа, если он в работе
@@ -19,7 +18,6 @@ class TaskUpdateSchema(BaseModel):
         deadline_days (int | None): новый срок заказа
         tags (List[str] | None): новые теги заказа
     """
-    id: int
     title: str | None = None
     description: str | None = None
     budget: int | None = None

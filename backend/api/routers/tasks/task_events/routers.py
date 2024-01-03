@@ -12,7 +12,7 @@ from api.routers.tasks.task_events.dependencies import task_event_parameter
 
 from db.models import TaskEvent, Task, TaskEventFile, TaskEventType, TaskEventSourceType
 
-router = APIRouter()
+router = APIRouter(tags=['Task events'])
 
 # подготовка сессии с3 для хранения файлов
 s3_session = aioboto3.Session()

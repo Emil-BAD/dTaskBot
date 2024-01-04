@@ -1,3 +1,5 @@
+import datetime
+
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from typing import Annotated
@@ -33,7 +35,8 @@ async def cancel_task(request: Request, token: str, task: Annotated[Task, Depend
     if not task:
         return task_not_found
     if task.status == TaskStatusType.ATWORK:
-        task.freelancer_id = None
+        # task.freelancer_id = None
+        task.work_stopped_at = datetime.datetime.now()
         task.status = TaskStatusType.CANCELLED
         request.state.session.commit()
         return JSONResponse({'ok': 'You cancelled this task.'})

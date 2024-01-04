@@ -16,13 +16,20 @@ offer_not_found_response = JSONResponse({'error': 'Offer not found.'}, status_co
 
 
 @router.get('', response_model=List[GetOffersSchema])
-async def my_offers(request: Request, token: str, task_id: int | None = None):
+async def my_offers(
+        request: Request,
+        token: str,
+        task_id: int | None = None,
+        offset: int | None = None,
+        limit: int | None = None):
     """
     Получить отклики, все или по конкретному заказу
     \f
     :param token: Токен для авторизации
     :param request: Запрос пользователя
     :param task_id: Необязательный айди заказа, по которому берутся отклики
+    :param offset: оффсет получаемых откликов
+    :param limit: ограничить колво возвращаемых откликов
     :return: Список найденных откликов
     """
     q = request.state.session.query(Offer).filter(
@@ -30,6 +37,10 @@ async def my_offers(request: Request, token: str, task_id: int | None = None):
     if task_id:
         # дополнительно фильтруем запрос в БД, если передан айди конкретной задачи
         q = q.filter(Offer.task.has(id=task_id))
+    if offset:
+        q = q.offset(offset)
+    if limit:
+        q = q.limit(limit)
     return q.all()
 
 
@@ -112,7 +123,6 @@ async def accept_offer(request: Request, token: str, offer: Annotated[dict, Depe
     request.state.session.add(task_event)
     request.state.session.commit()
     offer_task = request.state.session.query(Task).get(offer_task.id)
-    print(offer_task.freelancer)
     return {'ok': 'You accepted offer.', 'task': TaskGetSchema.model_validate(offer_task)}
 
 

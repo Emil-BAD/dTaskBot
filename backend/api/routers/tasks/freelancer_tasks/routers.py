@@ -16,9 +16,16 @@ router = APIRouter(tags=['Freelancer tasks'])
 task_not_found = JSONResponse({'error': 'Task not found.'}, status_code=404)
 
 
-# TODO: rework this method and schema
 @router.get('', response_model=list[MyTasksSchema])
 async def get_my_tasks(request: Request, token: str, offset: int | None = None, limit: int | None = None):
+    """
+    Получение заказов фрилансера
+    :param request: запрос
+    :param token: токен авторизации
+    :param offset: оффсет
+    :param limit: лимит
+    :return: список заказов
+    """
     q = request.state.session.query(Task).filter(Task.freelancer_id == request.state.user.id)
     if offset:
         q = q.offset(offset)

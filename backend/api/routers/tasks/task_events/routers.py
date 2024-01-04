@@ -42,8 +42,7 @@ async def send_task_event(
     """
     if not task:
         return Response(content='Task not found.', status_code=404)
-    # task_event.author_id = request.state.user.id
-    request.state.session.add(TaskEvent(author_id=request.state.user.id, **dict(task_event)))
+    request.state.session.add(TaskEvent(author_id=request.state.user.id, task_id=task.id, **dict(task_event)))
     request.state.session.commit()
     return Response(content='Event created', status_code=201)
 

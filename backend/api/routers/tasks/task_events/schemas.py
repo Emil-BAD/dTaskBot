@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from typing import List
 
 from db.models import *
@@ -27,8 +27,6 @@ class PostTaskEventSchema(BaseModel):
     Схема для отправки события
     \f
     Attributes:
-        author_id (int): автор события
-        task_id (int): айди заказа
         event_type (TaskEventType): тип события
         source_type (TaskEventSourceType): тип источника события
         message (str): текстовое сообщение
@@ -38,11 +36,26 @@ class PostTaskEventSchema(BaseModel):
     message: str | None = None
 
 
-class RetrieveTaskEventSchema(PostTaskEventSchema):
+class RetrieveTaskEventIdSchema(BaseModel):
+    """
+    Класс для полей с айди от событий заказа. Нужен чтобы сохранить порядок полей
+    Attributes:
+        id (int): айди события
+        author_id (int): айди автора события
+        task_id (int): айди заказа события
+    """
+    id: int
+    author_id: int
+    task_id: int
+
+
+class RetrieveTaskEventSchema(PostTaskEventSchema, RetrieveTaskEventIdSchema):
     """
     Наследует от схемы для отправки события. Добавляет аттачменты
     \f
     Attributes:
         attachments (list[TaskEventFileSchema]): файлы события
     """
+    model_config = ConfigDict(from_attributes=True)
+
     attachments: List[TaskEventFileSchema] = []

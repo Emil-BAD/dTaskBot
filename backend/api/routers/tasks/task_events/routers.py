@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Request, UploadFile, Depends, Response
+from fastapi.responses import JSONResponse
 from typing import Annotated
 from sqlalchemy import and_, or_
 
@@ -42,9 +43,11 @@ async def send_task_event(
     """
     if not task:
         return Response(content='Task not found.', status_code=404)
-    request.state.session.add(TaskEvent(author_id=request.state.user.id, task_id=task.id, **dict(task_event)))
+    task_event = TaskEvent(author_id=request.state.user.id, task_id=task.id, **dict(task_event))
+    request.state.session.add(task_event)
     request.state.session.commit()
-    return Response(content='Event created', status_code=201)
+    return JSONResponse({'ok': 'Event created.', 'event': dict(RetrieveTaskEventSchema.model_validate(task_event))}, status_code=201)
+    # return Response(content='Event created', status_code=201)
 
 
 @router.post('/{task_event_id}/files')

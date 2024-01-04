@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class UpdateFreelancerBioSchema(BaseModel):
@@ -19,6 +19,8 @@ class FreelancerSchema(BaseModel):
         bio (str): описание о себе
         phone (str): номер телефона
     """
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     username: str | None
     full_name: str

@@ -35,7 +35,6 @@ async def my_offers(
     q = request.state.session.query(Offer).filter(
         and_(Offer.task.has(author_id=request.state.user.id), Offer.task.has(archived=False)))
     if task_id:
-        # дополнительно фильтруем запрос в БД, если передан айди конкретной задачи
         q = q.filter(Offer.task.has(id=task_id))
     if offset:
         q = q.offset(offset)

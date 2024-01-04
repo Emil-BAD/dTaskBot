@@ -18,8 +18,13 @@ task_not_found = JSONResponse({'error': 'Task not found.'}, status_code=404)
 
 # TODO: rework this method and schema
 @router.get('', response_model=list[MyTasksSchema])
-async def get_my_tasks(request: Request, token: str):
-    return request.state.user.my_freelancer_tasks
+async def get_my_tasks(request: Request, token: str, offset: int | None = None, limit: int | None = None):
+    q = request.state.session.query(Task).filter(Task.freelancer_id == request.state.user.id)
+    if offset:
+        q = q.offset(offset)
+    if limit:
+        q = q.limit(limit)
+    return q.all()
 
 
 @router.post('/{task_id}/cancel')
@@ -34,7 +39,7 @@ async def cancel_task(request: Request, token: str, task: Annotated[Task, Depend
     """
     if not task:
         return task_not_found
-    if task.status == TaskStatusType.ATWORK:
+    if task.status == TaskStatusType.ATWORK or task.status == TaskStatusType.SUBMITTED:
         # task.freelancer_id = None
         task.work_stopped_at = datetime.datetime.now()
         task.status = TaskStatusType.CANCELLED

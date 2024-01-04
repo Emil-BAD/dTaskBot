@@ -1,10 +1,13 @@
-from fastapi import APIRouter, Request
+import datetime
+
+from fastapi import APIRouter, Request, Depends
 from fastapi.responses import JSONResponse
-from typing import List
+from typing import List, Annotated
 
 from api.routers.tasks.client_tasks.schemas import TaskGetSchema, TaskUpdateSchema
+from api.routers.tasks.client_tasks.dependencies import client_task_parameter
 
-from db.models import Task
+from db.models import Task, TaskStatusType
 
 router = APIRouter(tags=['Client tasks'])
 
@@ -12,7 +15,13 @@ task_not_found_response = JSONResponse({'error': 'Task not found'})
 
 
 @router.get('', response_model=List[TaskGetSchema])
-async def my_tasks(request: Request, token: str, tags: str | None = None, archived: bool | None = False):
+async def my_tasks(
+        request: Request,
+        token: str,
+        tags: str | None = None,
+        archived: bool | None = False,
+        offset: int | None = None,
+        limit: int | None = None):
     """
     Получить мои задачи
     \f
@@ -20,6 +29,8 @@ async def my_tasks(request: Request, token: str, tags: str | None = None, archiv
     :param request: Запрос пользователя
     :param tags: необязательные теги для фильтрации
     :param archived: необязательный параметр, по умолчанию false
+    :param offset: оффсет
+    :param limit: лимит результата
     :return: список заказов
     """
     q = request.state.session.query(Task).filter(Task.author_id == request.state.user.id)
@@ -29,21 +40,23 @@ async def my_tasks(request: Request, token: str, tags: str | None = None, archiv
         q = q.filter(Task.archived.is_(True))
     else:
         q = q.filter(Task.archived.is_(False))
+    if limit:
+        q = q.limit(limit)
+    if offset:
+        q = q.offset(offset)
     return q.all()
 
 
 @router.post('/archive')
-async def archive_task(request: Request, token: str, task_id: int):
+async def archive_task(request: Request, token: str, task: Annotated[Task, Depends(client_task_parameter)]):
     """
     Архивировать заказ
     \f
     :param token: Токен для авторизации
     :param request: Запрос пользователя
-    :param task_id: Айди заказа
+    :param task: заказ
     :return: 200 or 404
     """
-    task = request.state.session.query(Task).filter(
-        Task.id == task_id).filter(Task.author_id == request.state.user.id).first()
     if not task:
         return task_not_found_response
     task.archived = True
@@ -51,20 +64,37 @@ async def archive_task(request: Request, token: str, task_id: int):
     return JSONResponse({'ok': 'Task archived'})
 
 
+@router.post('/{task_id}/cancel')
+async def cancel_task(request: Request, token: str, task: Annotated[Task, Depends(client_task_parameter)]):
+    """
+    Отмена заказа заказчиком
+    :param request: запрос
+    :param token: токен атворизации
+    :param task: объект заказа
+    :return: 409 или 200
+    """
+    if not task:
+        return task_not_found_response
+    if task.status == TaskStatusType.ATWORK or task.status == TaskStatusType.SUBMITTED:
+        task.status = TaskStatusType.CANCELLED
+        task.work_stopped_at = datetime.datetime.now()
+        request.state.session.commit()
+        return {'ok': 'You cancelled this task.'}
+    return JSONResponse({'error': f'You can\'t cancel this task. This task has status {task.status.name}'}, status_code=409)
+
+
 @router.patch('/{task_id}')
-async def change_task(request: Request, token: str, task_id: int, updated_task: TaskUpdateSchema):
+async def change_task(request: Request, token: str, task: Annotated[Task, Depends(client_task_parameter)], updated_task: TaskUpdateSchema):
     """
     Изменить данные заказа
     \f
     :param token: Токен для авторизации
     :param request: Запрос пользователя
+    :param task: изменяемый заказ
     :param updated_task: Новые параметры заказа
     :return: Обновленный заказ
     """
-    task = request.state.session.query(Task).filter(Task.id == task_id).filter(
-        Task.author_id == request.state.user.id
-    )
-    if not task.first():
+    if not task:
         return task_not_found_response
     task.update(
         {

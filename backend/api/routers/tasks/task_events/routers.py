@@ -99,7 +99,9 @@ async def get_task_events(
         event_type: TaskEventType | None = None,
         source_type: TaskEventSourceType | None = None,
         created_at: datetime.datetime | None = None,
-        updated_at: datetime.datetime | None = None
+        updated_at: datetime.datetime | None = None,
+        offset: int | None = None,
+        limit: int | None = None
 ):
     """
     Получение списка событий. Есть несколько возможностей фильтрации
@@ -113,6 +115,8 @@ async def get_task_events(
     :param source_type: тип источника событий
     :param created_at: дата создания
     :param updated_at: дата последнего изменения
+    :param offset: offset
+    :param limit: result limit
     :return: 422 or 200
     """
     if not task:
@@ -147,6 +151,10 @@ async def get_task_events(
         q = q.filter(TaskEvent.created_at == created_at)
     if updated_at:
         q = q.filter(TaskEvent.updated_at == updated_at)
+    if offset:
+        q = q.offset(offset)
+    if limit:
+        q = q.limit(offset)
     return q.all()
 
 

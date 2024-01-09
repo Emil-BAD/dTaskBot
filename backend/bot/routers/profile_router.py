@@ -12,6 +12,18 @@ import loader
 r = Router()
 
 
+@r.message(filters.Command('token'))
+async def get_token(msg, user):
+    """
+    Получение токена
+    :param msg: сообщение
+    :param user: пользователь в БД
+    """
+    await msg.answer(
+        f'Ваш токен: <code>{user.token}</code>'
+    )
+
+
 @r.message(filters.Command('referral'))
 async def get_referral(msg):
     """

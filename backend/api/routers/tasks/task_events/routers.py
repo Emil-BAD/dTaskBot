@@ -65,7 +65,7 @@ async def add_file_to_event(request: Request, token: str, task_event_id: int, fi
     task_event = request.state.session.query(TaskEvent).filter(
         and_(TaskEvent.author_id == request.state.user.id,
         TaskEvent.id == task_event_id)
-    ).first()
+    ).filter(TaskEvent.is_deleted != True).first()
     if not task_event:
         return Response(content='Task event not found.', status_code=404)
     async with s3_session.client(**s3_data) as s3:
@@ -155,7 +155,7 @@ async def get_task_events(
         q = q.offset(offset)
     if limit:
         q = q.limit(offset)
-    return q.all()
+    return q.filter(TaskEvent.is_deleted != True).all()
 
 
 @router.delete('/{task_event_id}')
@@ -176,6 +176,7 @@ async def delete_task_event(request: Request, token: str, task_event_id: int):
     ).first()
     if not task_event:
         return Response(content='Task event not found.', status_code=404)
-    request.state.session.delete(task_event)
+    task_event.is_deleted = True
+    # request.state.session.delete(task_event)
     request.state.session.commit()
     return Response(content='Event deleted.')

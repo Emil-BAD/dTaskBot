@@ -141,11 +141,12 @@ async def get_task_events(
             )
         except ValueError:
             return Response(content='Wrong ids syntax. Ids must contain integers separated by ,', status_code=422)
+    q = q.filter(TaskEvent.is_deleted != True)
     if author_id:
         q = q.filter(TaskEvent.author_id == author_id)
     if event_type:
         q = q.filter(TaskEvent.event_type == event_type)
-    if source_type:#
+    if source_type:
         q = q.filter(TaskEvent.source_type == source_type)
     if created_at:
         q = q.filter(TaskEvent.created_at == created_at)
@@ -155,7 +156,7 @@ async def get_task_events(
         q = q.offset(offset)
     if limit:
         q = q.limit(limit)
-    return q.filter(TaskEvent.is_deleted != True).all()
+    return q.all()
 
 
 @router.delete('/{task_event_id}')

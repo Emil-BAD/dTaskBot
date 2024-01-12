@@ -103,6 +103,7 @@ services:
       RABBIT_HOST: ${RABBIT_HOST}
       URL: ${URL}
       ADMINS: ${ADMINS}
+      BOT_ADDRESS: ${BOT_ADDRESS}
 
   backend:
     build: ./backend
@@ -124,3 +125,5 @@ services:
       RABBIT_HOST: ${RABBIT_HOST}
       URL: ${URL}
       ADMINS: ${ADMINS}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      S3_KEY_ID: ${S3_KEY_ID}

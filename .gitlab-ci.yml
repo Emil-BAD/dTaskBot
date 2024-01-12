@@ -8,4 +8,4 @@ build-python:
     - pip3.11 --version
   script:
     - docker-compose stop
-    - ADMINS="$ADMINS" DB_NAME="$DB_NAME" DB_HOST="$DB_HOST" DB_PORT="$DB_PORT" DB_USER="$DB_USER" DB_PASSWORD="$DB_PASSWORD" TOKEN="$TOKEN" URL="$URL" RABBIT_HOST="$RABBIT_HOST" docker-compose up --build -d
+    - S3_SECRET_KEY="$S3_SECRET_KEY" S3_KEY_ID="$S3_KEY_ID" BOT_ADDRESS="$BOT_ADDRESS" ADMINS="$ADMINS" DB_NAME="$DB_NAME" DB_HOST="$DB_HOST" DB_PORT="$DB_PORT" DB_USER="$DB_USER" DB_PASSWORD="$DB_PASSWORD" TOKEN="$TOKEN" URL="$URL" RABBIT_HOST="$RABBIT_HOST" docker-compose up --build -d

@@ -18,6 +18,7 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
     Если юзер в системе, но не заполнил свои данные (is_registered = False), предлагаем заполнить.
     """
     if not user or not user.is_registered:
+        await state.update_data(open_task=None)
         if not user:
             user = User(
                 telegram_id=msg.from_user.id,
@@ -37,6 +38,14 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
                         ref.free_task_period = max(ref.free_task_period + timedelta(days=5), datetime.now() + timedelta(days=5))
                     else:
                         ref.free_task_period = datetime.now() + timedelta(days=5)
+            except ValueError:
+                pass
+        elif 'task' in msg.text:
+            try:
+                task_id = int(msg.text.replace('/start task', ''))
+                task = db_session.query(Task).filter(Task.id == task_id).first()
+                if task:
+                    await state.update_data(open_task=task.id)
             except ValueError:
                 pass
         # добавляем минимальные данные юзера в базу
@@ -213,7 +222,6 @@ async def get_notifications(cb, state, db_session, user):
         if not user.notification_types:
             await cb.answer('⚠️Выберите хотя бы один способ оплаты')
             return
-        await state.clear()
         if user.is_registered:
             # если пользователь не новичок а просто перезаполняет профиль
             await cb.bot.send_message(cb.from_user.id, 'Ваш профиль успешно заполнен.')
@@ -222,6 +230,16 @@ async def get_notifications(cb, state, db_session, user):
             user.is_registered = True
             user.registered_at = datetime.now()
             db_session.commit()
+            data = await state.get_data()
+            if data['open_task']:
+                task = db_session.query(Task).get(data['open_task'])
+                message_text = f"<b>Заказ из вашей ссылки:</b> {task.title}\n\n" \
+                               f"<b>Разместил:</b> {task.author.full_name + (' @' + task.author.username if task.author.username else '')}\n" \
+                               f"<b>Описание:</b> {task.description}\n" \
+                               f"<b>Бюджета:</b> {str(task.budget_from) + ' - ' + str(task.budget_to) + '₽' if task.budget_from else 'по договору'}\n" \
+                               f"<b>Срок в днях:</b> {task.deadline_days}\n" \
+                               f"<b>Теги</b>: {', '.join(task.tags)}"
+                await cb.bot.send_message(cb.from_user.id, message_text, reply_markup=open_task(task))
             if RoleType.FREELANCER in user.roles:
                 await set_subscription(cb, state)
             else:
@@ -230,6 +248,7 @@ async def get_notifications(cb, state, db_session, user):
                     'Для создания нового заказа отправьте команду /newtask'
                 )
             await new_user_notification(cb.bot, user)
+        await state.clear()
     else:
         if NotificationType[cb.data] in user.notification_types:
             user.notification_types.remove(NotificationType[cb.data])

@@ -222,6 +222,7 @@ async def get_notifications(cb, state, db_session, user):
         if not user.notification_types:
             await cb.answer('⚠️Выберите хотя бы один способ оплаты')
             return
+        await cb.message.delete()
         if user.is_registered:
             # если пользователь не новичок а просто перезаполняет профиль
             await cb.bot.send_message(cb.from_user.id, 'Ваш профиль успешно заполнен.')

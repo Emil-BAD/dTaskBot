@@ -60,6 +60,7 @@ async def archive_task(request: Request, token: str, task: Annotated[Task, Depen
     if not task:
         return task_not_found_response
     task.archived = True
+    task.status = TaskStatusType.ARCHIVED
     request.state.session.commit()
     return JSONResponse({'ok': 'Task archived'})
 

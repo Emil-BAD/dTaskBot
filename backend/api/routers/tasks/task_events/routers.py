@@ -154,7 +154,7 @@ async def get_task_events(
     if offset:
         q = q.offset(offset)
     if limit:
-        q = q.limit(offset)
+        q = q.limit(limit)
     return q.filter(TaskEvent.is_deleted != True).all()
 
 

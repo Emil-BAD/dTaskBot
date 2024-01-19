@@ -1,6 +1,7 @@
 import loader
 
 from fastapi import FastAPI, Depends
+from fastapi.middleware.cors import CORSMiddleware
 
 from api.routers.tasks.routers import router as task_router
 from api.routers.offers.routers import router as offer_router
@@ -9,6 +10,10 @@ from api.middlewares import FetchUserMiddleware
 
 app = FastAPI(openapi_tags=loader.FASTAPI_TAGS)
 app.add_middleware(FetchUserMiddleware)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=['*']
+)
 # роутер по заказам
 app.include_router(task_router, prefix='/tasks')
 # роутер по откликам

@@ -15,9 +15,9 @@ app.add_middleware(
     allow_origins=['*']
 )
 # роутер по заказам
-app.include_router(task_router, prefix='/tasks')
+app.include_router(task_router, prefix='/api/v1/tasks')
 # роутер по откликам
-app.include_router(offer_router, prefix='/offers')
+app.include_router(offer_router, prefix='/api/v1/offers')
 
-app.include_router(users_router, prefix='/users')
+app.include_router(users_router, prefix='/api/v1/users')
 

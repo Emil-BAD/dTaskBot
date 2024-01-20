@@ -2,8 +2,14 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from api.routers.users.freelancer.routers import router as freelancer_router
+from api.routers.users.schemas import UserSchema
 
 router = APIRouter(tags=['users'])
+
+
+@router.get('', response_model=UserSchema)
+async def get_me(request: Request, token: str):
+    return request.state.user
 
 
 @router.post('/set_windows_client')

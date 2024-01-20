@@ -8,6 +8,10 @@ from api.routers.users.freelancer.schemas import FreelancerSchema
 from db.models import OfferStatusType
 
 
+class OfferFreelancerSchema(FreelancerSchema):
+    has_windows_client: bool
+
+
 class GetOffersSchema(BaseModel):
     """
     Схема отклика
@@ -28,7 +32,7 @@ class GetOffersSchema(BaseModel):
     description: str
     budget: int | None
     deadline_days: int
-    author: FreelancerSchema
+    author: OfferFreelancerSchema
     task: TaskGetSchema
     created_at: datetime.datetime | None
     edited_at: datetime.datetime | None = Field(alias='updated_at')

@@ -40,6 +40,7 @@ class TaskGetSchema(TaskUpdateSchema):
     """
     model_config = ConfigDict(from_attributes=True)
 
+    id: int
     status: TaskStatusType
     author_id: int
     freelancer: FreelancerSchema | None

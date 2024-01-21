@@ -1,15 +1,19 @@
 import datetime
 
+from sqlalchemy import and_
 from pydantic import BaseModel, Field
 
 from api.routers.tasks.client_tasks.schemas import TaskGetSchema
 from api.routers.users.freelancer.schemas import FreelancerSchema
 
-from db.models import OfferStatusType
+from db.models import OfferStatusType, Task, TaskStatusType
 
 
 class OfferFreelancerSchema(FreelancerSchema):
     has_windows_client: bool
+
+    # def __init__(self, session, **data):
+        # super().__init__(completed_tasks=session.query(Task).where(and_(Task.freelancer_id == data['id'], Task.status == TaskStatusType.COMPLETED)).count(), **data)
 
 
 class GetOffersSchema(BaseModel):
@@ -33,6 +37,7 @@ class GetOffersSchema(BaseModel):
     budget: int | None
     deadline_days: int
     author: OfferFreelancerSchema
+    completed_tasks: int = 0
     task: TaskGetSchema
     created_at: datetime.datetime | None
     edited_at: datetime.datetime | None = Field(alias='updated_at')

@@ -2,7 +2,7 @@ import datetime
 
 from fastapi import APIRouter, Request, Depends
 from fastapi.responses import JSONResponse
-from sqlalchemy import and_
+from sqlalchemy import and_, func
 from typing import List, Annotated
 
 from db.models import Offer, TaskEvent, TaskEventType, TaskEventSourceType, UserRelation, Task, OfferStatusType, UserRelationStatusType, TaskStatusType
@@ -32,15 +32,20 @@ async def my_offers(
     :param limit: ограничить колво возвращаемых откликов
     :return: Список найденных откликов
     """
-    q = request.state.session.query(Offer).filter(
-        and_(Offer.task.has(author_id=request.state.user.id), Offer.task.has(archived=False)))
+    q = request.state.session.query(Offer, func.count(Task.id).label('completed_tasks'))
+    q = q.outerjoin(Task, and_(Task.freelancer_id == Offer.author_id, Task.status == TaskStatusType.COMPLETED))
+    q = q.group_by(Offer.id).filter(and_(Offer.task.has(author_id=request.state.user.id), Offer.task.has(archived=False)))
     if task_id:
         q = q.filter(Offer.task.has(id=task_id))
     if offset:
         q = q.offset(offset)
     if limit:
         q = q.limit(limit)
-    return q.all()
+    res = []
+    for r in q.all():
+        r[0].completed_tasks = r[1]
+        res.append(r[0])
+    return res
 
 
 @router.post('/status')

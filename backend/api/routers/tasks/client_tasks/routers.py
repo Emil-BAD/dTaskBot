@@ -47,7 +47,18 @@ async def my_tasks(
     return q.all()
 
 
-@router.post('/archive')
+@router.post('/{task_id}/accept')
+async def accept_work(request: Request, token: str, task: Annotated[Task, Depends(client_task_parameter)]):
+    if not task:
+        return task_not_found_response
+    if task.status == TaskStatusType.SUBMITTED:
+        task.status = TaskStatusType.COMPLETED
+        request.state.session.commit()
+        return JSONResponse({'ok': 'Work accepted, task is completed!'})
+    return JSONResponse({'error': f'Freelancer did not submit work. Current task status: {task.status.value}'})
+
+
+@router.post('/{task_id}/archive')
 async def archive_task(request: Request, token: str, task: Annotated[Task, Depends(client_task_parameter)]):
     """
     Архивировать заказ

@@ -1,4 +1,7 @@
+import datetime
+
 from pydantic import BaseModel, ConfigDict
+from typing import List
 
 
 class UpdateFreelancerBioSchema(BaseModel):
@@ -10,7 +13,7 @@ class UpdateFreelancerBioSchema(BaseModel):
 
 class FreelancerSchema(BaseModel):
     """
-    Схема с краткой информацией фрилансера. Скоро перенесем на отдельный апи по фрилансерам мб
+    Схема с краткой информацией фрилансера.
     \f
     Attributes:
         id (int): айди фрилансера
@@ -26,3 +29,6 @@ class FreelancerSchema(BaseModel):
     full_name: str
     bio: str | None
     phone: str | None
+    skills: List[str] | None
+    created_at: datetime.datetime | None
+    registered_at: datetime.datetime | None

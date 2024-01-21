@@ -43,7 +43,8 @@ async def my_offers(
         q = q.limit(limit)
     res = []
     for r in q.all():
-        r[0].completed_tasks = r[1]
+        r[0].author.completed_tasks = r[1]
+        r[0].author.days_in_service = (datetime.datetime.now()-r[0].author.created_at).days
         res.append(r[0])
     return res
 

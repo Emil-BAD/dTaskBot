@@ -2,9 +2,10 @@ import datetime
 
 from fastapi import APIRouter, Request, Depends
 from fastapi.responses import JSONResponse
+from fastapi.encoders import jsonable_encoder
 from typing import List, Annotated
 
-from api.routers.tasks.client_tasks.schemas import TaskGetSchema, TaskUpdateSchema
+from api.routers.tasks.client_tasks.schemas import *
 from api.routers.tasks.client_tasks.dependencies import client_task_parameter
 
 from db.models import Task, TaskStatusType
@@ -12,6 +13,14 @@ from db.models import Task, TaskStatusType
 router = APIRouter(tags=['Client tasks'])
 
 task_not_found_response = JSONResponse({'error': 'Task not found'})
+
+
+@router.post('')
+async def create_my_task(request: Request, token: str, task: TaskCreateSchema):
+    task_db = Task(author_id=request.state.user.id, **dict(task))
+    request.state.session.add(task_db)
+    request.state.session.commit()
+    return JSONResponse({'ok': 'Task created successfully.', 'task': jsonable_encoder(dict(TaskGetSchema.model_validate(task_db)))})
 
 
 @router.get('', response_model=List[TaskGetSchema])
@@ -36,9 +45,7 @@ async def my_tasks(
     q = request.state.session.query(Task).filter(Task.author_id == request.state.user.id)
     if tags:
         q = q.filter(Task.tags.contains([tags.split(',')]))
-    if archived:
-        q = q.filter(Task.archived.is_(True))
-    else:
+    if not archived:
         q = q.filter(Task.archived.is_(False))
     if limit:
         q = q.limit(limit)
@@ -89,7 +96,7 @@ async def cancel_task(request: Request, token: str, task: Annotated[Task, Depend
         return task_not_found_response
     if task.status == TaskStatusType.ATWORK or task.status == TaskStatusType.SUBMITTED:
         task.status = TaskStatusType.CANCELLED
-        task.work_stopped_at = datetime.datetime.now()
+        task.work_stopped_at = datetime.now()
         request.state.session.commit()
         return {'ok': 'You cancelled this task.'}
     return JSONResponse({'error': f'You can\'t cancel this task. This task has status {task.status.name}'}, status_code=409)

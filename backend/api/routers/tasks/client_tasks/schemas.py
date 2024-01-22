@@ -6,6 +6,15 @@ from db.models import *
 from api.routers.users.freelancer.schemas import FreelancerSchema
 
 
+class TaskCreateSchema(BaseModel):
+    title: str | None = None
+    description: str | None = None
+    budget_from: int | None = None
+    budget_to: int | None = None
+    deadline_days: int | None = None
+    tags: List[str] | None = None
+
+
 class TaskUpdateSchema(BaseModel):
     """
     Форма для обновления заказа

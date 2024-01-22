@@ -47,3 +47,5 @@ class TaskGetSchema(TaskUpdateSchema):
     archived: bool
     work_started_at: datetime | None
     work_stopped_at: datetime | None
+    created_at: datetime | None
+    updated_at: datetime | None

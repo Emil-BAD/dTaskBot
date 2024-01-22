@@ -12,7 +12,10 @@ app = FastAPI(openapi_tags=loader.FASTAPI_TAGS)
 app.add_middleware(FetchUserMiddleware)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=['*']
+    allow_origins=['*'],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 # роутер по заказам
 app.include_router(task_router, prefix='/api/v1/tasks')

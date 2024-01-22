@@ -1,12 +1,12 @@
 import datetime
 
-from sqlalchemy import and_
+from typing import List
 from pydantic import BaseModel, Field
 
 from api.routers.tasks.client_tasks.schemas import TaskGetSchema
 from api.routers.users.freelancer.schemas import FreelancerSchema
 
-from db.models import OfferStatusType, JuridicalType
+from db.models import OfferStatusType, JuridicalType, PaymentType
 
 
 class OfferFreelancerSchema(FreelancerSchema):
@@ -14,6 +14,7 @@ class OfferFreelancerSchema(FreelancerSchema):
     completed_tasks: int
     days_in_service: int
     juridical_type: JuridicalType | None = None
+    payment_types: List[PaymentType] = []
 
 
 class GetOffersSchema(BaseModel):

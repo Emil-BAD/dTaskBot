@@ -92,6 +92,8 @@ async def get_location(msg: types.Message, state: FSMContext, db_session: Sessio
     user.location_latitude = msg.location.latitude
     user.location_longitude = msg.location.longitude
     db_session.commit()
+    m = await msg.answer(text='.', reply_markup=types.ReplyKeyboardRemove())
+    await m.delete()
     await state.set_state(Registration.role)
     await msg.answer(
         'Вы успешно зарегистрированы. Пожалуйста, выберите базовую информацию о себе:',

@@ -33,19 +33,12 @@ async def my_offers(
     :return: Список найденных откликов
     """
     q = request.state.session.query(Offer).filter(Offer.task.has(author_id=request.state.user.id))
-    # q = q.outerjoin(Task, and_(Task.freelancer_id == Offer.author_id, Task.status == TaskStatusType.COMPLETED))
-    # q = q.group_by(Offer.id).filter(and_(Offer.task.has(author_id=request.state.user.id), Offer.task.has(archived=False)))
     if task_id:
         q = q.filter(Offer.task.has(id=task_id))
     if offset:
         q = q.offset(offset)
     if limit:
         q = q.limit(limit)
-    # res = []
-    # for r in q.all():
-    #     r[0].author.completed_tasks = r[1]
-    #     r[0].author.days_in_service = (datetime.datetime.now()-r[0].author.created_at).days
-    #     res.append(r[0])
     return q.all()
 
 

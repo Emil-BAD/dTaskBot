@@ -4,7 +4,7 @@ WORKDIR /frontend
 
 COPY public/ /frontend/public
 COPY src/ /frontend/src
-COPY package.json /react-docker-example/
+COPY package.json /frontend/package.json
 
 RUN npm install
 

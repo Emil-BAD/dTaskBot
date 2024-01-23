@@ -1,6 +1,21 @@
-from sqlalchemy import Column, Boolean, BigInteger, Float, Boolean, Integer, String, Enum, DateTime, CHAR, ForeignKey, create_engine
+from sqlalchemy import (
+    func,
+    text,
+    Column,
+    select,
+    BigInteger,
+    Float,
+    Boolean,
+    Integer,
+    String,
+    Enum,
+    DateTime,
+    ForeignKey,
+    and_
+)
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.ext.mutable import Mutable
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import relationship
 from datetime import datetime
 
@@ -217,6 +232,28 @@ class User(Base):
     registered_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
+
+    @hybrid_property
+    def completed_tasks_count(self):
+        return len([t for t in self.my_freelancer_tasks if t.status == TaskStatusType.COMPLETED])
+
+    @completed_tasks_count.expression
+    def completed_tasks_count(cls):
+        return (
+            select([func.count(Task.id)]).where(and_(
+                Task.freelancer_id == cls.id, Task.status == TaskStatusType.COMPLETED)).label(
+                'completed_tasks_count')
+        )
+
+    @hybrid_property
+    def days_in_service(self):
+        return (datetime.now()-self.created_at).days
+
+    @days_in_service.expression
+    def days_in_service(cls):
+        return (
+            select([func.datediff(text('day'), datetime.now(), cls.created_at)])
+        )
 
     def __str__(self):
         return f'<User:{self.id} {"@" + self.username if self.username else ""} {self.full_name}>'

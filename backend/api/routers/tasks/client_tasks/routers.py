@@ -3,7 +3,7 @@ import datetime
 from fastapi import APIRouter, Request, Depends
 from fastapi.responses import JSONResponse
 from fastapi.encoders import jsonable_encoder
-from typing import List, Annotated
+from typing import Annotated
 
 from api.routers.tasks.client_tasks.schemas import *
 from api.routers.tasks.client_tasks.dependencies import client_task_parameter

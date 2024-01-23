@@ -11,7 +11,7 @@ from db.models import OfferStatusType, JuridicalType, PaymentType
 
 class OfferFreelancerSchema(FreelancerSchema):
     has_windows_client: bool
-    completed_tasks: int
+    completed_tasks_count: int
     days_in_service: int
     juridical_type: JuridicalType | None = None
     payment_types: List[PaymentType] = []

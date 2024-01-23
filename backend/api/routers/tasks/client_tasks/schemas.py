@@ -54,6 +54,8 @@ class TaskGetSchema(TaskUpdateSchema):
     author_id: int
     freelancer: FreelancerSchema | None
     archived: bool
+    offers_count: int
+    pending_offers_count: int
     work_started_at: datetime | None
     work_stopped_at: datetime | None
     created_at: datetime | None

@@ -472,3 +472,25 @@ class Task(Base):
     work_stopped_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
+
+    @hybrid_property
+    def offers_count(self):
+        return len(self.offers)
+
+    @offers_count.expression
+    def offers_count(cls):
+        return (
+            select([func.count(Offer.id)]).where(
+                Offer.task_id == cls.id).label('offers_count')
+        )
+
+    @hybrid_property
+    def pending_offers_count(self):
+        return len([o for o in self.offers if o.status == OfferStatusType.PENDING])
+
+    @pending_offers_count.expression
+    def pending_offers_count(cls):
+        return (
+            select([func.count(Offer.id)]).where(and_(
+                Offer.task_id == cls.id, Offer.status == OfferStatusType.PENDING)).label('pending_offers_count')
+        )

@@ -88,7 +88,7 @@ const getFreelancerAccountInfo = (freelancer) => {
         },
         {
             label: 'Выполнено заказов',
-            children: freelancer.completed_tasks
+            children: freelancer.completed_tasks_count
         },
         {
             label: 'Дней в сервисе',

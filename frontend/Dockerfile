@@ -7,5 +7,4 @@ RUN npm install
 
 COPY / /frontend
 
-CMD ["npm", "build"]
 CMD ["npm", "start"]

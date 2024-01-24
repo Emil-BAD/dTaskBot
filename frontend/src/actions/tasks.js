@@ -42,7 +42,7 @@ export const archivateTask = (task, qparams) => async dispatch => {
             });
         }
     } catch (err) {
-        console.log(`ERROR WHILE  ${err}`)
+        console.log(`ERROR WHILE ARCHIVATING TASK ${err}`)
         if (err.response.status === 401) {
             // TODO: handle 401
         }

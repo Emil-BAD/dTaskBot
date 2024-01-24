@@ -1,0 +1,43 @@
+from pydantic import BaseModel, ConfigDict, Field
+from typing import List
+
+from db.models import *
+
+
+class MessageFileSchema(BaseModel):
+    """
+    Схема для возвращения JSON объекта файла события
+    \f
+    Attributes:
+        id (int): айди файла
+        key (str): ключ файла в хранилище S3
+        bucket_name (str): название бакета
+        path (str): название файла
+        is_uploaded (bool): загружен или нет
+    """
+    id: int
+    key: str
+    bucket_name: str
+    path: str
+    is_uploaded: bool
+
+
+class CreateMessageSchema(BaseModel):
+    receiver_id: int
+    context: MessageContextType
+    source: MessageSourceType
+    type: MessageType
+    text: str | None = None
+    offer_id: int | None = None
+    task_id: int | None = None
+
+
+class GetMessageIdSchema(BaseModel):
+    id: int
+    author_id: int
+
+
+class GetMessageSchema(CreateMessageSchema, GetMessageIdSchema):
+    model_config = ConfigDict(from_attributes=True)
+
+    attachments: List[MessageFileSchema] = []

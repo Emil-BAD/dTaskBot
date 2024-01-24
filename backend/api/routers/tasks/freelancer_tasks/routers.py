@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from typing import Annotated
 from sqlalchemy import and_, or_
 
-from db.models import Offer, OfferStatusType, Task, TaskEvent, TaskEventType, TaskEventSourceType, TaskStatusType, UserRelation, UserRelationStatusType
+from db.models import *
 from api.routers.tasks.freelancer_tasks.dependencies import freelancer_task_parameter
 from api.routers.tasks.freelancer_tasks.schemas import MakeOfferSchema, MyTasksSchema
 
@@ -124,13 +124,15 @@ async def submit_task(request: Request, token: str, task: Annotated[Task, Depend
     """
     if not task:
         return task_not_found
-    request.state.session.add(TaskEvent(
-        author_id=request.state.user.id,
-        task_id=task.id,
-        event_type=TaskEventType.SUBMITWORK,
-        source_type=TaskEventSourceType.WINDOWSCLIENT
-    ))
     if task.status == TaskStatusType.ATWORK:
+        request.state.session.add(Message(
+            author_id=request.state.user.id,
+            receiver_id=task.author_id,
+            context=MessageContextType.TASK,
+            task_id=task.id,
+            type=MessageType.SUBMITWORK,
+            source=MessageSourceType.WINDOWSCLIENT
+        ))
         task.status = TaskStatusType.SUBMITTED
         request.state.session.commit()
         return JSONResponse({'ok': 'Work submitted. Client will check and accept your work.'})

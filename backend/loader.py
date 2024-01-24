@@ -29,8 +29,8 @@ dp = Dispatcher()
 # теги фастапи для документации сваггер
 FASTAPI_TAGS = [
     {
-        'name': 'Task events',
-        'description': 'Task event management.'
+        'name': 'Messages',
+        'description': 'Messaging management.'
     },
     {
         'name': 'Client tasks',

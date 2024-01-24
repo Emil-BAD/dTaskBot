@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import and_, func
 from typing import List, Annotated
 
-from db.models import Offer, TaskEvent, TaskEventType, TaskEventSourceType, UserRelation, Task, OfferStatusType, UserRelationStatusType, TaskStatusType
+from db.models import *
 from api.routers.tasks.client_tasks.schemas import TaskGetSchema
 from api.routers.offers.client_offers.schemas import GetOffersSchema
 from api.routers.offers.client_offers.dependencies import offer_parameter
@@ -86,7 +86,7 @@ async def disallow_offers(request: Request, token: str, offer: Annotated[dict, D
 
 
 @router.post('/{offer_id}/accept')
-async def accept_offer(request: Request, token: str, offer: Annotated[dict, Depends(offer_parameter)], source_type: TaskEventSourceType = TaskEventSourceType.WEB):
+async def accept_offer(request: Request, token: str, offer: Annotated[Offer, Depends(offer_parameter)], source: MessageSourceType = MessageSourceType.WEB):
     """
     Принять отклик в работу
     \f
@@ -112,13 +112,15 @@ async def accept_offer(request: Request, token: str, offer: Annotated[dict, Depe
     offer_task.deadline_days = offer.deadline_days
     offer_task.work_started_at = datetime.datetime.now()
 
-    task_event = TaskEvent(
+    message = Message(
         author_id=request.state.user.id,
-        event_type=TaskEventType.ACCEPTOFFER,
+        receiver_id=offer.author_id,
+        type=MessageType.ACCEPTOFFER,
+        context=MessageContextType.TASK,
         task_id=offer_task.id,
-        source_type=source_type
+        source=source
     )
-    request.state.session.add(task_event)
+    request.state.session.add(message)
     request.state.session.commit()
     offer_task = request.state.session.query(Task).get(offer_task.id)
     return {'ok': 'You accepted offer.', 'task': TaskGetSchema.model_validate(offer_task)}

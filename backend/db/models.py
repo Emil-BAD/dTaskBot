@@ -126,7 +126,12 @@ class SubscriptionType(enum.StrEnum):
     OR = 'OR'
 
 
-class TaskEventType(enum.StrEnum):
+class MessageContextType(enum.StrEnum):
+    OFFER = 'OFFER'
+    TASK = 'TASK'
+
+
+class MessageType(enum.StrEnum):
     ACCEPTOFFER = 'ACCEPTOFFER'
     STARTWORK = 'STARTWORK'
     SUBMITWORK = 'SUBMITWORK'
@@ -136,7 +141,7 @@ class TaskEventType(enum.StrEnum):
     MESSAGE = 'MESSAGE'
 
 
-class TaskEventSourceType(enum.StrEnum):
+class MessageSourceType(enum.StrEnum):
     WINDOWSCLIENT = 'WINDOWSCLIENT'
     BOT = 'BOT'
     WEB = 'WEB'
@@ -366,70 +371,6 @@ class Offer(Base):
     updated_at = Column(DateTime, onupdate=datetime.now)
 
 
-class TaskEventFile(Base):
-    """
-    Таблица с информацией о файлах событий
-    Attributes:
-        id (int): айди файла в БД
-        key (str): ключ файла по которому получается доступ в S3
-        bucket_name (str): бакет
-        path (str): название файла
-        task_event_id (int): событие к которому прикреплен файл
-        task_event (TaskEvent): событие к которому прикреплен файл
-        is_uploaded (bool): загружен/не загружен
-        created_at (datetime): дата создания
-        updated_at (datetime): дата последнего изменения
-    """
-    __tablename__ = 'task_event_files'
-
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    key = Column(String)
-    bucket_name = Column(String, default='deadlinetaskbot-default-bucket')
-    path = Column(String)
-    task_event_id = Column(Integer, ForeignKey('task_events.id'))
-    task_event = relationship('TaskEvent', backref='attachments', foreign_keys=[task_event_id])
-    is_uploaded = Column(Boolean, default=False)
-    created_at = Column(DateTime, default=datetime.now)
-    updated_at = Column(DateTime, onupdate=datetime.now)
-
-
-class TaskEvent(Base):
-    """
-    Таблица с событиями по заказу
-    Attributes:
-        id (int): айди события
-        author_id (int): автор события
-        author (User): автор события
-        task_id (int): заказ события
-        task (Task): заказ события
-        event_type (TaskEventType): тип события
-        source_type (TaskEventSourceType): источник события
-        message (str): сообщение
-        is_deleted (bool): удалено/не удалено
-        is_delivered (bool): доставлено/не доставлено
-        is_read (bool): прочитано/не прочитано
-        tg_delivered (bool): доставлено/не доставлено в тг
-        created_at (datetime): дата создания
-        updated_at (datetime): дата последнего изменения
-    """
-    __tablename__ = 'task_events'
-
-    id = Column(Integer, autoincrement=True, primary_key=True)
-    author_id = Column(Integer, ForeignKey('users.id'))
-    author = relationship('User', backref='my_events', foreign_keys=[author_id])
-    task_id = Column(Integer, ForeignKey('tasks.id'))
-    task = relationship('Task', backref='events', foreign_keys=[task_id])
-    event_type = Column(Enum(TaskEventType))
-    source_type = Column(Enum(TaskEventSourceType))
-    message = Column(String, nullable=True)
-    is_deleted = Column(Boolean, default=False)
-    is_delivered = Column(Boolean, default=False)
-    is_read = Column(Boolean, default=False)
-    tg_delivered = Column(Boolean, default=None)
-    created_at = Column(DateTime, default=datetime.now)
-    updated_at = Column(DateTime, onupdate=datetime.now)
-
-
 class Task(Base):
     """
     Модель для опубликованных задач и заказов.
@@ -494,3 +435,38 @@ class Task(Base):
             select([func.count(Offer.id)]).where(and_(
                 Offer.task_id == cls.id, Offer.status == OfferStatusType.PENDING)).label('pending_offers_count')
         )
+
+
+class MessageFile(Base):
+    __tablename__ = 'message_files'
+
+    id = Column(Integer, autoincrement=True, primary_key=True)
+    key = Column(String)
+    bucket_name = Column(String, default='deadlinetaskbot-default-bucket')
+    path = Column(String)
+    message_id = Column(Integer, ForeignKey('messages.id'))
+    message = relationship('Message', backref='attachments', foreign_keys=[message_id])
+    is_uploaded = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=datetime.now)
+    updated_at = Column(DateTime, onupdate=datetime.now)
+
+
+class Message(Base):
+    __tablename__ = 'messages'
+
+    id = Column(BigInteger, primary_key=True, autoincrement=True)
+    author_id = Column(Integer, ForeignKey('users.id'))
+    author = relationship('User', backref='my_messages', foreign_keys=[author_id])
+    receiver_id = Column(Integer, ForeignKey('users.id'))
+    receiver = relationship('User', backref='my_received_messages', foreign_keys=[receiver_id])
+    context = Column(Enum(MessageContextType))
+    source = Column(Enum(MessageSourceType))
+    type = Column(Enum(MessageType))
+    text = Column(String)
+    offer_id = Column(Integer, ForeignKey('offers.id'))
+    offer = relationship('Offer', backref='messages', foreign_keys=[offer_id])
+    task_id = Column(Integer, ForeignKey('tasks.id'))
+    task = relationship('Task', backref='messages', foreign_keys=[task_id])
+    is_deleted = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=datetime.now)
+    updated_at = Column(DateTime, onupdate=datetime.now)

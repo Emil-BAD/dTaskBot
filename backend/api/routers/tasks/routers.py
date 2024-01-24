@@ -1,7 +1,6 @@
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 
-from api.routers.tasks.task_events.routers import router as task_event_router
 from api.routers.tasks.freelancer_tasks.routers import router as freelancer_tasks_router
 from api.routers.tasks.client_tasks.routers import router as client_tasks_router
 
@@ -11,10 +10,6 @@ router = APIRouter()
 task_not_found_response = JSONResponse({'error': 'Task with such id not found.'}, status_code=404)
 
 # добавляем роутер событий
-router.include_router(
-    task_event_router,
-    prefix='/events'
-)
 router.include_router(
     freelancer_tasks_router,
     prefix='/freelancer'

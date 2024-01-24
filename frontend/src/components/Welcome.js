@@ -37,16 +37,14 @@ function Welcome ({ getMe, user }) {
         getMe(tokenInput);
     }
 
-    if (user !== null) {
-        if (loading === true) {
-            setLoading(false);
-        }
-    } else {
+    if (user === null) {
         if (searchParams.get('token') !== null) {
             getMe(searchParams.get('token'));
         } else {
             return askTokenForm(tokenInput, setTokenInput, checkToken);
         }
+    } else if (loading === true) {
+        setLoading(false);
     }
 
     if (loading === true) {

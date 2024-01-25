@@ -155,7 +155,7 @@ async def republish_task(request: Request, token: str, task: Annotated[Task, Dep
         task.archived = False
         task.freelancer_id = None
         request.state.session.commit()
-        return JSONResponse({'ok': 'Task republished.'})
+        return JSONResponse({'ok': 'Task republished.', 'task': dict(TaskGetSchema.model_validate(task))})
     else:
         return JSONResponse({'error': f'Task cannot be republished now. It\'s current status: {task.status}'}, status_code=409)
 

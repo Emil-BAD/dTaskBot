@@ -30,7 +30,7 @@ export default function(state=initialState, action) {
         case RESTART_TASK_SUCCESS:
             return {
                 ...state,
-                tasks: [...state.tasks, action.payload.task]
+                tasks: state.tasks.map(t => t.id === action.payload.task.id ? action.payload.task : t)
             }
         case ACCEPT_WORK_SUCCESS:
             return {

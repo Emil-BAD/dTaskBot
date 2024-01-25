@@ -58,14 +58,6 @@ export const restartTask = (task, qparams) => async dispatch => {
             token: qparams.get('token')
         }
     }
-    const data = {
-        title: task.title,
-        description: task.description,
-        budget_from: task.budget_from,
-        budget_to: task.budget_to,
-        deadline_days: task.deadline_days,
-        tags: task.tags
-    }
 
     if (config.params.token === null) {
         // TODO: unauthorized
@@ -75,12 +67,12 @@ export const restartTask = (task, qparams) => async dispatch => {
     }
 
     try {
-        const res = await axios.post(`${process.env.REACT_APP_DTASKBOT_API_URL}/tasks/client`, data, config)
+        const res = await axios.post(`${process.env.REACT_APP_DTASKBOT_API_URL}/tasks/${task.id}/republish`, null, config)
 
         if (res.status === 200) {
             dispatch({
                 type: RESTART_TASK_SUCCESS,
-                payload: res.data
+                payload: {task: res.data.task}
             });
         } else {
             console.log(`CANNOT RESTART TASK. STATUS: ${res.status}`)

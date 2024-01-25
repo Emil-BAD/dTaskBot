@@ -140,8 +140,8 @@ function Tasks ({ getOffers, getTasks, acceptWork, archivateTask, cancelTask, re
         },
         {
             title: 'Дедлайн',
-            key: 'deadline_days',
-            render: (text, record) => <p>{record.deadline_days} дн.</p>
+            key: 'deadline',
+            render: (text, record) => <p>{record.deadline} дн.</p>
         },
         {
             title: 'Описание',

@@ -5,7 +5,8 @@ from .services import (
     send_message_service,
     send_attachment_service,
     get_messages_service,
-    delete_message_service
+    delete_message_service,
+    get_dialogs_service
 )
 
 from db.models import Task, MessageType, MessageContextType, Message, MessageSourceType
@@ -27,7 +28,7 @@ async def send_message_attachment(request: Request, token: str, message_id: int,
 
 
 @router.get('', response_model=list[GetMessageSchema])
-async def get_task_events(
+async def get_messages(
         request: Request,
         token: str,
         interlocutor_id: int,
@@ -58,5 +59,10 @@ async def get_task_events(
 
 
 @router.delete('/{message_id}')
-async def delete_task_event(request: Request, token: str, message_id: int):
+async def delete_message(request: Request, token: str, message_id: int):
     return delete_message_service(request.state.session, request.state.user, message_id)
+
+
+@router.get('/dialogs')
+async def get_dialogs(request: Request, token: str):
+    return get_dialogs_service(request.state.session, request.state.user)

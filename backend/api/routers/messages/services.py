@@ -1,6 +1,6 @@
 from fastapi.responses import JSONResponse
 from fastapi import UploadFile
-from sqlalchemy import or_, and_
+from sqlalchemy import or_, and_, case, select
 
 from .schemas import CreateMessageSchema, GetMessageSchema
 
@@ -18,6 +18,36 @@ s3_data = {
     "aws_access_key_id": loader.S3_KEY_ID,
     "aws_secret_access_key": loader.S3_SECRET_KEY
 }
+
+
+def get_dialogs_service(session, user):
+    interlocutor_ids = session.query(
+        case(
+            (
+                (Message.author_id == user.id, Message.receiver_id)
+            ),
+            else_=Message.author_id
+        )
+    ).distinct().all()
+    dialogs = []
+    for inter in interlocutor_ids:
+        dialogs.append(
+            dict(GetMessageSchema.model_validate(
+                session.query(Message).where(
+                    or_(
+                        and_(
+                            Message.author_id == user.id,
+                            Message.receiver_id == inter[0]
+                        ).self_group(),
+                        and_(
+                            Message.receiver_id == user.id,
+                            Message.author_id == inter[0]
+                        ).self_group()
+                    )
+                ).order_by(Message.id.desc()).first()
+            ))
+        )
+    return dialogs
 
 
 def send_message_service(session, user, message: CreateMessageSchema):

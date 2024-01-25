@@ -102,6 +102,7 @@ async def make_offer(request: Request, token: str, task_id: int, offer_body: Mak
         task_id=task.id,
         status=OfferStatusType.PENDING
     )
+    message = Message()
     request.state.session.add(Offer(**offer_body))
     request.state.session.commit()
     await loader.bot.send_message(

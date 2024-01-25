@@ -419,50 +419,28 @@ class Task(Base):
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
 
-    @hybrid_property
+    @property
     def deadline(self):
-        return self.contract.deadline_days if self.contract else self.deadline_days
+        if self.status == TaskStatusType.ATWORK:
+            for c in self.contracts:
+                if c.status == ContractStatusType.ATWORK:
+                    return c.deadline_days
+        return self.deadline_days
 
-    @deadline.expression
-    def deadline(cls):
-        return case(
-            (cls.contract_id == None, cls.deadline_days),
-            else_=select(Contract.deadline_days).where(Contract.id == cls.contract_id).first()
-        )
-
-    @hybrid_property
+    @property
     def budget(self):
-        return self.contract.budget
+        if self.status == TaskStatusType.ATWORK:
+            for c in self.contracts:
+                if c.status == ContractStatusType.ATWORK:
+                    return c.budget
 
-    @budget.expression
-    def budget(cls):
-        return (
-            select(Contract.budget).where(
-                Contract.id == cls.contract_id
-            ).label('budget')
-        )
-
-    @hybrid_property
+    @property
     def offers_count(self):
         return len(self.offers)
 
-    @offers_count.expression
-    def offers_count(cls):
-        return (
-            select([func.count(Offer.id)]).where(
-                Offer.task_id == cls.id).label('offers_count')
-        )
-
-    @hybrid_property
+    @property
     def pending_offers_count(self):
         return len([o for o in self.offers if o.status == OfferStatusType.PENDING])
-
-    @pending_offers_count.expression
-    def pending_offers_count(cls):
-        return (
-            select([func.count(Offer.id)]).where(and_(
-                Offer.task_id == cls.id, Offer.status == OfferStatusType.PENDING)).label('pending_offers_count')
-        )
 
 
 class MessageFile(Base):

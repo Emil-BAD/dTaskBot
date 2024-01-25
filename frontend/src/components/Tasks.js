@@ -127,6 +127,7 @@ function Tasks ({ getOffers, getTasks, acceptWork, archivateTask, cancelTask, re
             title: 'Бюджет',
             key: 'budget',
             render: (text, record) => {
+                console.log(record)
                 let budget = null;
                 if (record.budget_from !== null) {
                     budget = `от ${record.budget_from} до ${record.budget_to} ₽`

@@ -50,6 +50,7 @@ class TaskGetSchema(TaskUpdateSchema):
     id: int
     status: TaskStatusType
     author_id: int
+    budget: int | None = None
     freelancer: FreelancerSchema | None
     archived: bool
     offers_count: int

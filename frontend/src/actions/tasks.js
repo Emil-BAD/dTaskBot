@@ -67,9 +67,10 @@ export const restartTask = (task, qparams) => async dispatch => {
     }
 
     try {
-        const res = await axios.post(`${process.env.REACT_APP_DTASKBOT_API_URL}/tasks/${task.id}/republish`, null, config)
+        const res = await axios.post(`${process.env.REACT_APP_DTASKBOT_API_URL}/tasks/client/${task.id}/republish`, null, config)
 
         if (res.status === 200) {
+            console.log('yes', res.data)
             dispatch({
                 type: RESTART_TASK_SUCCESS,
                 payload: {task: res.data.task}

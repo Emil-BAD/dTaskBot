@@ -11,7 +11,8 @@ from sqlalchemy import (
     Enum,
     DateTime,
     ForeignKey,
-    and_
+    and_,
+    case
 )
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.ext.mutable import Mutable
@@ -145,6 +146,12 @@ class MessageSourceType(enum.StrEnum):
     WINDOWSCLIENT = 'WINDOWSCLIENT'
     BOT = 'BOT'
     WEB = 'WEB'
+
+
+class ContractStatusType(enum.StrEnum):
+    ATWORK = 'ATWORK'
+    COMPLETED = 'COMPLETED'
+    CANCELLED = 'CANCELLED'
 
 
 class MutableList(Mutable, list):
@@ -401,18 +408,39 @@ class Task(Base):
     author = relationship('User', backref='my_tasks', foreign_keys=[author_id])
     title = Column(String(100))
     description = Column(String(5000))
-    budget = Column(Integer, nullable=True)
     budget_from = Column(Integer, nullable=True)
     budget_to = Column(Integer, nullable=True)
     deadline_days = Column(Integer, nullable=True)
+    # contract = relationship('Contract', back_populates='task', uselist=False)
     tags = Column(MutableList.as_mutable(ARRAY(String)))
     freelancer_id = Column(Integer, ForeignKey('users.id'), nullable=True)
     freelancer = relationship('User', backref='my_freelancer_tasks', foreign_keys=[freelancer_id])
     archived = Column(Boolean, default=False)
-    work_started_at = Column(DateTime, nullable=True)
-    work_stopped_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
+
+    @hybrid_property
+    def deadline(self):
+        return self.contract.deadline_days if self.contract else self.deadline_days
+
+    @deadline.expression
+    def deadline(cls):
+        return case(
+            (cls.contract_id == None, cls.deadline_days),
+            else_=select(Contract.deadline_days).where(Contract.id == cls.contract_id).first()
+        )
+
+    @hybrid_property
+    def budget(self):
+        return self.contract.budget
+
+    @budget.expression
+    def budget(cls):
+        return (
+            select(Contract.budget).where(
+                Contract.id == cls.contract_id
+            ).label('budget')
+        )
 
     @hybrid_property
     def offers_count(self):
@@ -468,5 +496,27 @@ class Message(Base):
     task_id = Column(Integer, ForeignKey('tasks.id'))
     task = relationship('Task', backref='messages', foreign_keys=[task_id])
     is_deleted = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=datetime.now)
+    updated_at = Column(DateTime, onupdate=datetime.now)
+
+
+class Contract(Base):
+    __tablename__ = 'contracts'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    freelancer_id = Column(Integer, ForeignKey('users.id'))
+    freelancer = relationship('User', backref='my_freelancer_contracts', foreign_keys=[freelancer_id])
+    client_id = Column(Integer, ForeignKey('users.id'))
+    client = relationship('User', backref='my_client_contracts', foreign_keys=[client_id])
+    offer_id = Column(Integer, ForeignKey('offers.id'))
+    offer = relationship('Offer', backref='contract', foreign_keys=[offer_id])
+    task_id = Column(Integer, ForeignKey('tasks.id'))
+    task = relationship('Task', backref='contracts', foreign_keys=[task_id])
+    budget = Column(Integer)
+    deadline_days = Column(Integer, nullable=True)
+    status = Column(Enum(ContractStatusType), default=ContractStatusType.ATWORK)
+    work_started_at = Column(DateTime, nullable=True)
+    work_stopped_at = Column(DateTime, nullable=True)
+    cancelled_by_freelancer = Column(Boolean, nullable=True)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)

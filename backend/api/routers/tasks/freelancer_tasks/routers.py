@@ -47,8 +47,15 @@ async def cancel_task(request: Request, token: str, task: Annotated[Task, Depend
     if not task:
         return task_not_found
     if task.status == TaskStatusType.ATWORK or task.status == TaskStatusType.SUBMITTED:
-        # task.freelancer_id = None
-        task.work_stopped_at = datetime.datetime.now()
+        contract = request.state.session.query(Contract).where(
+            and_(
+                Contract.task_id == task.id,
+                Contract.status == ContractStatusType.ATWORK
+            )
+        ).first()
+        contract.status = ContractStatusType.CANCELLED
+        contract.cancelled_by_freelancer = True
+        contract.work_stopped_at = datetime.now()
         task.status = TaskStatusType.CANCELLED
         request.state.session.commit()
         return JSONResponse({'ok': 'You cancelled this task.'})
@@ -83,8 +90,8 @@ async def make_offer(request: Request, token: str, task_id: int, offer_body: Mak
                 UserRelation.related_user_id == request.state.user.id
             ).self_group()
         )
-    )
-    if user_relations.status == UserRelationStatusType.BLOCKED or user_relations.status == UserRelationStatusType.DISALLOW_OFFERS:
+    ).first()
+    if user_relations and (user_relations.status == UserRelationStatusType.BLOCKED or user_relations.status == UserRelationStatusType.DISALLOW_OFFERS):
         return JSONResponse({'error': 'You are not allowed to make offers to this users\' tasks.'}, status_code=403)
     offer = request.state.session.query(Offer).filter(and_(Offer.task_id == task.id, Offer.author_id == request.state.user.id)).first()
     if offer:

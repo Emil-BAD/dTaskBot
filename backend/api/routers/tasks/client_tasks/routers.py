@@ -17,7 +17,11 @@ task_not_found_response = JSONResponse({'error': 'Task not found'})
 
 @router.post('')
 async def create_my_task(request: Request, token: str, task: TaskCreateSchema):
-    task_db = Task(author_id=request.state.user.id, **dict(task))
+    task_dict = dict(task)
+    task_db = Task(
+        author_id=request.state.user.id,
+        deadline_days=task.deadline,
+        **{d: task_dict[d] for d in task_dict if d != 'deadline'})
     request.state.session.add(task_db)
     request.state.session.commit()
     return JSONResponse({'ok': 'Task created successfully.', 'task': jsonable_encoder(dict(TaskGetSchema.model_validate(task_db)))})
@@ -60,6 +64,8 @@ async def accept_work(request: Request, token: str, task: Annotated[Task, Depend
         return task_not_found_response
     if task.status == TaskStatusType.SUBMITTED:
         task.status = TaskStatusType.COMPLETED
+        task.contract.work_stopped_at = datetime.now()
+        task.contract.status = ContractStatusType.COMPLETED
         request.state.session.commit()
         return JSONResponse({'ok': 'Work accepted, task is completed!'})
     return JSONResponse({'error': f'Freelancer did not submit work. Current task status: {task.status.value}'})
@@ -95,8 +101,16 @@ async def cancel_task(request: Request, token: str, task: Annotated[Task, Depend
     if not task:
         return task_not_found_response
     if task.status == TaskStatusType.ATWORK or task.status == TaskStatusType.SUBMITTED:
+        contract = request.state.session.query(Contract).where(
+            and_(
+                Contract.freelancer_id == task.freelancer_id,
+                Contract.task_id == task.id,
+                Contract.status == ContractStatusType.ATWORK
+            )
+        ).first()
+        contract.status = ContractStatusType.CANCELLED
+        contract.work_stopped_at = datetime.now()
         task.status = TaskStatusType.CANCELLED
-        task.work_stopped_at = datetime.now()
         request.state.session.commit()
         return {'ok': 'You cancelled this task.'}
     return JSONResponse({'error': f'You can\'t cancel this task. This task has status {task.status.name}'}, status_code=409)
@@ -119,10 +133,9 @@ async def change_task(request: Request, token: str, task: Annotated[Task, Depend
         {
             'title': updated_task.title or Task.title,
             'description': updated_task.description or Task.description,
-            'budget': updated_task.budget or Task.budget,
             'budget_from': updated_task.budget_from if updated_task.budget_from and updated_task.budget_to else Task.budget_from,
             'budget_to': updated_task.budget_to if updated_task.budget_from and updated_task.budget_to else Task.budget_to,
-            'deadline_days': updated_task.deadline_days or Task.deadline_days,
+            'deadline_days': updated_task.deadline or Task.deadline_days,
             'tags': updated_task.tags or Task.tags
         }
     )
@@ -130,3 +143,19 @@ async def change_task(request: Request, token: str, task: Annotated[Task, Depend
     updated_task = {k: v for k, v in dict(updated_task).items() if v is not None}
     updated_task['id'] = task.id
     return {'ok': updated_task}
+
+
+@router.post('/{task_id}/republish')
+async def republish_task(request: Request, token: str, task: Annotated[Task, Depends(client_task_parameter)]):
+    if not task:
+        return task_not_found_response
+    if task.status in [TaskStatusType.ARCHIVED, TaskStatusType.CANCELLED]:
+        task.status = TaskStatusType.ACCEPTSOFFERS
+        task.contract_id = None
+        task.archived = False
+        task.freelancer_id = None
+        request.state.session.commit()
+        return JSONResponse({'ok': 'Task republished.'})
+    else:
+        return JSONResponse({'error': f'Task cannot be republished now. It\'s current status: {task.status}'}, status_code=409)
+

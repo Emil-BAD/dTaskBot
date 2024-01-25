@@ -9,14 +9,13 @@ from api.routers.users.freelancer.schemas import FreelancerSchema
 class MyTasksSchema(BaseModel):
     id: int
     status: TaskStatusType
-    author_id: int
     author: FreelancerSchema
     title: str
     description: str
     budget: int | None
     budget_from: int | None
     budget_to: int | None
-    deadline_days: int | None
+    deadline: int | None
     tags: List[str]
     archived: bool | None
     work_started_at: datetime | None

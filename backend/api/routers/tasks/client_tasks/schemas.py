@@ -11,7 +11,7 @@ class TaskCreateSchema(BaseModel):
     description: str | None = None
     budget_from: int | None = None
     budget_to: int | None = None
-    deadline_days: int | None = None
+    deadline: int | None = None
     tags: List[str] | None = None
 
 
@@ -21,7 +21,6 @@ class TaskUpdateSchema(BaseModel):
     Attributes:
         title (str | None): новое название заказа
         description (str | None): новое описание заказа
-        budget (int | None): новый бюджет заказа, если он в работе
         budget_from (int | None): новый минимум бюджета
         budget_to (int | None): новый максимум бюджета
         deadline_days (int | None): новый срок заказа
@@ -29,10 +28,9 @@ class TaskUpdateSchema(BaseModel):
     """
     title: str | None = None
     description: str | None = None
-    budget: int | None = None
     budget_from: int | None = None
     budget_to: int | None = None
-    deadline_days: int | None = None
+    deadline: int | None = None
     tags: List[str] | None = None
 
 
@@ -56,7 +54,5 @@ class TaskGetSchema(TaskUpdateSchema):
     archived: bool
     offers_count: int
     pending_offers_count: int
-    work_started_at: datetime | None
-    work_stopped_at: datetime | None
     created_at: datetime | None
     updated_at: datetime | None

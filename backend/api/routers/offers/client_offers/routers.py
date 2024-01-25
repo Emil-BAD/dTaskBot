@@ -108,9 +108,16 @@ async def accept_offer(request: Request, token: str, offer: Annotated[Offer, Dep
     # меняем статус задачи на В РАБОТЕ и устанавливаем соответствующие значения
     offer_task.status = TaskStatusType.ATWORK
     offer_task.freelancer_id = offer.author_id
-    offer_task.budget = offer.budget
-    offer_task.deadline_days = offer.deadline_days
-    offer_task.work_started_at = datetime.datetime.now()
+
+    contract = Contract(
+        freelancer_id=offer.author_id,
+        client_id=offer_task.author_id,
+        offer_id=offer.id,
+        task_id=offer_task.id,
+        budget=offer.budget,
+        deadline_days=offer.deadline_days,
+        work_started_at=datetime.now()
+    )
 
     message = Message(
         author_id=request.state.user.id,
@@ -121,8 +128,8 @@ async def accept_offer(request: Request, token: str, offer: Annotated[Offer, Dep
         source=source
     )
     request.state.session.add(message)
+    request.state.session.add(contract)
     request.state.session.commit()
-    offer_task = request.state.session.query(Task).get(offer_task.id)
     return {'ok': 'You accepted offer.', 'task': TaskGetSchema.model_validate(offer_task)}
 
 

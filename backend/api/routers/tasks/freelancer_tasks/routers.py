@@ -102,9 +102,22 @@ async def make_offer(request: Request, token: str, task_id: int, offer_body: Mak
         task_id=task.id,
         status=OfferStatusType.PENDING
     )
-    message = Message()
-    request.state.session.add(Offer(**offer_body))
+    offer = Offer(**offer_body)
+    request.state.session.add(offer)
     request.state.session.commit()
+
+    message = Message(
+        author_id=request.state.user.id,
+        receiver_id=task.author_id,
+        context=MessageContextType.OFFER,
+        source=MessageSourceType.WEB,
+        type=MessageType.MESSAGE,
+        text=f"{offer_body['description']}\n\nБюджет: {offer_body['budget']}₽\nСрок: {offer_body['deadline_days']}",
+        offer_id=offer.id
+    )
+    request.state.session.add(message)
+    request.state.session.commit()
+
     await loader.bot.send_message(
         task.author.telegram_id,
         f'У вас новый отклик на заказ {task.title}\n\n'

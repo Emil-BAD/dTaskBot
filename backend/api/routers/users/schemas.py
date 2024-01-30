@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from db.models import (
     CountryType,
     JuridicalType,
@@ -9,6 +9,19 @@ from db.models import (
 )
 from typing import List
 from datetime import datetime
+
+
+class MinimumUserSchema(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    username: str | None
+    full_name: str
+    bio: str | None
+    phone: str | None
+    skills: List[str] | None
+    created_at: datetime | None
+    registered_at: datetime | None
 
 
 class UserSchema(BaseModel):

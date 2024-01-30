@@ -32,7 +32,7 @@ async def get_messages(
         request: Request,
         token: str,
         interlocutor_id: int,
-        context: MessageContextType,
+        context: MessageContextType | None = None,
         task_id: int | None = None,
         offer_id: int | None = None,
         ids: str | None = 'all',
@@ -40,7 +40,7 @@ async def get_messages(
         message_type: MessageType | None = None,
         source_type: MessageSourceType | None = None,
         offset: int | None = None,
-        limit: int | None = None
+        limit: int = 100
 ):
     return get_messages_service(
         request.state.session,

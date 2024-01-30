@@ -411,7 +411,6 @@ class Task(Base):
     budget_from = Column(Integer, nullable=True)
     budget_to = Column(Integer, nullable=True)
     deadline_days = Column(Integer, nullable=True)
-    # contract = relationship('Contract', back_populates='task', uselist=False)
     tags = Column(MutableList.as_mutable(ARRAY(String)))
     freelancer_id = Column(Integer, ForeignKey('users.id'), nullable=True)
     freelancer = relationship('User', backref='my_freelancer_tasks', foreign_keys=[freelancer_id])

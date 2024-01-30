@@ -1,4 +1,5 @@
 from fastapi.responses import JSONResponse
+from fastapi.encoders import jsonable_encoder
 from fastapi import UploadFile
 from sqlalchemy import or_, and_, case, select
 
@@ -31,21 +32,26 @@ def get_dialogs_service(session, user):
     ).distinct().all()
     dialogs = []
     for inter in interlocutor_ids:
+        last_msg = session.query(Message).where(
+            or_(
+                and_(
+                    Message.author_id == user.id,
+                    Message.receiver_id == inter[0]
+                ).self_group(),
+                and_(
+                    Message.receiver_id == user.id,
+                    Message.author_id == inter[0]
+                ).self_group()
+            )
+        ).order_by(Message.id.desc()).first()
+        if last_msg.author_id == user.id:
+            last_msg.interlocutor_id = last_msg.receiver_id
+            last_msg.interlocutor = last_msg.receiver
+        else:
+            last_msg.interlocutor_id = last_msg.author_id
+            last_msg.interlocutor = last_msg.author
         dialogs.append(
-            dict(GetMessageSchema.model_validate(
-                session.query(Message).where(
-                    or_(
-                        and_(
-                            Message.author_id == user.id,
-                            Message.receiver_id == inter[0]
-                        ).self_group(),
-                        and_(
-                            Message.receiver_id == user.id,
-                            Message.author_id == inter[0]
-                        ).self_group()
-                    )
-                ).order_by(Message.id.desc()).first()
-            ))
+            dict(GetMessageSchema.model_validate(last_msg))
         )
     return dialogs
 
@@ -80,7 +86,9 @@ def send_message_service(session, user, message: CreateMessageSchema):
     msg = Message(author_id=user.id, **dict(message))
     session.add(msg)
     session.commit()
-    return JSONResponse({'ok': f'Message sent.', 'message': dict(GetMessageSchema.model_validate(msg))}, status_code=201)
+    msg.interlocutor_id = msg.receiver_id
+    msg.interlocutor = msg.receiver
+    return JSONResponse({'ok': f'Message sent.', 'message': jsonable_encoder(dict(GetMessageSchema.model_validate(msg)))}, status_code=201)
 
 
 async def send_attachment_service(session, user, message_id, files: list[UploadFile]):
@@ -142,7 +150,7 @@ def get_messages_service(session, user, **kwargs):
                 ).self_group()
             )
         )
-    else:
+    elif kwargs['context'] == MessageContextType.OFFER:
         if not kwargs['offer_id']:
             return JSONResponse({'error': 'Offer id must be provided.'}, status_code=400)
         offer = session.query(Offer).where(
@@ -190,7 +198,16 @@ def get_messages_service(session, user, **kwargs):
         msg_q = msg_q.offset(kwargs['offset'])
     if kwargs['limit']:
         msg_q = msg_q.limit(kwargs['limit'])
-    return msg_q.all()
+    res = []
+    for msg in msg_q.all():
+        if msg.author_id == user.id:
+            msg.interlocutor_id = msg.receiver_id
+            msg.interlocutor = msg.receiver
+        else:
+            msg.interlocutor_id = msg.author_id
+            msg.interlocutor = msg.author
+        res.append(msg)
+    return res
 
 
 def delete_message_service(session, user, message_id):

@@ -6,6 +6,7 @@ import Tasks from "./components/Tasks";
 import OfferPage from './components/OfferPage';
 import TaskPage from "./components/TaskPage";
 import Welcome from "./components/Welcome";
+import Messenger from "./components/Messenger";
 
 function App() {
   return (
@@ -17,6 +18,7 @@ function App() {
               <Route path={'tasks'} element={<Tasks/>}/>
               <Route path={'offer/:id'} element={<OfferPage/>}/>
               <Route path={'task/:id'} element={<TaskPage/>}/>
+              <Route path={'messenger/:id?'} element={<Messenger/>}/>
           </Routes>
       </BrowserRouter>
     </div>

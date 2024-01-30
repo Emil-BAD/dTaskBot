@@ -59,6 +59,10 @@ function Welcome ({ getMe, user }) {
         {
             route: '/offers',
             text: 'Отклики на мои задачи'
+        },
+        {
+            route: '/messenger',
+            text: 'Мессенджер'
         }
     ]
 

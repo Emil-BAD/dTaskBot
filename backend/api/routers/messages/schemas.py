@@ -1,5 +1,7 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Json
 from typing import List
+
+from api.routers.users.schemas import MinimumUserSchema
 
 from db.models import *
 
@@ -25,7 +27,7 @@ class MessageFileSchema(BaseModel):
 class CreateMessageSchema(BaseModel):
     receiver_id: int
     context: MessageContextType
-    source: MessageSourceType
+    source: MessageSourceType | None
     type: MessageType
     text: str | None = None
     offer_id: int | None = None
@@ -40,4 +42,7 @@ class GetMessageIdSchema(BaseModel):
 class GetMessageSchema(CreateMessageSchema, GetMessageIdSchema):
     model_config = ConfigDict(from_attributes=True)
 
+    interlocutor_id: int
+    interlocutor: MinimumUserSchema
     attachments: List[MessageFileSchema] = []
+    created_at: datetime

@@ -73,7 +73,7 @@ function Offers ({ getOffers, rejectOffer, acceptOffer, getTasks, offers }) {
     if (offers === null) {
         return <Skeleton active/>
     }
-
+    
     const columns = [
         {
             title: 'Исполнитель',

@@ -9,10 +9,6 @@ import {connect} from "react-redux";
 import '../styles/MessageList.css';
 import {useSearchParams} from "react-router-dom";
 import {Skeleton} from "antd";
-import {IonIcon} from "@ionic/react";
-import {send} from "ionicons/icons";
-
-const MY_USER_ID = 'apple';
 
 function MessageList({ getChatMessages, chats, chat }) {
     // const [messages, setMessages] = useState([])

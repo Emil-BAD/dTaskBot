@@ -3,6 +3,7 @@ from aiogram import Router, F, types
 import loader
 from bot.states.task_offer_states import *
 from db.models import Offer, Task, Message, MessageContextType, MessageSourceType, MessageType
+from db.crud import create_offer_crud
 
 r = Router()
 
@@ -47,24 +48,7 @@ async def get_deadline(msg: types.Message, state, db_session, user):
     else:
         await msg.answer('Создаем и отправляем ваш отклик...')
         data = await state.get_data()
-        offer = Offer(
-            author_id=user.id,
-            **data
-        )
-        db_session.add(offer)
-        db_session.commit()
-
-        message = Message(
-            author_id=user.id,
-            receiver_id=offer.task.author_id,
-            context=MessageContextType.OFFER,
-            source=MessageSourceType.BOT,
-            type=MessageType.MESSAGE,
-            text=f"{offer.description}\n\nБюджет: {offer.budget}₽\nСрок: {offer.deadline_days}",
-            offer_id=offer.id
-        )
-        db_session.add(message)
-        db_session.commit()
+        offer = create_offer_crud(db_session, author_id=user.id, **data)
 
         pfp = await msg.from_user.get_profile_photos(limit=1)
         await msg.bot.send_message(

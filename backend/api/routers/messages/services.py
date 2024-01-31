@@ -4,7 +4,9 @@ from fastapi import UploadFile
 from sqlalchemy import or_, and_, case, select
 
 from .schemas import CreateMessageSchema, GetMessageSchema
+from .crud import get_last_message_crud, get_interlocutors_crud
 
+from db.crud import CommonCRUDOperations
 from db.models import Task, Message, Offer, MessageContextType, MessageFile
 
 import aioboto3
@@ -22,28 +24,10 @@ s3_data = {
 
 
 def get_dialogs_service(session, user):
-    interlocutor_ids = session.query(
-        case(
-            (
-                (Message.author_id == user.id, Message.receiver_id)
-            ),
-            else_=Message.author_id
-        )
-    ).distinct().all()
+    interlocutor_ids = get_interlocutors_crud(session, user)
     dialogs = []
     for inter in interlocutor_ids:
-        last_msg = session.query(Message).where(
-            or_(
-                and_(
-                    Message.author_id == user.id,
-                    Message.receiver_id == inter[0]
-                ).self_group(),
-                and_(
-                    Message.receiver_id == user.id,
-                    Message.author_id == inter[0]
-                ).self_group()
-            )
-        ).order_by(Message.id.desc()).first()
+        last_msg = get_last_message_crud(session, user, inter[0])
         if last_msg.author_id == user.id:
             last_msg.interlocutor_id = last_msg.receiver_id
             last_msg.interlocutor = last_msg.receiver
@@ -60,44 +44,27 @@ def send_message_service(session, user, message: CreateMessageSchema):
     if message.context == MessageContextType.TASK:
         if not message.task_id:
             return JSONResponse({'error': 'Id of task for which you send message, must be included.'}, status_code=400)
-        elif message.offer_id is not None:
-            return JSONResponse({'error': 'If context is for task, offer_id must be null.'}, status_code=400)
-        task = session.query(Task).where(
-            or_(
-                Task.author_id == user.id,
-                Task.freelancer_id == user.id
-            )
-        ).first()
+        # elif message.offer_id is not None:
+            # return JSONResponse({'error': 'If context is for task, offer_id must be null.'}, status_code=400)
+        task = CommonCRUDOperations.get_task_any_participant_by_id_crud(session, user, message.task_id)
         if not task:
             return JSONResponse({'error': 'Task not found.'}, status_code=400)
     elif message.context == MessageContextType.OFFER:
         if not message.offer_id:
             return JSONResponse({'error': 'Id of offer for which you send message, must be included.'}, status_code=400)
-        elif message.task_id is not None:
-            return JSONResponse({'error': 'If context is for offer, task_id must be null.'}, status_code=400)
-        offer = session.query(Offer).where(
-            or_(
-                Offer.author_id == user.id,
-                Offer.task.has(author_id=user.id)
-            )
-        ).first()
+        # elif message.task_id is not None:
+            # return JSONResponse({'error': 'If context is for offer, task_id must be null.'}, status_code=400)
+        offer = CommonCRUDOperations.get_offer_any_participant_by_id_crud(session, user, message.offer_id)
         if not offer:
             return JSONResponse({'error': 'Offer not found.'}, status_code=400)
-    msg = Message(author_id=user.id, **dict(message))
-    session.add(msg)
-    session.commit()
+    msg = CommonCRUDOperations.create_message_crud(session, author_id=user.id, **dict(message))
     msg.interlocutor_id = msg.receiver_id
     msg.interlocutor = msg.receiver
     return JSONResponse({'ok': f'Message sent.', 'message': jsonable_encoder(dict(GetMessageSchema.model_validate(msg)))}, status_code=201)
 
 
 async def send_attachment_service(session, user, message_id, files: list[UploadFile]):
-    message = session.query(Message).where(
-        and_(
-            Message.author_id == user.id,
-            Message.id == message_id
-        )
-    ).where(Message.is_deleted != True).first()
+    message = CommonCRUDOperations.get_my_message_by_id_crud(session, user, message_id)
     if not message:
         return JSONResponse({'error': 'Message not found!'}, status_code=404)
     async with s3_session.client(**s3_data) as s3:
@@ -106,15 +73,15 @@ async def send_attachment_service(session, user, message_id, files: list[UploadF
         for file in files:
             j += 1
             file_bytes = await file.read()
-            message_file = MessageFile(
+            msg_file = CommonCRUDOperations.create_message_file_crud(
+                session,
                 key=f'{message.id}_{time}_{j}',
                 bucket_name='deadlinetaskbot-default-bucket',
                 path=file.filename,
                 message_id=message.id
             )
-            await s3.upload_fileobj(io.BytesIO(file_bytes), 'deadlinetaskbot-default-bucket', message_file.key)
-            message_file.is_uploaded = True
-            session.add(message_file)
+            await s3.upload_fileobj(io.BytesIO(file_bytes), 'deadlinetaskbot-default-bucket', msg_file.key)
+            msg_file.is_uploaded = True
         session.commit()
         await s3.close()
     return JSONResponse({'ok': 'Files uploaded'})
@@ -124,15 +91,7 @@ def get_messages_service(session, user, **kwargs):
     if kwargs['context'] == MessageContextType.TASK:
         if not kwargs['task_id']:
             return JSONResponse({'error': 'Task id must be provided.'}, status_code=400)
-        task = session.query(Task).where(
-            and_(
-                Task.id == kwargs['task_id'],
-                or_(
-                    Task.author_id == user.id,
-                    Task.freelancer_id == user.id
-                ).self_group()
-            )
-        ).first()
+        task = CommonCRUDOperations.get_task_any_participant_by_id_crud(session, user, kwargs['task_id'])
         if not task:
             return JSONResponse({'error': 'Task not found.'}, status_code=404)
         msg_q = session.query(Message).where(
@@ -150,18 +109,10 @@ def get_messages_service(session, user, **kwargs):
                 ).self_group()
             )
         )
-    elif kwargs['context'] == MessageContextType.OFFER:
+    else:
         if not kwargs['offer_id']:
             return JSONResponse({'error': 'Offer id must be provided.'}, status_code=400)
-        offer = session.query(Offer).where(
-            and_(
-                Offer.id == kwargs['offer_id'],
-                or_(
-                    Offer.author_id == user.id,
-                    Offer.task.has(author_id=user.id)
-                ).self_group()
-            )
-        ).first()
+        offer = CommonCRUDOperations.get_offer_any_participant_by_id_crud(session, user, kwargs['offer_id'])
         if not offer:
             return JSONResponse({'error': 'Offer not found.'}, status_code=404)
         msg_q = session.query(Message).where(
@@ -179,7 +130,6 @@ def get_messages_service(session, user, **kwargs):
                 ).self_group()
             )
         )
-
     if kwargs['ids'] != 'all':
         try:
             msg_q = msg_q.where(

@@ -2,7 +2,7 @@ from aiogram import Router, F, types
 
 import loader
 from bot.states.task_offer_states import *
-from db.models import Offer, Task
+from db.models import Offer, Task, Message, MessageContextType, MessageSourceType, MessageType
 
 r = Router()
 
@@ -53,19 +53,31 @@ async def get_deadline(msg: types.Message, state, db_session, user):
         )
         db_session.add(offer)
         db_session.commit()
-        task = db_session.query(Task).filter(Task.id == data['task_id']).first()
+
+        message = Message(
+            author_id=user.id,
+            receiver_id=offer.task.author_id,
+            context=MessageContextType.OFFER,
+            source=MessageSourceType.BOT,
+            type=MessageType.MESSAGE,
+            text=f"{offer.description}\n\nБюджет: {offer.budget}₽\nСрок: {offer.deadline_days}",
+            offer_id=offer.id
+        )
+        db_session.add(message)
+        db_session.commit()
+
         pfp = await msg.from_user.get_profile_photos(limit=1)
         await msg.bot.send_message(
-            task.author.telegram_id,
-            f'У вас новый отклик на заказ {task.title}\n\n'
+            offer.task.author.telegram_id,
+            f'У вас новый отклик на заказ {offer.task.title}\n\n'
             f'Исполнитель: {user.full_name}\n'
             f'Фото: {"есть" if pfp else "нет"}\n'
             f'Дата регистрации: {user.created_at}\n\n'
-            f'Отклики по данной задаче: {loader.URL}/offers/client?token={task.author.token}&task_id={task.id}\n\n'
-            f'Отклик по всем задачам: <a href="{loader.URL}/offers/client?token={task.author.token}">тут</a>\n'
-            f'Все ваши задачи: <a href="{loader.URL}/tasks/client?token={task.author.token}">тут</a>\n'
+            f'Отклики по данной задаче: {loader.URL}/offers/client?token={offer.task.author.token}&task_id={offer.task_id}\n\n'
+            f'Отклик по всем задачам: <a href="{loader.URL}/offers/client?token={offer.task.author.token}">тут</a>\n'
+            f'Все ваши задачи: <a href="{loader.URL}/tasks/client?token={offer.task.author.token}">тут</a>\n'
             f'API-документация: <a href="{loader.URL}/docs">тут</a>\n\n'
-            f'Ваш токен: <b>{task.author.token}</b>',
+            f'Ваш токен: <code>{offer.task.author.token}</code>',
             disable_web_page_preview=True
         )
         await msg.answer('Ваш отклик успешно отправлен.')

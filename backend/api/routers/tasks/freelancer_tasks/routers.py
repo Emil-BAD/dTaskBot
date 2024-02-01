@@ -6,7 +6,7 @@ from typing import Annotated
 from sqlalchemy import and_, or_
 
 from db.models import *
-from db.crud import create_offer_crud
+from db.crud import CommonCRUDOperations
 from api.routers.tasks.freelancer_tasks.dependencies import freelancer_task_parameter
 from api.routers.tasks.freelancer_tasks.schemas import MakeOfferSchema, MyTasksSchema
 
@@ -103,7 +103,7 @@ async def make_offer(request: Request, token: str, task_id: int, offer_body: Mak
         task_id=task.id,
         status=OfferStatusType.PENDING
     )
-    create_offer_crud(request.state.session, **offer_body)
+    CommonCRUDOperations.create_offer(request.state.session, **offer_body)
 
     await loader.bot.send_message(
         task.author.telegram_id,

@@ -5,12 +5,12 @@ from sqlalchemy import or_
 
 class CommonCRUDOperations:
     @staticmethod
-    def create_offer_crud(self, session, **kwargs):
+    def create_offer(self, session, **kwargs):
         offer = Offer(**kwargs)
         session.add(offer)
         session.commit()
 
-        self.create_message_crud(
+        self.create_message(
             session,
             author_id=offer.author_id,
             receiver_id=offer.task.author_id,
@@ -24,11 +24,11 @@ class CommonCRUDOperations:
         return offer
 
     @staticmethod
-    def get_offer_by_id_crud(session, offer_id):
+    def get_offer_by_id(session, offer_id):
         return session.query(Offer).where(Offer.id == offer_id).first()
 
     @staticmethod
-    def get_offer_any_participant_by_id_crud(session, user, offer_id):
+    def get_offer_any_participant_by_id(session, user, offer_id):
         return session.query(Offer).where(
             and_(
                 or_(
@@ -40,7 +40,7 @@ class CommonCRUDOperations:
         ).first()
 
     @staticmethod
-    def get_task_any_participant_by_id_crud(session, user, task_id):
+    def get_task_any_participant_by_id(session, user, task_id):
         return session.query(Task).where(
             and_(
                 or_(
@@ -52,7 +52,7 @@ class CommonCRUDOperations:
         ).first()
 
     @staticmethod
-    def create_message_crud(session, **kwargs):
+    def create_message(session, **kwargs):
         msg = Message(**kwargs)
         session.add(msg)
         session.commit()
@@ -60,7 +60,7 @@ class CommonCRUDOperations:
         return msg
 
     @staticmethod
-    def get_my_message_by_id_crud(session, user, message_id):
+    def get_my_message_by_id(session, user, message_id):
         return session.query(Message).where(
             and_(
                 Message.author_id == user.id,
@@ -69,7 +69,7 @@ class CommonCRUDOperations:
         ).where(Message.is_deleted != True).first()
 
     @staticmethod
-    def create_message_file_crud(session, **kwargs):
+    def create_message_file(session, **kwargs):
         msg_file = MessageFile(**kwargs)
         session.add(msg_file)
         session.commit()

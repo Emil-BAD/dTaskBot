@@ -5,12 +5,12 @@ from sqlalchemy import or_
 
 class CommonCRUDOperations:
     @staticmethod
-    def create_offer(self, session, **kwargs):
+    def create_offer(session, **kwargs):
         offer = Offer(**kwargs)
         session.add(offer)
         session.commit()
 
-        self.create_message(
+        CommonCRUDOperations.create_message(
             session,
             author_id=offer.author_id,
             receiver_id=offer.task.author_id,

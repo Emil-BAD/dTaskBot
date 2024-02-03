@@ -45,14 +45,10 @@ export const getChatMessages = (token, lastMessage) => async dispatch => {
         params: {
             token: token,
             context: lastMessage.context,
-            interlocutor_id: lastMessage.interlocutor_id
+            interlocutor_id: lastMessage.interlocutor_id,
+            offer_id: lastMessage.offer_id,
+            task_id: lastMessage.task_id
         }
-    }
-
-    if (lastMessage.context === 'OFFER') {
-        config.params.offer_id = lastMessage.offer_id
-    } else if (lastMessage.context === 'TASK') {
-        config.params.task_id = lastMessage.task_id
     }
 
     try {
@@ -75,10 +71,11 @@ export const getChatMessages = (token, lastMessage) => async dispatch => {
     }
 }
 
-export const getDialogs = (token) => async dispatch => {
+export const getDialogs = (token, taskId) => async dispatch => {
     const config = {
         params: {
-            token: token
+            token: token,
+            task_id: taskId
         }
     }
 

@@ -49,6 +49,7 @@ const getOfferControls = (offer, onRejectClick, onAcceptClick) => {
 function Offers ({ getOffers, rejectOffer, acceptOffer, getTasks, offers }) {
     const params = useParams();
     const [searchParams, setSearchParams] = useSearchParams();
+    const taskId = searchParams.get('task_id');
 
     useEffect(() => {
         const fetchOffers = async () => {
@@ -72,6 +73,10 @@ function Offers ({ getOffers, rejectOffer, acceptOffer, getTasks, offers }) {
 
     if (offers === null) {
         return <Skeleton active/>
+    }
+
+    if (taskId) {
+        offers = offers.filter(o => o.task.id === parseInt(taskId))
     }
     
     const columns = [
@@ -140,10 +145,13 @@ function Offers ({ getOffers, rejectOffer, acceptOffer, getTasks, offers }) {
         {
             key: 'actual',
             label: 'Актуальные',
-            children: <Table
-                dataSource={offers.filter(o => o.status !== 'REJECTED')}
-                columns={columns}
-            />
+            children: [
+                <Link to={`/messenger?token=${searchParams.get('token')}&task_id=${taskId}`}>Перейти в диалоги</Link>,
+                <Table
+                    dataSource={offers.filter(o => o.status !== 'REJECTED')}
+                    columns={columns}
+                />
+            ]
         },
         {
             key: 'rejected',

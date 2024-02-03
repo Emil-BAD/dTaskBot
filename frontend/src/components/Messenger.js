@@ -16,7 +16,7 @@ function Messenger ({ getDialogs, dialogs }) {
 
     useEffect(() => {
         const fetchDialogs = async () => {
-            await getDialogs(sP.get('token'));
+            await getDialogs(sP.get('token'), sP.get('task_id'));
         }
         if (dialogs === null) {
             fetchDialogs();
@@ -27,7 +27,7 @@ function Messenger ({ getDialogs, dialogs }) {
         return <Skeleton active/>
     }
 
-    if (chatId !== undefined) {
+    if (chatId) {
         chat = dialogs.find((d) => d.interlocutor_id === chatId);
     }
 
@@ -36,7 +36,7 @@ function Messenger ({ getDialogs, dialogs }) {
             <h1>Choose one of chats to start conversation.</h1>
         </div>
     )
-    if (chat !== null && chat !== undefined) {
+    if (chat) {
         rightPage = (
             <div className="scrollable content">
               <MessageList chat={chat}/>

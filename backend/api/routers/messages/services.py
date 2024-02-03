@@ -33,16 +33,20 @@ def set_interlocutor(msg, user):
     return msg
 
 
-def get_dialogs_service(session, user):
+def get_dialogs_service(session, user, task_id):
     interlocutor_ids = CRUD.get_interlocutors_crud(session, user)
     dialogs = []
     for inter in interlocutor_ids:
-        last_msg = CRUD.get_last_message_crud(session, user, inter[0])
-        dialogs.append(
-            dict(GetMessageSchema.model_validate(
-                set_interlocutor(last_msg, user)
-            ))
-        )
+        if not task_id:
+            last_msg = CRUD.get_last_message_crud(session, user, inter[0])
+        else:
+            last_msg = CRUD.get_task_last_message(session, user, inter[0], task_id)
+        if last_msg:
+            dialogs.append(
+                dict(GetMessageSchema.model_validate(
+                    set_interlocutor(last_msg, user)
+                ))
+            )
     return dialogs
 
 

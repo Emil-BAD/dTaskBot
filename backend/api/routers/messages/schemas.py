@@ -2,6 +2,8 @@ from pydantic import BaseModel, ConfigDict, Json
 from typing import List
 
 from api.routers.users.schemas import MinimumUserSchema
+from api.routers.offers.client_offers.schemas import GetOffersSchema
+from api.routers.tasks.client_tasks.schemas import TaskGetSchema
 
 from db.models import *
 
@@ -44,5 +46,7 @@ class GetMessageSchema(CreateMessageSchema, GetMessageIdSchema):
 
     interlocutor_id: int
     interlocutor: MinimumUserSchema
+    offer: GetOffersSchema | None
+    task: TaskGetSchema | None
     attachments: List[MessageFileSchema] = []
     created_at: datetime

@@ -11,7 +11,6 @@ import {useSearchParams} from "react-router-dom";
 import {Skeleton} from "antd";
 
 function MessageList({ getChatMessages, chats, chat }) {
-    // const [messages, setMessages] = useState([])
     const [sP, setSP] = useSearchParams();
     const chatData = chats.find(c => c.interlocutor_id === chat.interlocutor_id)
 

@@ -43,9 +43,7 @@ def get_dialogs_service(session, user, task_id):
             last_msg = CRUD.get_task_last_message(session, user, inter[0], task_id)
         if last_msg:
             dialogs.append(
-                dict(GetMessageSchema.model_validate(
-                    set_interlocutor(last_msg, user)
-                ))
+                set_interlocutor(last_msg, user)
             )
     return dialogs
 

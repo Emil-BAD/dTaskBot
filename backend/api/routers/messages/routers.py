@@ -63,6 +63,6 @@ async def delete_message(request: Request, token: str, message_id: int):
     return delete_message_service(request.state.session, request.state.user, message_id)
 
 
-@router.get('/dialogs')
+@router.get('/dialogs', response_model=list[GetMessageSchema])
 async def get_dialogs(request: Request, token: str, task_id: int | None = None):
     return get_dialogs_service(request.state.session, request.state.user, task_id)

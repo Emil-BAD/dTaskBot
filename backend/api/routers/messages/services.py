@@ -65,7 +65,8 @@ def send_message_service(session, user, message: CreateMessageSchema):
         CommonCRUDOperations.create_message(session, author_id=user.id, **dict(message)),
         user
     )
-    return JSONResponse({'ok': f'Message sent.', 'message': jsonable_encoder(dict(GetMessageSchema.model_validate(msg)))}, status_code=201)
+    v = GetMessageSchema.model_validate(msg)
+    return JSONResponse({'ok': f'Message sent.', 'message': jsonable_encoder(dict(v))}, status_code=201)
 
 
 async def send_attachment_service(session, user, message_id, files: list[UploadFile]):

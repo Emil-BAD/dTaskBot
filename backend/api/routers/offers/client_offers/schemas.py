@@ -1,7 +1,7 @@
 import datetime
 
 from typing import List
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 from api.routers.tasks.client_tasks.schemas import TaskGetSchema
 from api.routers.users.freelancer.schemas import FreelancerSchema
@@ -32,6 +32,8 @@ class GetOffersSchema(BaseModel):
         created_at (datetime.datetime): дата создания отклика
         edited_at (datetime.datetime): дата последнего изменения
     """
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     status: OfferStatusType
     description: str

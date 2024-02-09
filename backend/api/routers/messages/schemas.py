@@ -19,6 +19,8 @@ class MessageFileSchema(BaseModel):
         path (str): название файла
         is_uploaded (bool): загружен или нет
     """
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     key: str
     bucket_name: str

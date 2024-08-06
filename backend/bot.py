@@ -23,6 +23,7 @@ async def main():
     Мейн функция запуска бота.
     Добавляем роутеры в диспетчера, регистрируем миддлвари и начинаем проверять обновления.
     """
+    print((await bot.get_me()))
     dp.include_routers(
         start_router,
         create_task_router,

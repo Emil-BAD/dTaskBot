@@ -123,6 +123,7 @@ async def get_tags(msg, state):
     """
     Получение тегов и предложение выбора типа подписки (И, ИЛИ)
     """
+    print('debug', msg.from_user.id)
     await state.update_data(tags=[tag.strip().lower() for tag in msg.text.split(',')])
     await state.set_state(SubscriptionState.budget)
     await msg.answer(

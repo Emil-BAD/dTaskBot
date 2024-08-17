@@ -2,6 +2,8 @@ stages:
   - deploy
 
 build-python:
+  tags:
+    - test
   stage: deploy
   before_script:
     - python3.11 --version

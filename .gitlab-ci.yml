@@ -6,25 +6,31 @@ build:
   stage: build
   tags:
     - main-runner
+  only:
+    changes:
+      - frontend/**
   cache:
     paths:
       - node_modules/
   before_script:
     - source ~/.bashrc
+    - cd frontend/
     - yarn install
   script:
     - yarn build
   artifacts:
     paths:
-      - build/
+      - frontend/build/
 
 deploy:
   stage: deploy
   tags:
     - main-runner
+  needs:
+    - build
   before_script:
     - echo "Deploying..."
     - mkdir -p /var/www/deadlinetaskbot
     - rm -rf /var/www/deadlinetaskbot/*
   script:
-    - cp -r build/* /var/www/deadlinetaskbot/
+    - cp -r frontend/build/* /var/www/deadlinetaskbot/

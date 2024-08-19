@@ -10,6 +10,11 @@ class FetchUserMiddleware(BaseHTTPMiddleware):
     """
     Middleware для проверки токена и подготовки сессии БД
     """
+
+    def __init__(self, app, root_path: str):
+        super().__init__(app)
+        self.root_path = root_path
+
     async def dispatch(self, request: Request, call_next):
         """
         Готовит сессию БД и проверяет токен пользователя
@@ -19,8 +24,9 @@ class FetchUserMiddleware(BaseHTTPMiddleware):
         """
 
         path = request.url.path
-        print(path)
-        if path == '/docs' or path == '/openapi.json':
+        if path.startswith(self.root_path):
+            path = path[len(self.root_path):] or "/"
+        if path in ['/docs', '/openapi.json']:
             return await call_next(request)
 
         session = SessionLocal()

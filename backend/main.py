@@ -9,13 +9,12 @@ from api.routers.users.routers import router as users_router
 from api.routers.messages.routers import router as message_router
 from api.middlewares import FetchUserMiddleware
 
-root_path = "/api/v1"
 app = FastAPI(
-    root_path=root_path,
+    root_path="/api/v1",
     openapi_tags=loader.FASTAPI_TAGS,
     version="1.0.0",
 )
-app.add_middleware(FetchUserMiddleware, root_path=root_path)
+app.add_middleware(FetchUserMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=['*'],

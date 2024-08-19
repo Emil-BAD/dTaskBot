@@ -19,8 +19,6 @@ class FetchUserMiddleware(BaseHTTPMiddleware):
         """
 
         path = request.url.path
-        while path.startswith('/api/v1'):
-            path = path[len('/api/v1'):] or '/'
         print(path)
         if path == '/docs' or path == '/openapi.json':
             return await call_next(request)

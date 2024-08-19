@@ -29,6 +29,7 @@ deploy:
 #  needs:
 #    - build
   before_script:
+    - ls
     - mkdir -p /var/www/deadlinetaskbot
     - rm -rf /var/www/deadlinetaskbot/*
   script:

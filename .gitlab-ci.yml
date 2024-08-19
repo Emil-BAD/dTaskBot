@@ -6,11 +6,12 @@ build:
   stage: build
   tags:
     - main-runner
-  image: node:18-buster
+  image: node:18-alpine
   cache:
     paths:
       - node_modules/
   before_script:
+    - apk add --no-cache yarn
     - yarn install
   script:
     - yarn build

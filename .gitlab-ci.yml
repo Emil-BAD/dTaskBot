@@ -26,8 +26,6 @@ deploy:
   stage: deploy
   tags:
     - main-runner
-  needs:
-    - build
   before_script:
     - echo "Deploying..."
     - mkdir -p /var/www/deadlinetaskbot

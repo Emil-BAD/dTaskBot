@@ -10,6 +10,7 @@ build:
     paths:
       - node_modules/
   before_script:
+    - source ~/.bashrc
     - yarn install
   script:
     - yarn build

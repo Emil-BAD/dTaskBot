@@ -19,6 +19,7 @@ class FetchUserMiddleware(BaseHTTPMiddleware):
         """
 
         path = request.url.path
+        print(path)
         if path == 'docs' or path == 'openapi.json':
             return await call_next(request)
         session = SessionLocal()

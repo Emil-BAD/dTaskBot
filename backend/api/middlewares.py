@@ -23,9 +23,9 @@ class FetchUserMiddleware(BaseHTTPMiddleware):
         :return: ответ эндпоинта
         """
 
-        path = request.url.path
+        path = request.url.path.rstrip('/')
         if path.startswith(self.root_path):
-            path = path[len(self.root_path):] or "/"
+            path = path[len(self.root_path):] or '/'
         if path in ['/docs', '/openapi.json']:
             return await call_next(request)
 

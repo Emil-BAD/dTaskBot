@@ -1,14 +1,13 @@
 stages:
-  - build
-  - deploy
+  - frontend
 
 build:
-  stage: build
+  stage: frontend
   tags:
     - main-runner
-  only:
-    changes:
-      - frontend/**
+#  only:
+#    changes:
+#      - frontend/**
   when: manual
   cache:
     paths:
@@ -24,7 +23,7 @@ build:
       - frontend/build/
 
 deploy:
-  stage: deploy
+  stage: frontend
   tags:
     - main-runner
 #  needs:

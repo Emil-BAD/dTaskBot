@@ -25,8 +25,9 @@ deploy:
   stage: frontend
   tags:
     - main-runner
-  dependencies:
-    - build
+  needs:
+    - job: build
+      artifacts: true
   before_script:
     - ls frontend/
     - mkdir -p /var/www/deadlinetaskbot

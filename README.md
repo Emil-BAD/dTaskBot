@@ -11,12 +11,12 @@ TODO: Инструкция по развертыванию на локалке
 ### Настройка gitlab-runner
 
 >- Выдача прав раннеру к докеру
-> ```
+> ```shell
 > sudo usermod -aG docker gitlab-runner
 > ```
 >
 >- Заходим под пользователем раннера
-> ```
+> ```shell
 > sudo su - gitlab-runner
 > ```
 >
@@ -24,7 +24,7 @@ TODO: Инструкция по развертыванию на локалке
 > 
 >- Перезапустите раннер
 >
-> ```
+> ```shell
 > sudo gitlab-runner restart
 > ```
 
@@ -35,11 +35,11 @@ _Докер не нуждается в настройке_
 _Для настройки nginx используйте job=conf_nginx в gitlab-ci_
 
 ### Настройка certbot 
-NOTE: Автообновление через crontab
-> ```
+`Автообновление через crontab`
+> ```shell
 > sudo crontab -e
 > ```
 >- Вставьте строку ниже
-> ```
+> ```text
 > 0 3 * * 0 /usr/bin/certbot renew --quiet --nginx && systemctl reload nginx
 > ```

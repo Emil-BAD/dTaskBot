@@ -9,6 +9,7 @@ build:
   only:
     changes:
       - frontend/**
+  when: manual
   cache:
     paths:
       - node_modules/
@@ -26,6 +27,8 @@ deploy:
   stage: deploy
   tags:
     - main-runner
+  needs:
+    - build
   before_script:
     - echo "Deploying..."
     - mkdir -p /var/www/deadlinetaskbot

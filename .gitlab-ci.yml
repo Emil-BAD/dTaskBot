@@ -41,6 +41,9 @@ deploy_frontend:
   stage: frontend
   tags:
     - main-runner
+  rules:
+    - changes:
+      - frontend/**
   needs:
     - job: build_frontend
       artifacts: true

@@ -29,7 +29,7 @@ deploy:
 #  needs:
 #    - build
   before_script:
-    - ls
+    - ls frontend/
     - mkdir -p /var/www/deadlinetaskbot
     - rm -rf /var/www/deadlinetaskbot/*
   script:

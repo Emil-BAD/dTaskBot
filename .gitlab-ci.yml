@@ -10,9 +10,9 @@ build:
     paths:
       - node_modules/
   before_script:
-    - yarn install
+    - npm install
   script:
-    - yarn build
+    - npm run build
   artifacts:
     paths:
       - build/

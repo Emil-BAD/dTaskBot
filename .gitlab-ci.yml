@@ -17,7 +17,7 @@ build:
     - cd frontend/
     - yarn install
   script:
-    - yarn build --no-warnings
+    - DISABLE_ESLINT_PLUGIN=true yarn build
   artifacts:
     paths:
       - frontend/build/

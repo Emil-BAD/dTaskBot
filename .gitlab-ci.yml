@@ -29,6 +29,7 @@ deploy:
     - main-runner
 #  needs:
 #    - build
+  when: manual
   before_script:
     - echo "Deploying..."
     - mkdir -p /var/www/deadlinetaskbot

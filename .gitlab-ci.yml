@@ -1,6 +1,7 @@
 stages:
   - docker
   - frontend
+  - nginx
 
 build_docker:
   stage: docker
@@ -53,3 +54,17 @@ deploy_frontend:
     - rm -rf /var/www/deadlinetaskbot/*
   script:
     - cp -r frontend/build/* /var/www/deadlinetaskbot/
+
+conf_nginx:
+  stage: nginx
+  tags:
+    - main-runner
+  only:
+    changes:
+      - nginx/**
+  before_script:
+    - cd nginx/
+  script:
+    - find . -name "*.conf" ! -name "nginx.conf" -exec cp {} /etc/nginx/conf.d \;
+  after_script:
+    - systemctl reload nginx

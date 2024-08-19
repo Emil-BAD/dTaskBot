@@ -8,7 +8,6 @@ build:
 #  only:
 #    changes:
 #      - frontend/**
-  when: manual
   cache:
     paths:
       - node_modules/

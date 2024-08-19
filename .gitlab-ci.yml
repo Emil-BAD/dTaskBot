@@ -66,5 +66,6 @@ conf_nginx:
     - cd nginx/
   script:
     - find . -name "*.conf" ! -name "nginx.conf" -exec cp {} /etc/nginx/conf.d \;
+    - cp nginx.conf /etc/nginx
   after_script:
     - systemctl reload nginx

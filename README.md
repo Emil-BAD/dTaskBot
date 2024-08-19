@@ -14,6 +14,14 @@ TODO: Инструкция по развертыванию на локалке
 > ```shell
 > sudo usermod -aG docker gitlab-runner
 > ```
+>- Выдача прав к папке /etc/nginx
+> ```shell
+> sudo chown -R gitlab-runner:gitlab-runner /etc/nginx
+> ```
+>- Выдача прав к папке /var/www
+> ```shell
+> sudo chown -R gitlab-runner:gitlab-runner /var/www
+> ```
 >
 >- Заходим под пользователем раннера
 > ```shell

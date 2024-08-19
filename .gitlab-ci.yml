@@ -21,6 +21,7 @@ build:
   artifacts:
     paths:
       - frontend/build/
+    expire_in: 1 hour
 
 deploy:
   stage: frontend

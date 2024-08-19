@@ -21,7 +21,6 @@ build:
   artifacts:
     paths:
       - frontend/build/
-    expire_in: 1 hour
 
 deploy:
   stage: frontend
@@ -29,9 +28,7 @@ deploy:
     - main-runner
 #  needs:
 #    - build
-  when: manual
   before_script:
-    - echo "Deploying..."
     - mkdir -p /var/www/deadlinetaskbot
     - rm -rf /var/www/deadlinetaskbot/*
   script:

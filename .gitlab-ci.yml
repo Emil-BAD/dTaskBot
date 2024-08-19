@@ -20,8 +20,8 @@ build_frontend:
   stage: frontend
   tags:
     - main-runner
-  only:
-    changes:
+  rules:
+    - changes:
       - frontend/**
   cache:
     paths:

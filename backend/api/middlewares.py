@@ -18,6 +18,7 @@ class FetchUserMiddleware(BaseHTTPMiddleware):
         :return: ответ эндпоинта
         """
         path = str(request.url).replace(str(request.base_url), '')
+        print(path)
         if path == 'docs' or path == 'openapi.json':
             return await call_next(request)
         session = SessionLocal()

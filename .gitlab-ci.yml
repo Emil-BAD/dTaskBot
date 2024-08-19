@@ -7,8 +7,8 @@ build_docker:
   stage: docker
   tags:
     - main-runner
-  only:
-    changes:
+  rules:
+    - changes:
       - backend/**
       - docker-compose.yml
   before_script:
@@ -59,8 +59,8 @@ conf_nginx:
   stage: nginx
   tags:
     - main-runner
-  only:
-    changes:
+  rules:
+    - changes:
       - nginx/**
   before_script:
     - cd nginx/

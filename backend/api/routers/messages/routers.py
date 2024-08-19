@@ -11,7 +11,7 @@ from .services import (
 
 from db.models import Task, MessageType, MessageContextType, Message, MessageSourceType
 
-router = APIRouter(tags=['Messages'])
+router = APIRouter(prefix='/messages', tags=['Messages'])
 
 
 @router.post('')

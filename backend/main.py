@@ -9,7 +9,11 @@ from api.routers.users.routers import router as users_router
 from api.routers.messages.routers import router as message_router
 from api.middlewares import FetchUserMiddleware
 
-app = FastAPI(openapi_tags=loader.FASTAPI_TAGS)
+app = FastAPI(
+    root_path="/api/v1",
+    openapi_tags=loader.FASTAPI_TAGS,
+    version="1.0.0",
+)
 app.add_middleware(FetchUserMiddleware)
 app.add_middleware(
     CORSMiddleware,
@@ -19,10 +23,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 # роутер по заказам
-app.include_router(task_router, prefix='/api/v1/tasks')
+app.include_router(task_router)
 # роутер по откликам
-app.include_router(offer_router, prefix='/api/v1/offers')
+app.include_router(offer_router)
 
-app.include_router(users_router, prefix='/api/v1/users')
+app.include_router(users_router)
 
-app.include_router(message_router, prefix='/api/v1/messages')
+app.include_router(message_router)

@@ -4,7 +4,7 @@ from fastapi.responses import JSONResponse
 from api.routers.users.freelancer.routers import router as freelancer_router
 from api.routers.users.schemas import UserSchema
 
-router = APIRouter(tags=['users'])
+router = APIRouter(prefix='/users', tags=['users'])
 
 
 @router.get('', response_model=UserSchema)

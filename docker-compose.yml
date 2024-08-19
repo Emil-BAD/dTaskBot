@@ -1,4 +1,5 @@
-version: '3.3'
+version: "3.8"
+
 services:
   rabbitmq:
     image: rabbitmq
@@ -6,63 +7,6 @@ services:
     ports:
       - "5672:5672"
       - "15672:15672"
-
-  new_task_consumer:
-    build: ./backend
-    restart: on-failure
-    command: bash -c "ls && python3.11 distributors/new_task/main.py"
-    links:
-      - rabbitmq
-    depends_on:
-      - rabbitmq
-    environment:
-      DB_NAME: ${DB_NAME}
-      DB_HOST: ${DB_HOST}
-      DB_PORT: ${DB_PORT}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
-      TOKEN: ${TOKEN}
-      URL: ${URL}
-      RABBIT_HOST: ${RABBIT_HOST}
-      ADMINS: ${ADMINS}
-
-  massive_messaging_consumer:
-    build: ./backend
-    restart: on-failure
-    command: python3.11 distributors/massive_messaging/main.py
-    links:
-      - rabbitmq
-    depends_on:
-      - rabbitmq
-    environment:
-      DB_NAME: ${DB_NAME}
-      DB_HOST: ${DB_HOST}
-      DB_PORT: ${DB_PORT}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
-      TOKEN: ${TOKEN}
-      RABBIT_HOST: ${RABBIT_HOST}
-      URL: ${URL}
-      ADMINS: ${ADMINS}
-
-  search_task_consumer:
-    build: ./backend
-    restart: on-failure
-    command: python3.11 distributors/search_tasks/main.py
-    links:
-      - rabbitmq
-    depends_on:
-      - rabbitmq
-    environment:
-      DB_NAME: ${DB_NAME}
-      DB_HOST: ${DB_HOST}
-      DB_PORT: ${DB_PORT}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
-      TOKEN: ${TOKEN}
-      RABBIT_HOST: ${RABBIT_HOST}
-      URL: ${URL}
-      ADMINS: ${ADMINS}
 
   db:
     image: postgres
@@ -87,45 +31,15 @@ services:
     ports:
       - "8080:8080"
 
-  frontend:
-    build: ./frontend
-    restart: always
-    depends_on:
-      - backend
-    environment:
-      REACT_APP_DTASKBOT_API_URL: ${REACT_APP_DTASKBOT_API_URL}
-      REACT_APP_BOT_URL: ${BOT_ADDRESS}
-    ports:
-      - "3000:3000"
-
-  tg_bot:
-    build: ./backend
-    restart: always
-    command: bash -c "alembic upgrade head && python3.11 bot.py"
-    depends_on:
-      - db
-    environment:
-      DB_NAME: ${DB_NAME}
-      DB_HOST: ${DB_HOST}
-      DB_PORT: ${DB_PORT}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
-      TOKEN: ${TOKEN}
-      RABBIT_HOST: ${RABBIT_HOST}
-      URL: ${URL}
-      ADMINS: ${ADMINS}
-      BOT_ADDRESS: ${BOT_ADDRESS}
-
   backend:
+    &backend
     build: ./backend
     restart: always
-    command: uvicorn main:app --host 0.0.0.0 --port 80
+    command: uvicorn main:app --host 0.0.0.0 --port 8000
     volumes:
       - ./backend:/backend
     ports:
-      - "80:80"
-    depends_on:
-      - db
+      - "8000:8000"
     environment:
       DB_NAME: ${DB_NAME}
       DB_HOST: ${DB_HOST}
@@ -138,3 +52,37 @@ services:
       ADMINS: ${ADMINS}
       S3_SECRET_KEY: ${S3_SECRET_KEY}
       S3_KEY_ID: ${S3_KEY_ID}
+    depends_on:
+      - db
+
+  new_task_consumer:
+    &consumer
+    build: ./backend
+    restart: on-failure
+    command: bash -c "ls && python3.11 distributors/new_task/main.py"
+    links:
+      - rabbitmq
+    depends_on:
+      - rabbitmq
+    environment:
+      DB_NAME: ${DB_NAME}
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      TOKEN: ${TOKEN}
+      URL: ${URL}
+      RABBIT_HOST: ${RABBIT_HOST}
+      ADMINS: ${ADMINS}
+
+  massive_messaging_consumer:
+    <<: *consumer
+    command: python3.11 distributors/massive_messaging/main.py
+
+  search_task_consumer:
+    <<: *consumer
+    command: python3.11 distributors/search_tasks/main.py
+
+  tg_bot:
+    <<: *backend
+    command: bash -c "alembic upgrade head && python3.11 bot.py"

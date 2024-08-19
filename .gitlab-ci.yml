@@ -1,13 +1,24 @@
 stages:
+  - docker
   - frontend
 
-build:
+build_docker:
+  stage: docker
+  tags:
+    - main-runner
+  before_script:
+    - S3_SECRET_KEY="$NEW_TEST_S3_SECRET_KEY" S3_KEY_ID="$NEW_TEST_S3_KEY_ID" BOT_ADDRESS="$BOT_ADDRESS" ADMINS="$ADMINS" DB_NAME="$DB_NAME" DB_HOST="$DB_HOST" DB_PORT="$DB_PORT" DB_USER="$DB_USER" DB_PASSWORD="$DB_PASSWORD" TOKEN="$TOKEN" URL="$URL" RABBIT_HOST="$RABBIT_HOST"
+    - docker compose build
+  script:
+    - docker compose up -d
+
+build_frontend:
   stage: frontend
   tags:
     - main-runner
-#  only:
-#    changes:
-#      - frontend/**
+  #  only:
+  #    changes:
+  #      - frontend/**
   cache:
     paths:
       - node_modules/
@@ -16,12 +27,13 @@ build:
     - cd frontend/
     - yarn install
   script:
-    - DISABLE_ESLINT_PLUGIN=true yarn build
+    - DISABLE_ESLINT_PLUGIN=true REACT_APP_DTASKBOT_API_URL="$REACT_APP_DTASKBOT_API_URL" REACT_APP_BOT_URL="$BOT_ADDRESS"
+    - yarn build
   artifacts:
     paths:
       - frontend/build/
 
-deploy:
+deploy_frontend:
   stage: frontend
   tags:
     - main-runner

@@ -38,7 +38,7 @@ deploy_frontend:
   tags:
     - main-runner
   needs:
-    - job: build
+    - job: build_frontend
       artifacts: true
   before_script:
     - ls frontend/

@@ -62,6 +62,8 @@ services:
     build: ./backend
     restart: on-failure
     command: bash -c "ls && python3.11 distributors/new_task/main.py"
+    volumes:
+      - ./backend:/backend
     links:
       - rabbitmq
     depends_on:

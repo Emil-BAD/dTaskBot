@@ -96,6 +96,13 @@ https://classic.yarnpkg.com/lang/en/docs/install/#debian-stable
     sudo systemctl reload nginx
 
 
+URL фронт, апи, админер
+
+    localhost
+    localhost/api/v1
+    localhost/adminer
+
+
 ## PRODUCTION
 ### Список зависимостей:
   1. **gitlab-runner** 

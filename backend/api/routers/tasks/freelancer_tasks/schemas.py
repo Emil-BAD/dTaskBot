@@ -1,12 +1,12 @@
 from pydantic import BaseModel
-from typing import List
+from typing import List, Optional
 from datetime import datetime
 
 from db.models import OfferStatusType, TaskStatusType
 from api.routers.users.freelancer.schemas import FreelancerSchema
 
 
-class MyTasksSchema(BaseModel):
+class MyOffersSchema(BaseModel):
     id: int
     status: TaskStatusType
     author: FreelancerSchema
@@ -18,10 +18,25 @@ class MyTasksSchema(BaseModel):
     deadline: int | None
     tags: List[str]
     archived: bool | None
-    work_started_at: datetime | None
-    work_stopped_at: datetime | None
     created_at: datetime | None
     updated_at: datetime | None
+
+
+class MyContractsSchema(BaseModel):
+    id: int
+    freelancer_id: int | None
+    client_id: int
+    offer_id: int | None
+    task_id: int
+    budget: int | None
+    deadline_days: int | None
+    cancelled_by_freelancer: bool | None
+    status: TaskStatusType
+    work_started_at: Optional[datetime] = None
+    work_stopped_at: Optional[datetime] = None
+    created_at: datetime | None
+    updated_at: datetime | None
+    task: MyOffersSchema
 
 
 class MakeOfferSchema(BaseModel):

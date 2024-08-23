@@ -1,5 +1,107 @@
 ## DEVELOPMENT
-TODO: Инструкция по развертыванию на локалке 
+### Список зависимостей:
+  1. **docker**
+  2. **nginx**
+  3. **node.js**
+  4. **yarn**
+
+### Начало
+Копировать репозиторий
+
+    git clone https://git.tablecrm.com/deadlinetaskbot/dtaskbot.git
+
+Установить зависимости
+#### Docker
+https://docs.docker.com/engine/install/ubuntu/#installation-methods
+
+>Добавить пользователя в группу docker
+
+    sudo usermod -aG docker username
+    
+#### Nginx
+    sudo apt update
+    sudo apt install nginx
+#### Node.js
+
+    sudo apt update
+    sudo apt install nodejs
+#### Yarn
+https://classic.yarnpkg.com/lang/en/docs/install/#debian-stable
+#### Настройка nginx
+Из папки nginx файл nginx.conf заменить в /etc/nginx
+
+    sudo cp -i nginx.conf /etc/nginx
+    
+ Создать файл deadlinetaskbot.conf в /etc/nginx/conf.d
+ 
+    sudo nano /etc/nginx/conf.d/deadlinetaskbot.conf
+
+ Содержимое deadlinetaskbot.conf
+ 
+    server {
+        listen 80;
+        listen [::]:80;
+        server_name localhost www.localhost;
+
+        location / {
+        root /var/www/deadlinetaskbot;
+        index index.html index.htm;
+        try_files $uri /index.html;
+    }
+
+    location /api/v1/ {
+        proxy_pass http://localhost:8000/;
+        include proxy_params;
+    }
+
+    location /adminer/ {
+        proxy_pass http://localhost:8080/;
+        include proxy_params;
+        
+    }}
+
+#### Backend
+Создать .env файл в директория dtaskbot
+
+    ADMINS=Смотреть GitLab, Settings > CI/CD > Variables
+    BOT_ADDRESS=Адрес твоего бота https://t.me/your_bot
+    TOKEN=Токен твоего бота для тестов
+    DB_HOST=Смотреть GitLab, Settings > CI/CD > Variables
+    DB_NAME=Смотреть GitLab, Settings > CI/CD > Variables
+    DB_PASSWORD=Смотреть GitLab, Settings > CI/CD > Variables
+    DB_PORT=5432
+    DB_USER=Смотреть GitLab, Settings > CI/CD > Variables
+    URL=localhost
+    RABBIT_HOST=rabbitmq
+
+В директории dtaskbot выпонлить
+
+    docker compose build
+    docker compose up -d --force-recreate
+
+
+####  Frontend 
+В папке frontend выполнить
+
+    yarn install
+    REACT_APP_DTASKBOT_API_URL=/api/v1 yarn build
+
+Создать папку deadlinetaskbot в /var/www и копировать содрежимое build
+
+    sudo mkdir /var/www/deadlinetaskbot
+    sudo cp -r build/* /var/www/deadlinetaskbot
+    
+Выполнить перезагрузку nginx
+
+    sudo systemctl reload nginx
+
+
+URL фронт, апи, админер
+
+    localhost
+    localhost/api/v1
+    localhost/adminer
+
 
 ## PRODUCTION
 ### Список зависимостей:

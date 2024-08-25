@@ -14,6 +14,9 @@ import loader
 import datetime
 import io
 
+
+BUCKET_NAME = "deadlinetaskbot-default-bucket"
+
 s3_session = aioboto3.Session()
 s3_data = {
     'service_name': 's3',
@@ -21,7 +24,6 @@ s3_data = {
     "aws_access_key_id": loader.S3_KEY_ID,
     "aws_secret_access_key": loader.S3_SECRET_KEY
 }
-
 
 def set_interlocutor(msg, user):
     if msg.author_id == user.id:
@@ -65,7 +67,9 @@ def send_message_service(session, user, message: CreateMessageSchema):
         CommonCRUDOperations.create_message(session, author_id=user.id, **dict(message)),
         user
     )
-    return JSONResponse({'ok': f'Message sent.', 'message': jsonable_encoder(dict(GetMessageSchema.model_validate(msg)))}, status_code=201)
+    return JSONResponse(
+        {'ok': f'Message sent.', 'message': jsonable_encoder(dict(GetMessageSchema.model_validate(msg)))},
+        status_code=201)
 
 
 async def send_attachment_service(session, user, message_id, files: list[UploadFile]):
@@ -81,11 +85,11 @@ async def send_attachment_service(session, user, message_id, files: list[UploadF
             msg_file = CommonCRUDOperations.create_message_file(
                 session,
                 key=f'{message.id}_{time}_{j}',
-                bucket_name='deadlinetaskbot-default-bucket',
+                bucket_name=BUCKET_NAME,
                 path=file.filename,
                 message_id=message.id
             )
-            await s3.upload_fileobj(io.BytesIO(file_bytes), 'deadlinetaskbot-default-bucket', msg_file.key)
+            await s3.upload_fileobj(io.BytesIO(file_bytes), BUCKET_NAME, msg_file.key)
             msg_file.is_uploaded = True
         session.commit()
         await s3.close()
@@ -113,7 +117,8 @@ def get_messages_service(session, user, **kwargs):
                 Message.id.in_([int(s) for s in kwargs['ids'].split(',')])
             )
         except ValueError:
-            return JSONResponse({'error': 'Wrong ids syntax. Ids must contain integers separated by comma'}, status_code=422)
+            return JSONResponse({'error': 'Wrong ids syntax. Ids must contain integers separated by comma'},
+                                status_code=422)
     if kwargs['author_id']:
         msg_q = msg_q.where(Message.author_id == kwargs['author_id'])
     if kwargs['offset']:

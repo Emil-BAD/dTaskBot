@@ -10,6 +10,7 @@ apk add --no-cache gcc make readline-dev zlib-dev curl
 curl -O https://ftp.postgresql.org/pub/source/v16.4/postgresql-16.4.tar.gz
 tar -xzf postgresql-16.4.tar.gz
 cd postgresql-16.4
+./configure
 make
 make install
 cd ..

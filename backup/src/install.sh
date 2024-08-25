@@ -6,7 +6,7 @@ set -o pipefail
 apk update
 
 # install pg_dump (!16.4)
-apk add --no-cache gcc g++ make libc-dev readline-dev zlib-dev curl bison flex perl
+apk add --no-cache gcc g++ make libc-dev readline-dev zlib-dev curl bison flex perl binutils icu-dev
 curl -O https://ftp.postgresql.org/pub/source/v16.4/postgresql-16.4.tar.gz
 tar -xzf postgresql-16.4.tar.gz
 cd postgresql-16.4

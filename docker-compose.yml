@@ -52,6 +52,8 @@ services:
       RABBIT_HOST: ${RABBIT_HOST}
       URL: ${URL}
       ADMINS: ${ADMINS}
+      BOT_ADDRESS: ${BOT_ADDRESS}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL}
       S3_SECRET_KEY: ${S3_SECRET_KEY}
       S3_KEY_ID: ${S3_KEY_ID}
     depends_on:
@@ -76,6 +78,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       TOKEN: ${TOKEN}
       URL: ${URL}
+      BOT_ADDRESS: ${BOT_ADDRESS}
       RABBIT_HOST: ${RABBIT_HOST}
       ADMINS: ${ADMINS}
 

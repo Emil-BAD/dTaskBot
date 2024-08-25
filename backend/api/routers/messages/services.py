@@ -17,7 +17,7 @@ import io
 s3_session = aioboto3.Session()
 s3_data = {
     'service_name': 's3',
-    'endpoint_url': 'https://storage.clo.ru',
+    'endpoint_url': loader.S3_ENDPOINT_URL,
     "aws_access_key_id": loader.S3_KEY_ID,
     "aws_secret_access_key": loader.S3_SECRET_KEY
 }

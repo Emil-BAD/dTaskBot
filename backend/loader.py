@@ -53,3 +53,4 @@ FASTAPI_TAGS = [
 # ключи для с3
 S3_KEY_ID = getenv('S3_KEY_ID')
 S3_SECRET_KEY = getenv('S3_SECRET_KEY')
+S3_ENDPOINT_URL = getenv('S3_ENDPOINT_URL')

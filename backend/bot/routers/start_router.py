@@ -233,19 +233,12 @@ async def get_notifications(cb, state, db_session, user):
             user.is_registered = True
             user.registered_at = datetime.now()
             db_session.commit()
-            data = await state.get_data()
-            if data['open_task']:
-                task = db_session.query(Task).get(data['open_task'])
-                message_text = f"<b>Заказ из вашей ссылки:</b> {task.title}\n\n" \
-                               f"<b>Разместил:</b> {task.author.full_name + (' @' + task.author.username if task.author.username else '')}\n" \
-                               f"<b>Описание:</b> {task.description}\n" \
-                               f"<b>Бюджета:</b> {str(task.budget_from) + ' - ' + str(task.budget_to) + '₽' if task.budget_from else 'по договору'}\n" \
-                               f"<b>Срок в днях:</b> {task.deadline_days}\n" \
-                               f"<b>Теги</b>: {', '.join(task.tags)}"
-                await cb.bot.send_message(cb.from_user.id, message_text, reply_markup=open_task(task))
+
             if RoleType.FREELANCER in user.roles:
+                await state.clear()
                 await set_subscription(cb, state)
             else:
+                await state.clear()
                 await cb.bot.send_message(
                     cb.from_user.id,
                     'Для создания нового заказа отправьте команду /newtask'

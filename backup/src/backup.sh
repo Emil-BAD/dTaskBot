@@ -4,6 +4,7 @@ set -eu
 set -o pipefail
 
 source ./env.sh
+source ~/.bashrc
 
 echo "Creating backup of $POSTGRES_DATABASE database..."
 pg_dump --format=plain \

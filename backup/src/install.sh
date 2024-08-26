@@ -6,8 +6,8 @@ set -o pipefail
 apk update
 apk add --no-cache wget gnupg
 
-wget -O - https://www.postgresql.org/media/keys/ACCC4CF8.asc | apk add --no-cache --allow-unverified-postgresql-key -
-echo "http://dl-cdn.alpinelinux.org/alpine/edge/testing" >> /etc/apk/repositories
+wget -O - https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor > /usr/share/keyrings/postgresql-archive-keyring.gpg
+echo "deb [signed-by=/usr/share/keyrings/postgresql-archive-keyring.gpg] http://apt.postgresql.org/pub/repos/apt/ $(lsb_release -cs) main" > /etc/apk/repositories
 apk update
 
 # install pg_dump (16.4)

@@ -5,3 +5,7 @@ class MakeOfferState(StatesGroup):
     description = State()
     budget = State()
     deadline = State()
+
+
+class ApplyOfferState(StatesGroup):
+    budget = State()

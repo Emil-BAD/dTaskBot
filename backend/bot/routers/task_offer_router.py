@@ -4,6 +4,7 @@ import loader
 from bot.states.task_offer_states import *
 from db.models import Offer, Task, Message, MessageContextType, MessageSourceType, MessageType
 from db.crud import CommonCRUDOperations as crud
+from bot.keyboards.task_offer_keyboards import task_offer_keyboard_for_author, task_offer_apply
 
 r = Router()
 
@@ -61,8 +62,61 @@ async def get_deadline(msg: types.Message, state, db_session, user):
             f'Отклик по всем задачам: <a href="{loader.URL}/offers/client?token={offer.task.author.token}">тут</a>\n'
             f'Все ваши задачи: <a href="{loader.URL}/tasks/client?token={offer.task.author.token}">тут</a>\n'
             f'API-документация: <a href="{loader.URL}/docs">тут</a>\n\n'
-            f'Ваш токен: <code>{offer.task.author.token}</code>',
-            disable_web_page_preview=True
+            f'Ваш токен: <code>{offer.task.author.token}</code>\n\n'
+            f'Срок: {data["deadline_days"]}\n'
+            f'Бюджет: {data["budget"]}\n'
+            f'Описание: {data["description"]}\n',
+            disable_web_page_preview=True,
+            reply_markup=task_offer_keyboard_for_author(offer)
         )
         await msg.answer('Ваш отклик успешно отправлен.')
         await state.clear()
+
+
+@r.callback_query(F.data.startswith('apply_offer:'))
+async def apply_offer_handler(cb, state):
+    offer_id = int(cb.data.split(':')[1])
+    status = cb.data.split(':')[2]
+    if status == "apply":
+        await state.update_data(offer_id=offer_id)
+        await cb.message.answer("Пожалуйста введите сумму договора")
+        await state.set_state(ApplyOfferState.budget)
+    await cb.answer()
+
+
+@r.message(ApplyOfferState.budget)
+async def get_budget(msg, state, db_session, user, bot):
+    try:
+        await state.update_data(budget=int(msg.text))
+    except:
+        return await msg.answer('Неправильный формат. Число должно быть ЦЕЛЫМ, БЕЗ ПРОБЕЛОВ, ЗАПЯТЫХ И ТОЧЕК')
+    data = await state.get_data()
+    offer = crud.get_offer_by_id(db_session, offer_id=data['offer_id'])
+    offer.budget = data['budget']
+    await bot.send_message(
+        offer.author.telegram_id,
+        "По вашему отклику:\n"
+        f"{offer.description}\n"
+        f"На заказ:\n"
+        f"{offer.task.title}\n"
+        f"От заказчика:\n"
+        f"{offer.task.author.full_name}\n"
+        f"Создан новый договор!\n\n"
+        f"Согласованная сумма договора. {data['budget']}руб.",
+        reply_markup=task_offer_apply(offer)
+    )
+    await msg.answer("Отправлено исполнителю!")
+
+
+@r.callback_query(F.data.startswith('finish_apply_offer:'))
+async def apply_offer_handler(cb, state, db_session, user, bot):
+    offer_id = int(cb.data.split(':')[1])
+    status = cb.data.split(':')[2]
+    if status == "apply":
+        offer = crud.get_offer_by_id(db_session, offer_id=offer_id)
+        await cb.message.answer(
+            "Ваш договор успешно подписан, приступайте к задаче, как сделаете задачу, нажмите по кнопке сдать работу. Ваша задача уже появилась в вашем windows-приложении как новая задача. Нажмите на запуск в приложении, когда начнете делать задачу.")
+        await bot.send_message(
+            offer.task.author.telegram_id,
+            f'Договор подписан {offer.task.title}'
+        )

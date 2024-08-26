@@ -4,7 +4,7 @@ set -eux
 set -o pipefail
 
 apt-get update
-apt-get install -y gnupg python3 python3-pip curl
+apt-get install -y gnupg python3-full curl
 
 python3 -m pip install awscli
 

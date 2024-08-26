@@ -4,18 +4,14 @@ set -eux
 set -o pipefail
 
 apk update
+apk add --no-cache wget gnupg
 
-# install pg_dump (!16.4)
-apk add --no-cache gcc g++ make libc-dev readline-dev zlib-dev curl bison flex perl binutils icu-dev linux-headers
-curl -O https://ftp.postgresql.org/pub/source/v16.4/postgresql-16.4.tar.gz
-tar -xzf postgresql-16.4.tar.gz
-cd postgresql-16.4
-./configure
-make
-make install
-cd ..
-rm -rf postgresql-16.4 postgresql-16.4.tar.gz
-echo 'export PATH=$PATH:/usr/local/pgsql/bin' >> ~/.bashrc
+wget -O - https://www.postgresql.org/media/keys/ACCC4CF8.asc | apk add --no-cache --allow-unverified-postgresql-key -
+echo "http://dl-cdn.alpinelinux.org/alpine/edge/testing" >> /etc/apk/repositories
+apk update
+
+# install pg_dump (16.4)
+apk add --no-cache postgresql-client=16.4-r0
 
 # install gpg
 apk add gnupg
@@ -31,6 +27,7 @@ tar xvf go-cron_0.0.5_linux_${TARGETARCH}.tar.gz
 rm go-cron_0.0.5_linux_${TARGETARCH}.tar.gz
 mv go-cron /usr/local/bin/go-cron
 chmod u+x /usr/local/bin/go-cron
+apk del curl
 
 # cleanup
 rm -rf /var/cache/apk/*

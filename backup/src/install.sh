@@ -1,23 +1,22 @@
-#! /bin/bash
+#!/bin/bash
 
 set -eux
 set -o pipefail
 
-apk update
+apt-get update
+apt-get install -y gnupg python3 python3-pip curl
 
-# install gpg
-apk add gnupg python3 py3-pip
 pip3 install awscli
 
 # install go-cron
-apk add curl
-curl -L https://github.com/ivoronin/go-cron/releases/download/v0.0.5/go-cron_0.0.5_linux_${TARGETARCH}.tar.gz -O
+curl -L https://github.com/ivoronin/go-cron/releases/download/v0.0.5/go-cron_0.0.5_linux_${TARGETARCH}.tar.gz -o go-cron_0.0.5_linux_${TARGETARCH}.tar.gz
 tar xvf go-cron_0.0.5_linux_${TARGETARCH}.tar.gz
 rm go-cron_0.0.5_linux_${TARGETARCH}.tar.gz
 mv go-cron /usr/local/bin/go-cron
 
 chmod u+x /usr/local/bin/go-cron
-apk del curl
+apt-get remove -y curl
 
-# cleanup
-rm -rf /var/cache/apk/*
+apt-get autoremove -y
+apt-get clean
+rm -rf /var/lib/apt/lists/*

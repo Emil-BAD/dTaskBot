@@ -4,16 +4,6 @@ set -eux
 set -o pipefail
 
 apk update
-apk add --no-cache wget gnupg
-
-mkdir -p /usr/share/keyrings
-wget -O - https://www.postgresql.org/media/keys/ACCC4CF8.asc | gpg --dearmor > /usr/share/keyrings/postgresql-archive-keyring.gpg
-echo "http://dl-cdn.alpinelinux.org/alpine/edge/community" >> /etc/apk/repositories
-echo "http://dl-cdn.alpinelinux.org/alpine/edge/testing" >> /etc/apk/repositories
-apk update
-
-# install pg_dump (16.4)
-apk add --no-cache postgresql-client=16.4-r0
 
 # install gpg
 apk add gnupg

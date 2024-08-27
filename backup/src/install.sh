@@ -4,9 +4,7 @@ set -eux
 set -o pipefail
 
 apt-get update
-apt-get install -y gnupg python3 python3-pip curl
-
-sudo pip install awscli
+apt-get install -y awscli curl
 
 # install go-cron
 curl -L https://github.com/ivoronin/go-cron/releases/download/v0.0.5/go-cron_0.0.5_linux_${TARGETARCH}.tar.gz -o go-cron_0.0.5_linux_${TARGETARCH}.tar.gz

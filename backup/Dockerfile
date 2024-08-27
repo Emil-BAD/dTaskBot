@@ -1,9 +1,9 @@
-FROM postgres:16.4
+FROM alpine:3.16
 
 ARG TARGETARCH
 
 ADD src/install.sh install.sh
-RUN bash install.sh && rm install.sh
+RUN sh install.sh && rm install.sh
 
 ENV POSTGRES_DATABASE ''
 ENV POSTGRES_HOST ''
@@ -27,4 +27,4 @@ ADD src/env.sh env.sh
 ADD src/backup.sh backup.sh
 ADD src/restore.sh restore.sh
 
-CMD ["bash", "run.sh"]
+CMD ["sh", "run.sh"]

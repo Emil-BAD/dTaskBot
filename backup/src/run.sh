@@ -1,4 +1,4 @@
-#! /bin/bash
+#! /bin/sh
 
 set -eu
 
@@ -7,7 +7,7 @@ if [ "$S3_S3V4" = "yes" ]; then
 fi
 
 if [ -z "$SCHEDULE" ]; then
-  bash backup.sh
+  sh backup.sh
 else
-  exec go-cron "$SCHEDULE" /bin/bash backup.sh
+  exec go-cron "$SCHEDULE" /bin/sh backup.sh
 fi

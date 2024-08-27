@@ -1,20 +1,29 @@
-#!/bin/bash
+#! /bin/sh
 
 set -eux
 set -o pipefail
 
-apt-get update
-apt-get install -y awscli curl
+apk update
+
+# install pg_dump
+apk add postgresql16-client # --repository=https://pkgs.alpinelinux.org/packages/
+
+# install gpg
+apk add gnupg
+
+apk add python3
+apk add py3-pip  # separate package on edge only
+pip3 install awscli
 
 # install go-cron
-curl -L https://github.com/ivoronin/go-cron/releases/download/v0.0.5/go-cron_0.0.5_linux_${TARGETARCH}.tar.gz -o go-cron_0.0.5_linux_${TARGETARCH}.tar.gz
+apk add curl
+curl -L https://github.com/ivoronin/go-cron/releases/download/v0.0.5/go-cron_0.0.5_linux_${TARGETARCH}.tar.gz -O
 tar xvf go-cron_0.0.5_linux_${TARGETARCH}.tar.gz
 rm go-cron_0.0.5_linux_${TARGETARCH}.tar.gz
 mv go-cron /usr/local/bin/go-cron
-
 chmod u+x /usr/local/bin/go-cron
-apt-get remove -y curl
+apk del curl
 
-apt-get autoremove -y
-apt-get clean
-rm -rf /var/lib/apt/lists/*
+
+# cleanup
+rm -rf /var/cache/apk/*

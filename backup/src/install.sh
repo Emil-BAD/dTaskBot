@@ -6,7 +6,7 @@ set -o pipefail
 apk update
 
 # install pg_dump
-apk add postgresql16-client # --repository=https://pkgs.alpinelinux.org/packages/
+apk add postgresql16-client --repository=https://pkgs.alpinelinux.org/packages/
 
 # install gpg
 apk add gnupg

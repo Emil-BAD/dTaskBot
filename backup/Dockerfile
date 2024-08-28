@@ -19,8 +19,7 @@ RUN apt-get update && apt-get install -y \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 RUN update-ca-certificates
-RUN curl -L https://github.com/odise/go-cron/releases/download/v0.0.10/go-cron-linux.gz -o /usr/local/bin/go-cron.gz \
-    && gunzip /usr/local/bin/go-cron.gz \
+RUN curl -L https://github.com/odise/go-cron/releases/download/v0.0.10/go-cron-linux -o /usr/local/bin/go-cron \
     && chmod +x /usr/local/bin/go-cron
 
 ENV POSTGRES_DATABASE ''

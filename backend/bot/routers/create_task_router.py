@@ -140,8 +140,7 @@ async def confirm_task_handler(cb, state, db_session, user):
     Метод для обработки подтверждения. В случае подтверждения заказа создает заказ и отправляет на рассылку. В случае сброса, сбрасывает
     """
     if cb.data == 'confirm':
-        if cb.message.chat.type != 'private':
-            await state.update_data(chat_id=cb.message.chat.id)
+        await state.update_data(chat_id=cb.message.chat.id)
         state_data = await state.get_data()
         task = Task(
             author_id=user.id,

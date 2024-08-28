@@ -40,23 +40,6 @@ async def get_budget(msg, state):
         await msg.answer('Укажите срок в днях, в течении которого вы собираетесь сделать проект')
 
 
-async def get_deadline_msg_text(user, pfp, offer, data):
-    text = (
-        f'У вас новый отклик на заказ {offer.task.title}\n\n'
-        f'Исполнитель: {user.full_name}\n'
-        f'Фото: {"есть" if pfp else "нет"}\n'
-        f'Дата регистрации: {user.created_at}\n\n'
-        f'Отклики по данной задаче: {loader.URL}/offers/client?token={offer.task.author.token}&task_id={offer.task_id}\n\n'
-        f'Отклик по всем задачам: <a href="{loader.URL}/offers/client?token={offer.task.author.token}">тут</a>\n'
-        f'Все ваши задачи: <a href="{loader.URL}/tasks/client?token={offer.task.author.token}">тут</a>\n'
-        f'API-документация: <a href="{loader.URL}/docs">тут</a>\n\n'
-        f'Ваш токен: <code>{offer.task.author.token}</code>\n\n'
-        f'Срок: {data["deadline_days"]}\n'
-        f'Бюджет: {data["budget"]}\n'
-        f'Описание: {data["description"]}\n')
-    return text
-
-
 @r.message(MakeOfferState.deadline)
 async def get_deadline(msg: types.Message, state, db_session, user):
     try:
@@ -69,10 +52,21 @@ async def get_deadline(msg: types.Message, state, db_session, user):
         offer = crud.create_offer(db_session, author_id=user.id, **data)
 
         pfp = await msg.from_user.get_profile_photos(limit=1)
-        msg_text = await get_deadline_msg_text(user, pfp, offer, data)
+
         await msg.bot.send_message(
             offer.task.chat_id,
-            text=msg_text,
+            f'У вас новый отклик на заказ {offer.task.title}\n\n'
+            f'Исполнитель: {user.full_name}\n'
+            f'Фото: {"есть" if pfp else "нет"}\n'
+            f'Дата регистрации: {user.created_at}\n\n'
+            f'Отклики по данной задаче: {loader.URL}/offers/client?token={offer.task.author.token}&task_id={offer.task_id}\n\n'
+            f'Отклик по всем задачам: <a href="{loader.URL}/offers/client?token={offer.task.author.token}">тут</a>\n'
+            f'Все ваши задачи: <a href="{loader.URL}/tasks/client?token={offer.task.author.token}">тут</a>\n'
+            f'API-документация: <a href="{loader.URL}/docs">тут</a>\n\n'
+            f'Ваш токен: <code>{offer.task.author.token}</code>\n\n'
+            f'Срок: {data["deadline_days"]}\n'
+            f'Бюджет: {data["budget"]}\n'
+            f'Описание: {data["description"]}\n',
             disable_web_page_preview=True,
             reply_markup=task_offer_keyboard_for_author(offer)
         )

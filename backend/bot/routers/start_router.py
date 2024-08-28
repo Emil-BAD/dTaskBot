@@ -255,7 +255,6 @@ async def get_notifications(cb, state, db_session, user):
                     'Для создания нового заказа отправьте команду /newtask'
                 )
             await new_user_notification(cb.bot, user)
-        await state.clear()
     else:
         if NotificationType[cb.data] in user.notification_types:
             user.notification_types.remove(NotificationType[cb.data])

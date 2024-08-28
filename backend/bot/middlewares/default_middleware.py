@@ -17,9 +17,8 @@ class DefaultMiddleware(BaseMiddleware):
         :param data: данные передаваемые в хендлер
         :return: None
         """
-        db_session = SessionLocal()
-        user = db_session.query(User).filter(User.telegram_id == event.from_user.id).first()
-        data['db_session'] = db_session
-        data['user'] = user
-        await handler(event, data)
-        db_session.close()
+        with SessionLocal() as session:
+            user = session.query(User).filter(User.telegram_id == event.from_user.id).first()
+            data['db_session'] = session
+            data['user'] = user
+            await handler(event, data)

@@ -1,14 +1,13 @@
 import datetime
-
-from fastapi import APIRouter, Request, Depends
-from fastapi.responses import JSONResponse
-from fastapi.encoders import jsonable_encoder
+from datetime import datetime
 from typing import Annotated
 
-from api.routers.tasks.client_tasks.schemas import *
 from api.routers.tasks.client_tasks.dependencies import client_task_parameter
-
+from api.routers.tasks.client_tasks.schemas import *
 from db.models import Task, TaskStatusType
+from fastapi import APIRouter, Request, Depends
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
 
 router = APIRouter(tags=['Client tasks'])
 
@@ -24,7 +23,8 @@ async def create_my_task(request: Request, token: str, task: TaskCreateSchema):
         **{d: task_dict[d] for d in task_dict if d != 'deadline'})
     request.state.session.add(task_db)
     request.state.session.commit()
-    return JSONResponse({'ok': 'Task created successfully.', 'task': jsonable_encoder(dict(TaskGetSchema.model_validate(task_db)))})
+    return JSONResponse(
+        {'ok': 'Task created successfully.', 'task': jsonable_encoder(dict(TaskGetSchema.model_validate(task_db)))})
 
 
 @router.get('', response_model=List[TaskGetSchema])
@@ -113,11 +113,13 @@ async def cancel_task(request: Request, token: str, task: Annotated[Task, Depend
         task.status = TaskStatusType.CANCELLED
         request.state.session.commit()
         return {'ok': 'You cancelled this task.'}
-    return JSONResponse({'error': f'You can\'t cancel this task. This task has status {task.status.name}'}, status_code=409)
+    return JSONResponse({'error': f'You can\'t cancel this task. This task has status {task.status.name}'},
+                        status_code=409)
 
 
 @router.patch('/{task_id}')
-async def change_task(request: Request, token: str, task: Annotated[Task, Depends(client_task_parameter)], updated_task: TaskUpdateSchema):
+async def change_task(request: Request, token: str, task: Annotated[Task, Depends(client_task_parameter)],
+                      updated_task: TaskUpdateSchema):
     """
     Изменить данные заказа
     \f
@@ -155,7 +157,7 @@ async def republish_task(request: Request, token: str, task: Annotated[Task, Dep
         task.archived = False
         task.freelancer_id = None
         request.state.session.commit()
-        return JSONResponse({'ok': 'Task republished.', 'task': dict(TaskGetSchema.model_validate(task))})
+        return {'ok': 'Task republished.', 'task': TaskGetSchema.model_validate(task)}
     else:
-        return JSONResponse({'error': f'Task cannot be republished now. It\'s current status: {task.status}'}, status_code=409)
-
+        return JSONResponse({'error': f'Task cannot be republished now. It\'s current status: {task.status}'},
+                            status_code=409)

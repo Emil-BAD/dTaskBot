@@ -407,6 +407,7 @@ class Task(Base):
     author_id = Column(Integer, ForeignKey('users.id'))
     author = relationship('User', backref='my_tasks', foreign_keys=[author_id])
     title = Column(String(100))
+    chat_id = Column(BigInteger, nullable=True)
     description = Column(String(5000))
     budget_from = Column(Integer, nullable=True)
     budget_to = Column(Integer, nullable=True)

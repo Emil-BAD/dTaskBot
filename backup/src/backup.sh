@@ -45,5 +45,5 @@ aws $aws_args s3api list-objects \
   --prefix "${S3_PREFIX}" \
   --query "${backups_query}" \
   --output text \
-  | xargs -n1 -t -I 'KEY' aws $aws_args s3 rm s3://"${S3_BUCKET}"/'KEY'
+  | xargs --no-run-if-empty -n1 -t -I 'KEY' aws $aws_args s3 rm s3://"${S3_BUCKET}"/'KEY'
 echo "Removal complete."

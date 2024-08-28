@@ -37,4 +37,4 @@ ENV SCHEDULE ''
 ENV PASSPHRASE ''
 ENV BACKUP_KEEP_DAYS ''
 
-ENTRYPOINT ["/run.sh"]
+CMD ["/bin/bash", "/run.sh"]

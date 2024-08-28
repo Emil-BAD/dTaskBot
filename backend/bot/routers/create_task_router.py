@@ -93,10 +93,7 @@ async def price_handler(cb, state):
         await state.update_data(budget_from=budget[0], budget_to=budget[1])
     await cb.message.delete()
     await state.set_state(CreateTaskState.deadline)
-    await cb.bot.send_message(
-        cb.from_user.id,
-        'Напишите срок задачи в днях'
-    )
+    await cb.message.answer('Напишите срок задачи в днях')
 
 
 @r.message(CreateTaskState.deadline)
@@ -121,7 +118,7 @@ async def confirm_task_sender(event, state):
     budget = f'от {task_data["budget_from"]}₽ до {task_data["budget_to"]}₽' if task_data["budget_from"] else 'по договору'
     await state.set_state(CreateTaskState.confirm)
     await event.bot.send_message(
-        event.from_user.id,
+        event.chat.id,
         f'Подтвердите данные вашего заказа перед его публикацией:\n\n'
         f'<b>Заголовок:</b>\n'
         f'{task_data["title"]}\n\n'
@@ -143,6 +140,8 @@ async def confirm_task_handler(cb, state, db_session, user):
     Метод для обработки подтверждения. В случае подтверждения заказа создает заказ и отправляет на рассылку. В случае сброса, сбрасывает
     """
     if cb.data == 'confirm':
+        if cb.message.chat.type != 'private':
+            await state.update_data(chat_id=cb.message.chat.id)
         state_data = await state.get_data()
         task = Task(
             author_id=user.id,

@@ -8,7 +8,7 @@ from bot.routers.user_relations_router import r as user_relations_router
 from bot.routers.admin_router import r as admin_router
 from bot.routers.profile_router import r as profile_router
 from bot.middlewares.default_middleware import DefaultMiddleware
-
+from bot.middlewares.is_registration_check_middleware import IsRegistrationCheckMiddleware
 import loader
 import asyncio
 
@@ -33,6 +33,7 @@ async def main():
         admin_router,
         profile_router
     )
+    dp.message.outer_middleware(IsRegistrationCheckMiddleware())
     dp.message.outer_middleware(DefaultMiddleware())
     dp.callback_query.outer_middleware(DefaultMiddleware())
     await dp.start_polling(bot)

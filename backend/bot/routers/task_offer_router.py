@@ -65,7 +65,6 @@ async def get_deadline(msg: types.Message, state, db_session, user):
         data = await state.get_data()
         offer = crud.create_offer(db_session, author_id=user.id, **data)
         task = db_session.query(Task).filter(Task.id == offer.task.id).first()
-        print(f'DEBUG {task.chat_id}')
         if task.chat_id:
             pfp = await msg.from_user.get_profile_photos(limit=1)
             msg_text = await get_deadline_msg_text(user, pfp, offer, data)
@@ -87,7 +86,7 @@ async def get_deadline(msg: types.Message, state, db_session, user):
                 reply_markup=task_offer_keyboard_for_author(offer)
             )
             await msg.answer('Ваш отклик успешно отправлен.')
-        await state.clear()
+            await state.clear()
 
 
 @r.callback_query(F.data.startswith('apply_offer:'))
@@ -110,9 +109,9 @@ async def get_budget(msg, state, db_session, user, bot):
     data = await state.get_data()
     offer = crud.get_offer_by_id(db_session, offer_id=data['offer_id'])
     offer.budget = data['budget']
-    # task = db_session.query(Task).filter(Task.id == offer.task.id).first()
+
     await bot.send_message(
-        offer.task.author.telegram_id,
+        offer.author.telegram_id,
         "По вашему отклику:\n"
         f"{offer.description}\n"
         f"На заказ:\n"
@@ -124,6 +123,7 @@ async def get_budget(msg, state, db_session, user, bot):
         reply_markup=task_offer_apply(offer)
     )
     await msg.answer("Отправлено исполнителю!")
+    await state.clear()
 
 
 @r.callback_query(F.data.startswith('finish_apply_offer:'))

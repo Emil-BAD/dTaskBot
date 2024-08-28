@@ -1,5 +1,7 @@
 FROM debian:bullseye-slim
 
+ARG TARGETARCH
+
 WORKDIR /root
 COPY src/* .
 
@@ -11,8 +13,9 @@ RUN apt-get update && apt-get install -y \
     awscli \
     openssl \
     && update-ca-certificates \
-    && curl -L https://github.com/odise/go-cron/releases/download/v0.0.7/go-cron-linux.gz -o /usr/local/bin/go-cron.gz \
-    && gunzip /usr/local/bin/go-cron.gz \
+    && curl -L https://github.com/ivoronin/go-cron/releases/download/v0.0.5/go-cron_0.0.5_linux_${TARGETARCH}.tar.gz -o /usr/local/bin/go-cron.tar.gz \
+    && tar -xzvf /usr/local/bin/go-cron.tar.gz -C /usr/local/bin \
+    && rm /usr/local/bin/go-cron.tar.gz \
     && curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | apt-key add - \
     && echo "deb http://apt.postgresql.org/pub/repos/apt/ $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
     && apt-get update \

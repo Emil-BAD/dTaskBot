@@ -3,7 +3,7 @@ FROM debian:bullseye-slim
 ARG TARGETARCH
 
 WORKDIR /root
-ADD src/* .
+COPY src/* .
 
 RUN apt-get update && apt-get install -y \
     curl \

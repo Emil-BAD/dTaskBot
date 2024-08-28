@@ -11,7 +11,7 @@ RUN apt-get update && apt-get install -y \
     awscli \
     openssl \
     && update-ca-certificates \
-    && curl -L https://github.com/odise/go-cron/releases/download/v0.0.10/go-cron-linux.gz -o /usr/local/bin/go-cron.gz \
+    && curl -L https://github.com/odise/go-cron/releases/download/v0.0.7/go-cron-linux.gz -o /usr/local/bin/go-cron.gz \
     && gunzip /usr/local/bin/go-cron.gz \
     && curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | apt-key add - \
     && echo "deb http://apt.postgresql.org/pub/repos/apt/ $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list \

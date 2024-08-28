@@ -17,15 +17,15 @@ class IsRegistrationCheckMiddleware(BaseMiddleware):
         :param data: данные передаваемые в хендлер
         :return: None
         """
-        db_session = SessionLocal()
-        user = db_session.query(User).filter(User.telegram_id == event.from_user.id).first()
+        with SessionLocal() as session:
+            user = session.query(User).filter(User.telegram_id == event.from_user.id).first()
 
-        if event.chat.type == 'private':
-            return await handler(event, data)
-        else:
-            if not user or not user.is_registered:
-                await event.answer(
+            if event.chat.type == 'private':
+                return await handler(event, data)
+            else:
+                if not user or not user.is_registered:
+                    await event.answer(
                     f'Для регистрации перейдите в личные сообщения <a href="https://t.me/pvemole_bot?start=group">Запуск</a>',
                     parse_mode='HTML')
-            else:
-                return await handler(event, data)
+                else:
+                    return await handler(event, data)

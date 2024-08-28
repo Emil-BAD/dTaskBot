@@ -12,13 +12,14 @@ RUN apt-get update && apt-get install -y \
     openssl \
     && update-ca-certificates \
     && curl -L https://github.com/odise/go-cron/releases/download/v0.0.10/go-cron-linux -o /usr/local/bin/go-cron \
-    && chmod +x /usr/local/bin/go-cron \
     && curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | apt-key add - \
     && echo "deb http://apt.postgresql.org/pub/repos/apt/ $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
     && apt-get update \
     && apt-get install -y postgresql-client-16 \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
+
+chmod +x ./*.sh /usr/local/bin/go-cron
 
 ENV POSTGRES_DATABASE ''
 ENV POSTGRES_HOST ''
@@ -37,4 +38,4 @@ ENV SCHEDULE ''
 ENV PASSPHRASE ''
 ENV BACKUP_KEEP_DAYS ''
 
-CMD ["./run.sh"]
+ENTRYPOINT ["./run.sh"]

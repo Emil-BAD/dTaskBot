@@ -37,4 +37,4 @@ ENV SCHEDULE ''
 ENV PASSPHRASE ''
 ENV BACKUP_KEEP_DAYS ''
 
-CMD ["ls"]
+CMD ["./run.sh"]

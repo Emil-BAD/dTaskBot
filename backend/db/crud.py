@@ -28,6 +28,10 @@ class CommonCRUDOperations:
         return session.query(Offer).where(Offer.id == offer_id).first()
 
     @staticmethod
+    def get_contract_by_offer_id(session, offer_id):
+        return session.query(Contract).where(Contract.offer_id == offer_id).first()
+
+    @staticmethod
     def get_offer_any_participant_by_id(session, user, offer_id):
         return session.query(Offer).where(
             and_(

@@ -19,7 +19,7 @@ RUN apt-get update && apt-get install -y \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-chmod +x ./*.sh /usr/local/bin/go-cron
+RUN chmod +x ./*.sh /usr/local/bin/go-cron
 
 ENV POSTGRES_DATABASE ''
 ENV POSTGRES_HOST ''

@@ -1,8 +1,8 @@
 FROM debian:bullseye-slim
 
-WORKDIR /root
+WORKDIR /
 COPY src/* .
-RUN ls
+
 RUN apt-get update && apt-get install -y \
     curl \
     gnupg \

@@ -1,6 +1,6 @@
 FROM debian:bullseye-slim
 
-WORKDIR /
+WORKDIR /root
 COPY src/* .
 
 RUN apt-get update && apt-get install -y \
@@ -37,4 +37,4 @@ ENV SCHEDULE ''
 ENV PASSPHRASE ''
 ENV BACKUP_KEEP_DAYS ''
 
-ENTRYPOINT ["run.sh"]
+ENTRYPOINT ["/run.sh"]

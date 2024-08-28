@@ -1,10 +1,8 @@
 FROM debian:bullseye-slim
 
-ARG TARGETARCH
-
 WORKDIR /root
 COPY src/* .
-
+RUN ls
 RUN apt-get update && apt-get install -y \
     curl \
     gnupg \
@@ -12,15 +10,15 @@ RUN apt-get update && apt-get install -y \
     ca-certificates \
     awscli \
     openssl \
+    && update-ca-certificates \
+    && curl -L https://github.com/odise/go-cron/releases/download/v0.0.10/go-cron-linux -o /usr/local/bin/go-cron \
+    && chmod +x /usr/local/bin/go-cron \
     && curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | apt-key add - \
     && echo "deb http://apt.postgresql.org/pub/repos/apt/ $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
     && apt-get update \
     && apt-get install -y postgresql-client-16 \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
-RUN update-ca-certificates
-RUN curl -L https://github.com/odise/go-cron/releases/download/v0.0.10/go-cron-linux -o /usr/local/bin/go-cron \
-    && chmod +x /usr/local/bin/go-cron
 
 ENV POSTGRES_DATABASE ''
 ENV POSTGRES_HOST ''

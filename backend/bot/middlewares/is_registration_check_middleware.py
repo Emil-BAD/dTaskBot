@@ -1,7 +1,7 @@
 from aiogram import BaseMiddleware
 from db.database import SessionLocal
 from db.models import User
-
+import loader
 
 class IsRegistrationCheckMiddleware(BaseMiddleware):
     """
@@ -25,7 +25,7 @@ class IsRegistrationCheckMiddleware(BaseMiddleware):
             else:
                 if not user or not user.is_registered:
                     await event.answer(
-                    f'Для регистрации перейдите в личные сообщения <a href="https://t.me/pvemole_bot?start=group">Запуск</a>',
+                    f'Для регистрации перейдите в личные сообщения <a href="{loader.BOT_ADDRESS}?start">Запуск</a>',
                     parse_mode='HTML')
                 else:
                     return await handler(event, data)

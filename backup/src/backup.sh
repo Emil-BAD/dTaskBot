@@ -37,7 +37,7 @@ echo "Backup complete."
 sec=$((86400*${BACKUP_KEEP_DAYS:-14}))
 date_from_remove=$(date -d "@$(($(date +%s) - sec))" +%Y-%m-%d)
 previous_day=$(date -d "yesterday" +"%Y-%m-%d")
-backups_query="Contents[?((LastModified<='${date_from_remove}T00:00:00Z') || (LastModified>='${previous_day}T00:00:00Z' && LastModified<'${previous_day}T22:01:00Z'))].{Key: Key}"
+backups_query="Contents[?((LastModified<'${date_from_remove}T00:00:00Z') || (LastModified>='${previous_day}T00:00:00Z' && LastModified<'${previous_day}T22:01:00Z'))].{Key: Key}"
 
 echo "Removing old backups from $S3_BUCKET..."
 aws $aws_args s3api list-objects \
@@ -45,5 +45,5 @@ aws $aws_args s3api list-objects \
   --prefix "${S3_PREFIX}" \
   --query "${backups_query}" \
   --output text \
-  | xargs --no-run-if-empty -n1 -t -I 'KEY' aws $aws_args s3 rm s3://"${S3_BUCKET}"/'KEY'
+  | xargs --no-run-if-empty -t -I 'KEY' aws $aws_args s3 rm s3://"${S3_BUCKET}"/'KEY'
 echo "Removal complete."

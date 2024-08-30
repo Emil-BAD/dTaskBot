@@ -27,7 +27,7 @@ build_frontend:
       - frontend/**/*
   cache:
     paths:
-      - node_modules/
+      - frontend/node_modules/
   before_script:
     - source ~/.bashrc
     - cd frontend/

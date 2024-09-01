@@ -6,7 +6,7 @@ stages:
 build_docker:
   stage: docker
   tags:
-    - main-runner
+    - br-dev
   rules:
     - changes:
       - backend/**/*
@@ -21,7 +21,7 @@ build_docker:
 build_frontend:
   stage: frontend
   tags:
-    - main-runner
+    - br-dev
   rules:
     - changes:
       - frontend/**/*
@@ -42,7 +42,7 @@ build_frontend:
 deploy_frontend:
   stage: frontend
   tags:
-    - main-runner
+    - br-dev
   rules:
     - changes:
       - frontend/**/*
@@ -59,7 +59,7 @@ deploy_frontend:
 conf_nginx:
   stage: nginx
   tags:
-    - main-runner
+    - br-dev
   rules:
     - changes:
       - nginx/**/*

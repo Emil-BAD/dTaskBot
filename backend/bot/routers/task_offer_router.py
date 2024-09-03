@@ -69,21 +69,20 @@ async def get_deadline(msg: types.Message, state, db_session, user):
 
         await msg.bot.send_message(
             offer.task.chat_id,
-            f'*У вас новый отклик на задачу!*\n\n'
-            f'*Название задачи*:  {offer.task.title}\n\n'
-            f'*Описание задачи*: {data["description"]}\n\n'
+            f'<b>У вас новый отклик на задачу!</b>\n\n'
+            f'<b>Название задачи</b>:  {offer.task.title}\n\n'
+            f'<b>Описание задачи</b>: {data["description"]}\n\n'
             f'Исполнитель: {user.full_name} @{user.username}\n'
             f'Фото: {"есть" if pfp else "нет"}\n'
             f'Дата регистрации: {user.created_at}\n\n'
-            f'*Срок*: {data["deadline_days"]} {days_word}\n'
-            f'*Бюджет*: {data["budget"]} руб.\n\n'
-            f'Отклики по данной задаче: [тут](https://{loader.URL}/offers/client?token={offer.task.author.token}&task_id={offer.task_id})\n\n'
-            f'Отклик по всем задачам: [тут](https://{loader.URL}/offers/client?token={offer.task.author.token})\n'
-            f'Все ваши задачи: [тут](https://{loader.URL}/tasks/client?token={offer.task.author.token})\n'
-            f'API-документация: [тут](https://{loader.URL}/docs)\n\n'
-            f'Ваш токен: `{offer.task.author.token}`\n\n',
+            f'<b>Срок</b>: {data["deadline_days"]} {days_word}\n'
+            f'<b>Бюджет</b>: {data["budget"]} руб.\n\n'
+            f'Отклики по данной задаче: {loader.URL}/offers/client?token={offer.task.author.token}&task_id={offer.task_id}\n\n'
+            f'Отклик по всем задачам: <a href="{loader.URL}/offers/client?token={offer.task.author.token}">тут</a>\n'
+            f'Все ваши задачи: <a href="{loader.URL}/tasks/client?token={offer.task.author.token}">тут</a>\n'
+            f'API-документация: <a href="{loader.URL}/docs">тут</a>\n\n'
+            f'Ваш токен: <code>{offer.task.author.token}</code>\n\n',
             reply_markup=task_offer_keyboard_for_author(offer),
-            parse_mode='Markdown',
         )
         await msg.answer('Ваш отклик успешно отправлен.')
         await state.clear()
@@ -176,12 +175,11 @@ async def apply_offer_handler(cb, state, db_session, user, bot):
         db_session.commit()
 
         await cb.message.edit_text(
-            f"*Текущая задача*:  {contract.task.title}\n\n"
-            f"*Описание задачи*:  {contract.task.description}\n\n"
+            f"<b>Текущая задача</b>:  {contract.task.title}\n\n"
+            f"<b>Описание задачи</b>:  {contract.task.description}\n\n"
             f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
             f"Согласованная сумма договора: {contract.budget} руб.",
             reply_markup=contract_executor_keyboard(contract),
-            parse_mode='Markdown'
         )
 
         await cb.message.answer(

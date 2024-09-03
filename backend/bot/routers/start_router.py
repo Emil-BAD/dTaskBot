@@ -63,16 +63,15 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
             try:
                 task_id = int(msg.text.replace('/start task', ''))
                 task = db_session.query(Task).filter(Task.id == task_id).first()
-                offers = crud.get_offer_by_task_id(session=db_session, task_id=task_id)
                 if task:
                     await msg.answer(
-                        f'*Задача*:  {task.title}\n\n'
-                        f'*Описание задачи*: {task.description}\n\n'
-                        f"*Бюджет*: {str(task.budget_from) + ' - ' + str(task.budget_to) + 'руб.' if task.budget_from else 'по договору'}\n"
-                        f'*Срок в днях*: {task.deadline_days}\n'
-                        f"*Теги*: {', '.join(task.tags)}\n",
+                        f"<b>Задача</b>:  {task.title}\n\n"
+                        f"<b>Описание задачи</b>: {task.description}\n\n"
+                        f"<b>Бюджет</b>: {str(task.budget_from) + ' - ' + str(task.budget_to) + 'руб.' if task.budget_from else 'по договору'}\n"
+                        f"<b>Срок в днях</b>: {task.deadline_days}\n"
+                        f"<b>ТегиL</b>: {', '.join(task.tags)}\n",
                         reply_markup=open_task(task),
-                        parse_mode='Markdown'
+
                     )
                 else:
                     await msg.answer('Вы уже откликнулись')

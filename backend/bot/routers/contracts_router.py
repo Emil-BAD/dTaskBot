@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 r = Router()
 
 
+
 @r.message(Command('contracts'))
 async def active_contract(msg: types.Message, db_session: Session, user: User):
     """
@@ -22,13 +23,13 @@ async def active_contract(msg: types.Message, db_session: Session, user: User):
         if contract.status == ContractStatusType.ATWORK:
             contracts_active_flags = True
             await msg.answer(
-                f"*Текущая задача*:  {contract.task.title}\n\n"
-                f"*Описание задачи*:  {contract.task.description}\n\n"
+                f"<b>Текущая задача</b>:  {contract.task.title}\n\n"
+                f"<b>Описание задачи</b>:  {contract.task.description}\n\n"
                 f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
                 f"Согласованная сумма договора: {contract.budget} руб.",
                 reply_markup=contract_executor_keyboard(contract),
-                parse_mode='Markdown',
             )
+
     if not contracts_active_flags:
         await msg.answer('Нет активных задач.')
 
@@ -44,37 +45,34 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
 
     if status == "pass":
         await cb.message.edit_text(
-            f"*Задача отправлена на проверку заказчику... Ожидайте*\n\n"
-            f"*Название задачи*:  {contract.task.title}\n\n"
-            f"*Описание задачи*:  {contract.task.description}\n\n"
+            f"<b>Задача отправлена на проверку заказчику... Ожидайте</b>\n\n"
+            f"<b>Название задачи</b>:  {contract.task.title}\n\n"
+            f"<b>Описание задачи</b>:  {contract.task.description}\n\n"
             f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
             f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
             f"Согласованная сумма договора: {contract.budget} руб.",
-            parse_mode='Markdown',
         )
 
         # Сообщение заказчику
         await cb.bot.send_message(
             contract.task.chat_id,
-            f"*Задача выполнена*.\n\n"
-            f"*Название задачи*:  {contract.task.title}\n\n"
-            f"*Описание задачи*:  {contract.task.description}\n\n"
+            f"<b>Задача выполнена</b>.\n\n"
+            f"<b>Название задачи</b>:  {contract.task.title}\n\n"
+            f"<b>Описание задачи</b>:  {contract.task.description}\n\n"
             f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
             f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
             f"Согласованная сумма договора: {contract.budget} руб.",
             reply_markup=contract_customer_keyboard(contract),
-            parse_mode='Markdown'
         )
     if status == "cancel":
         await cb.bot.send_message(
             contract.task.chat_id,
-            f"*Исполнитель отклонил задачу*.\n\n"
-            f"*Название задачи*:  {contract.task.title}\n"
-            f"*Описание задачи*:  {contract.task.description}\n\n"
+            f"<b>Исполнитель отклонил задачу</b>.\n\n"
+            f"<b>Название задачи</b>:  {contract.task.title}\n"
+            f"<b>Описание задачи</b>:  {contract.task.description}\n\n"
             f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
             f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
-            f"Согласованная сумма договора:  {contract.budget} руб.",
-            parse_mode='Markdown'
+            f"Согласованная сумма договора: {contract.budget} руб.",
         )
         contract.status = ContractStatusType.CANCELLED
         db_session.commit()
@@ -99,14 +97,13 @@ async def customer_contract_callback(cb: types.CallbackQuery, state: FSMContext,
     # Если заказчик вернул задачу, переключает клавиатуру
     if status == 'return':
         await cb.message.edit_text(
-            f"*Задача выполнена*.\n\n"
-            f"*Название задачи*:  {contract.task.title}\n\n"
-            f"*Описание задачи*:  {contract.task.description}\n\n"
+            f"<b>Задача выполнена</b>.\n\n"
+            f"<b>Название задачи</b>:  {contract.task.title}\n\n"
+            f"<b>Описание задачи</b>:  {contract.task.description}\n\n"
             f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
             f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
             f"Согласованная сумма договора: {contract.budget} руб.\n\n",
             reply_markup=contract_customer_comment_keyboard(contract),
-            parse_mode='Markdown'
         )
 
     # Если заказчик оставляет комментарий
@@ -123,15 +120,14 @@ async def customer_contract_callback(cb: types.CallbackQuery, state: FSMContext,
         await cb.bot.send_message(
             chat_id=contract.task.freelancer.telegram_id,
             text=
-            f"*Заказчик вернул задачу*.\n\n"
-            f"*Название задачи*:  {contract.task.title}\n\n"
-            f"*Описание задачи*:  {contract.task.description}\n\n"
+            f"<b>Заказчик вернул задачу</b>.\n\n"
+            f"<b>Название задачи</b>:  {contract.task.title}\n\n"
+            f"<b>Описание задачи</b>:  {contract.task.description}\n\n"
             f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
             f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
             f"Согласованная сумма договора: {contract.budget} руб.\n\n"
             f'Комментарий заказчика: без комментариев.\n',
             reply_markup=contract_executor_keyboard(contract),
-            parse_mode='Markdown'
         )
 
 @r.message(ContractStates.work_evaluate)
@@ -155,13 +151,12 @@ async def contract_work_evaluate(msg, state: FSMContext, db_session: Session):
     await msg.bot.send_message(
         chat_id=contract.task.freelancer.telegram_id,
         text=
-        f"*Заказчик принял задачу*.\n\n"
-        f"*Название задачи*:  {contract.task.title}\n\n"
-        f"*Описание задачи*:  {contract.task.description}\n\n"
+        f"<b>Заказчик принял задачу</b>.\n\n"
+        f"<b>Название задачи</b>:  {contract.task.title}\n\n"
+        f"<b>Описание задачи</b>:  {contract.task.description}\n\n"
         f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
         f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
         f"Согласованная сумма договора: {contract.budget} руб.",
-        parse_mode='Markdown'
     )
 
     contract.status = ContractStatusType.COMPLETED
@@ -187,14 +182,13 @@ async def contract_return_comment(msg: types.Message, state: FSMContext, db_sess
         await msg.bot.send_message(
             chat_id=contract.task.freelancer.telegram_id,
             text=
-            f"*Заказчик вернул задачу*.\n\n"
-            f"*Название задачи*:  {contract.task.title}\n"
-            f"*Описание задачи*:  {contract.task.description}\n\n"
+            f"<b>Заказчик вернул задачу</b>.\n\n"
+            f"<b>Название задачи</b>:  {contract.task.title}\n"
+            f"<b>Описание задачи</b>:  {contract.task.description}\n\n"
             f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
             f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
             f"Согласованная сумма договора: {contract.budget} руб.\n\n"
             f'Комментарий заказчика: {comment}\n',
             reply_markup=contract_executor_keyboard(contract),
-            parse_mode='Markdown'
         )
     await state.clear()

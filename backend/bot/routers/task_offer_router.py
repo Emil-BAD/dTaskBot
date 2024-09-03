@@ -59,6 +59,14 @@ async def get_deadline(msg: types.Message, state, db_session, user):
 
         pfp = await msg.from_user.get_profile_photos(limit=1)
 
+        # Определение формата "день", "дня", "дней"
+        if data["deadline_days"] % 10 == 1 and data["deadline_days"] % 100 != 11:
+            days_word = "день"
+        elif data["deadline_days"] % 10 in {2, 3, 4} and not (data["deadline_days"] % 100 in {12, 13, 14}):
+            days_word = "дня"
+        else:
+            days_word = "дней"
+
         await msg.bot.send_message(
             offer.task.chat_id,
             f'У вас новый отклик на заказ {offer.task.title}\n\n'

@@ -13,12 +13,18 @@ r = Router()
 
 
 @r.callback_query(F.data.startswith('make_offer'))
-async def make_offer_handler(cb, state):
-    await state.update_data(task_id=int(cb.data.replace('make_offer:', '')))
-    await state.set_state(MakeOfferState.description)
-    await cb.message.edit_reply_markup(None)
-    await cb.message.answer('Напишите описание вашему отклику на проект')
+async def make_offer_handler(cb, state, db_session):
 
+    task_id = int(cb.data.replace('make_offer:', ''))
+    offers = crud.get_offer_by_task_id(session=db_session, task_id=task_id)
+    if not offers:
+        await state.update_data(task_id=task_id)
+
+        await state.set_state(MakeOfferState.description)
+        await cb.message.edit_reply_markup(None)
+        await cb.message.answer('Напишите описание вашему отклику на проект')
+    else:
+        await cb.message.answer('Вы уже откликнулись')
 
 @r.message(MakeOfferState.description)
 async def get_description(msg, state):

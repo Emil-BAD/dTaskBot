@@ -2,7 +2,7 @@ from aiogram import Router, F, types
 from aiogram.fsm.context import FSMContext
 from sqlalchemy.orm.session import Session
 from datetime import timedelta
-
+from db.crud import CommonCRUDOperations as crud
 from bot.keyboards.start_keyboards import *
 from bot.states.start_states import *
 from bot.routers.subscribe_router import set_subscription
@@ -63,14 +63,20 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
             try:
                 task_id = int(msg.text.replace('/start task', ''))
                 task = db_session.query(Task).filter(Task.id == task_id).first()
+                offers = crud.get_offer_by_task_id(session=db_session, task_id=task_id)
                 if task:
-                    message_text = f"<b>Заказ:</b> {task.title}\n\n" \
-                                   f"<b>Разместил:</b> {task.author.full_name + (' @' + task.author.username if task.author.username else '')}\n" \
-                                   f"<b>Описание:</b> {task.description}\n" \
-                                   f"<b>Бюджета:</b> {str(task.budget_from) + ' - ' + str(task.budget_to) + '₽' if task.budget_from else 'по договору'}\n" \
-                                   f"<b>Срок в днях:</b> {task.deadline_days}\n" \
-                                   f"<b>Теги</b>: {', '.join(task.tags)}"
-                    await msg.answer(message_text, reply_markup=open_task(task))
+                    await msg.answer(
+                        f'*Задача*:  {task.title}\n\n'
+                        f'*Описание задачи*: {task.description}\n'
+                        f'\n'
+                        f"*Бюджет*: {str(task.budget_from) + ' - ' + str(task.budget_to) + 'руб.' if task.budget_from else 'по договору'}\n"
+                        f'*Срок в днях*: {task.deadline_days}\n'
+                        f"*Теги*: {', '.join(task.tags)}\n",
+                        reply_markup=open_task(task),
+                        parse_mode='Markdown'
+                    )
+                else:
+                    await msg.answer('Вы уже откликнулись')
             except ValueError:
                 pass
         else:

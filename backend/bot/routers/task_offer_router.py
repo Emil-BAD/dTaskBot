@@ -1,24 +1,30 @@
 from datetime import datetime
 
-from aiogram import Router, F, types
-
 import loader
-from bot.states.task_offer_states import *
-from db.models import Offer, Task, Message, MessageContextType, MessageSourceType, MessageType, OfferStatusType, \
-    TaskStatusType, Contract
-from db.crud import CommonCRUDOperations as crud
+from aiogram import Router, F, types, Bot
 from bot.keyboards.task_offer_keyboards import task_offer_keyboard_for_author, task_offer_apply
+from bot.keyboards.contract_keyboard import contract_executor_keyboard
+from bot.states.task_offer_states import *
+from db.crud import CommonCRUDOperations as crud
+from db.models import Message, MessageContextType, MessageSourceType, MessageType, OfferStatusType, \
+    TaskStatusType, Contract, User, ContractStatusType
 
 r = Router()
 
 
 @r.callback_query(F.data.startswith('make_offer'))
-async def make_offer_handler(cb, state):
-    await state.update_data(task_id=int(cb.data.replace('make_offer:', '')))
-    await state.set_state(MakeOfferState.description)
-    await cb.message.edit_reply_markup(None)
-    await cb.message.answer('Напишите описание вашему отклику на проект')
+async def make_offer_handler(cb, state, db_session):
 
+    task_id = int(cb.data.replace('make_offer:', ''))
+    offers = crud.get_offer_by_task_id(session=db_session, task_id=task_id)
+    if not offers:
+        await state.update_data(task_id=task_id)
+
+        await state.set_state(MakeOfferState.description)
+        await cb.message.edit_reply_markup(None)
+        await cb.message.answer('Напишите описание вашему отклику на проект')
+    else:
+        await cb.message.answer('Вы уже откликнулись')
 
 @r.message(MakeOfferState.description)
 async def get_description(msg, state):
@@ -53,22 +59,34 @@ async def get_deadline(msg: types.Message, state, db_session, user):
 
         pfp = await msg.from_user.get_profile_photos(limit=1)
 
+        # Определение формата "день", "дня", "дней"
+        if data["deadline_days"] % 10 == 1 and data["deadline_days"] % 100 != 11:
+            days_word = "день"
+        elif data["deadline_days"] % 10 in {2, 3, 4} and not (data["deadline_days"] % 100 in {12, 13, 14}):
+            days_word = "дня"
+        else:
+            days_word = "дней"
+
         await msg.bot.send_message(
             offer.task.chat_id,
-            f'У вас новый отклик на заказ {offer.task.title}\n\n'
-            f'Исполнитель: {user.full_name}\n'
+            f'*У вас новый отклик на задачу!*\n'
+            f'\n'
+            f'*Название задачи*:  {offer.task.title}\n\n'
+            f'*Описание задачи*: {data["description"]}\n'
+            f'\n'
+            f'Исполнитель: {user.full_name} @{user.username}\n'
             f'Фото: {"есть" if pfp else "нет"}\n'
             f'Дата регистрации: {user.created_at}\n\n'
-            f'Отклики по данной задаче: {loader.URL}/offers/client?token={offer.task.author.token}&task_id={offer.task_id}\n\n'
-            f'Отклик по всем задачам: <a href="{loader.URL}/offers/client?token={offer.task.author.token}">тут</a>\n'
-            f'Все ваши задачи: <a href="{loader.URL}/tasks/client?token={offer.task.author.token}">тут</a>\n'
-            f'API-документация: <a href="{loader.URL}/docs">тут</a>\n\n'
-            f'Ваш токен: <code>{offer.task.author.token}</code>\n\n'
-            f'Срок: {data["deadline_days"]}\n'
-            f'Бюджет: {data["budget"]}\n'
-            f'Описание: {data["description"]}\n',
-            disable_web_page_preview=True,
-            reply_markup=task_offer_keyboard_for_author(offer)
+            f'*Срок*: {data["deadline_days"]} {days_word}\n'
+            f'*Бюджет*: {data["budget"]} руб.\n'
+            f'\n'
+            f'Отклики по данной задаче: [тут](https://{loader.URL}/offers/client?token={offer.task.author.token}&task_id={offer.task_id})\n\n'
+            f'Отклик по всем задачам: [тут](https://{loader.URL}/offers/client?token={offer.task.author.token})\n'
+            f'Все ваши задачи: [тут](https://{loader.URL}/tasks/client?token={offer.task.author.token})\n'
+            f'API-документация: [тут](https://{loader.URL}/docs)\n\n'
+            f'Ваш токен: `{offer.task.author.token}`\n\n',
+            reply_markup=task_offer_keyboard_for_author(offer),
+            parse_mode='Markdown',
         )
         await msg.answer('Ваш отклик успешно отправлен.')
         await state.clear()
@@ -159,6 +177,17 @@ async def apply_offer_handler(cb, state, db_session, user, bot):
         db_session.add(contract)
         db_session.add(message)
         db_session.commit()
+
+        await cb.message.edit_text(
+            f"*Текущая задача*:  {contract.task.title}\n\n"
+            f"*Описание задачи*:  {contract.task.description}\n"
+            f'\n'
+            f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n"
+            f'\n'
+            f"Согласованная сумма договора: {contract.budget} руб.",
+            reply_markup=contract_executor_keyboard(contract),
+            parse_mode='Markdown'
+        )
 
         await cb.message.answer(
             "Ваш договор успешно подписан, приступайте к задаче, как сделаете задачу, нажмите по кнопке сдать работу. Ваша задача уже появилась в вашем windows-приложении как новая задача. Нажмите на запуск в приложении, когда начнете делать задачу.")

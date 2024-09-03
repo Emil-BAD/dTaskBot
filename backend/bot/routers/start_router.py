@@ -68,7 +68,6 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
                     await msg.answer(
                         f'*Задача*:  {task.title}\n\n'
                         f'*Описание задачи*: {task.description}\n'
-                        f'\n'
                         f"*Бюджет*: {str(task.budget_from) + ' - ' + str(task.budget_to) + 'руб.' if task.budget_from else 'по договору'}\n"
                         f'*Срок в днях*: {task.deadline_days}\n'
                         f"*Теги*: {', '.join(task.tags)}\n",

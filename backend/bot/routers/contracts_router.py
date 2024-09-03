@@ -24,9 +24,9 @@ async def active_contract(msg: types.Message, db_session: Session, user: User):
             await msg.answer(
                 f"*Текущая задача*:  {contract.task.title}\n\n"
                 f"*Описание задачи*:  {contract.task.description}\n"
-                f'\n'
+                f"\n"
                 f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n"
-                f'\n'
+                f"\n"
                 f"Согласованная сумма договора: {contract.budget} руб.",
                 reply_markup=contract_executor_keyboard(contract),
                 parse_mode='Markdown',
@@ -47,13 +47,13 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
     if status == "pass":
         await cb.message.edit_text(
             f"*Задача отправлена на проверку заказчику... Ожидайте*\n"
-            f'\n'
+            f"\n"
             f"*Название задачи*:  {contract.task.title}\n\n"
             f"*Описание задачи*:  {contract.task.description}\n"
-            f'\n'
+            f"\n"
             f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
             f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n"
-            f'\n'
+            f"\n"
             f"Согласованная сумма договора: {contract.budget} руб.",
             parse_mode='Markdown',
         )
@@ -62,13 +62,13 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
         await cb.bot.send_message(
             contract.task.chat_id,
             f"*Задача выполнена*.\n"
-            f'\n'
+            f"\n"
             f"*Название задачи*:  {contract.task.title}\n\n"
             f"*Описание задачи*:  {contract.task.description}\n"
-            f'\n'
+            f"\n"
             f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
             f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n"
-            f'\n'
+            f"\n"
             f"Согласованная сумма договора: {contract.budget} руб.",
             reply_markup=contract_customer_keyboard(contract),
             parse_mode='Markdown'

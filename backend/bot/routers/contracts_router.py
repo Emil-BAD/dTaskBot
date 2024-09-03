@@ -10,7 +10,6 @@ from sqlalchemy.orm import Session
 
 r = Router()
 
-# TODO запретить подписание одного и того же договора несколько раз
 
 @r.message(Command('contracts'))
 async def active_contract(msg: types.Message, db_session: Session, user: User):

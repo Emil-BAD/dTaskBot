@@ -7,6 +7,8 @@ from bot.routers.task_offer_router import r as task_offer_router
 from bot.routers.user_relations_router import r as user_relations_router
 from bot.routers.admin_router import r as admin_router
 from bot.routers.profile_router import r as profile_router
+from bot.routers.contracts_router import r as contracts_router
+
 from bot.middlewares.default_middleware import DefaultMiddleware
 from bot.middlewares.is_registration_check_middleware import IsRegistrationCheckMiddleware
 import loader
@@ -31,7 +33,8 @@ async def main():
         task_offer_router,
         user_relations_router,
         admin_router,
-        profile_router
+        profile_router,
+        contracts_router
     )
     dp.message.outer_middleware(IsRegistrationCheckMiddleware())
     dp.message.outer_middleware(DefaultMiddleware())

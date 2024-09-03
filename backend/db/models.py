@@ -491,6 +491,7 @@ class Contract(Base):
     task_id = Column(Integer, ForeignKey('tasks.id'))
     task = relationship('Task', backref='contracts', foreign_keys=[task_id])
     budget = Column(Integer)
+    evaluate = Column(Integer, nullable=True)
     deadline_days = Column(Integer, nullable=True)
     status = Column(Enum(ContractStatusType), default=ContractStatusType.ATWORK)
     work_started_at = Column(DateTime, nullable=True)

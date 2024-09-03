@@ -69,17 +69,14 @@ async def get_deadline(msg: types.Message, state, db_session, user):
 
         await msg.bot.send_message(
             offer.task.chat_id,
-            f'*У вас новый отклик на задачу!*\n'
-            f'\n'
+            f'*У вас новый отклик на задачу!*\n\n'
             f'*Название задачи*:  {offer.task.title}\n\n'
-            f'*Описание задачи*: {data["description"]}\n'
-            f'\n'
+            f'*Описание задачи*: {data["description"]}\n\n'
             f'Исполнитель: {user.full_name} @{user.username}\n'
             f'Фото: {"есть" if pfp else "нет"}\n'
             f'Дата регистрации: {user.created_at}\n\n'
             f'*Срок*: {data["deadline_days"]} {days_word}\n'
-            f'*Бюджет*: {data["budget"]} руб.\n'
-            f'\n'
+            f'*Бюджет*: {data["budget"]} руб.\n\n'
             f'Отклики по данной задаче: [тут](https://{loader.URL}/offers/client?token={offer.task.author.token}&task_id={offer.task_id})\n\n'
             f'Отклик по всем задачам: [тут](https://{loader.URL}/offers/client?token={offer.task.author.token})\n'
             f'Все ваши задачи: [тут](https://{loader.URL}/tasks/client?token={offer.task.author.token})\n'
@@ -180,10 +177,8 @@ async def apply_offer_handler(cb, state, db_session, user, bot):
 
         await cb.message.edit_text(
             f"*Текущая задача*:  {contract.task.title}\n\n"
-            f"*Описание задачи*:  {contract.task.description}\n"
-            f'\n'
-            f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n"
-            f'\n'
+            f"*Описание задачи*:  {contract.task.description}\n\n"
+            f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
             f"Согласованная сумма договора: {contract.budget} руб.",
             reply_markup=contract_executor_keyboard(contract),
             parse_mode='Markdown'

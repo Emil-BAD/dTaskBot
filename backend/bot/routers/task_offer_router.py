@@ -18,7 +18,7 @@ async def make_offer_handler(cb, state, db_session, user):
     task_id = int(cb.data.replace('make_offer:', ''))
     offers = crud.get_offer_by_task_id(session=db_session, task_id=task_id)
 
-    if not offers or offers.task.telegram_id != user.telegram_id:
+    if not offers or offers.task.author.telegram_id != user.telegram_id:
         await state.update_data(task_id=task_id)
         await state.set_state(MakeOfferState.description)
         await cb.message.edit_reply_markup(None)

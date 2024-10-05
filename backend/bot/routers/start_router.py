@@ -284,7 +284,7 @@ async def get_notifications(cb, state, db_session, user):
         db_session.commit()
         await cb.message.edit_reply_markup(reply_markup=choose_notification_type(user.notification_types))
 
-
+@r.message(Registration.phone, F.contact)
 @r.message(Registration.role)
 @r.message(Registration.country)
 @r.message(Registration.juridical_type)

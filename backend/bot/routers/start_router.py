@@ -17,68 +17,50 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
     Приветствие и запрос телефона номера для регистрации. Если юзер уже в системе, просто главное меню.
     Если юзер в системе, но не заполнил свои данные (is_registered = False), предлагаем заполнить.
     """
-    if not user or not user.is_registered:
-        await state.update_data(open_task=None)
-        if not user:
-            user = User(
-                telegram_id=msg.from_user.id,
-                username=msg.from_user.username,
-                full_name=msg.from_user.full_name,
-            )
-            db_session.add(user)
-        if 'ref' in msg.text:  # проверяем, есть ли в команде старт айди реферера
-            try:
-                ref_id = int(msg.text.replace('/start ref', ''))
-                # проверяем, существует ли он в базе
-                ref = db_session.query(User).filter(User.telegram_id == ref_id).first()
-                # если существует, добавляем его айди в reff_telegram_id юзера и продлеваем ему бесплатный период
-                if ref:
-                    user.reff_telegram_id = ref.telegram_id
-                    if ref.free_task_period:
-                        ref.free_task_period = max(ref.free_task_period + timedelta(days=5),
-                                                   datetime.now() + timedelta(days=5))
-                    else:
-                        ref.free_task_period = datetime.now() + timedelta(days=5)
-            except ValueError:
-                pass
-        elif 'task' in msg.text:
-            try:
-                task_id = int(msg.text.replace('/start task', ''))
-                task = db_session.query(Task).filter(Task.id == task_id).first()
-                if task:
-                    await state.update_data(open_task=task.id)
-            except ValueError:
-                pass
-        # добавляем минимальные данные юзера в базу
-        db_session.commit()
-        # состояние в ожидании номера
-        await state.set_state(Registration.phone)
-        await msg.answer(
-            'Добро пожаловать в Deadline bot! Для продолжения вам нужно зарегистрироваться.\n'
-            'Для регистрации отправьте ваш номер телефона и геолокацию.',
-            reply_markup=send_phone_number_keyboard()
-        )
-    else:
-        if 'task' in msg.text:  # проверяем открывает ли пользователь ссылку заказа
-            try:
-                task_id = int(msg.text.replace('/start task', ''))
-                task = db_session.query(Task).filter(Task.id == task_id).first()
-                if task:
-                    await msg.answer(
-                        f"<b>Задача</b>:  {task.title}\n\n"
-                        f"<b>Описание задачи</b>: {task.description}\n\n"
-                        f"<b>Бюджет</b>: {str(task.budget_from) + ' - ' + str(task.budget_to) + 'руб.' if task.budget_from else 'по договору'}\n"
-                        f"<b>Срок в днях</b>: {task.deadline_days}\n"
-                        f"<b>ТегиL</b>: {', '.join(task.tags)}\n",
-                        reply_markup=open_task(task),
+    if user and user.is_registered:
+        await msg.answer('Вы уже зарегистрированы. Используйте главное меню.')
+        return
 
-                    )
+    await state.update_data(open_task=None)
+    if not user:
+        user = User(
+            telegram_id=msg.from_user.id,
+            username=msg.from_user.username,
+            full_name=msg.from_user.full_name,
+        )
+        db_session.add(user)
+    if 'ref' in msg.text:  # проверяем, есть ли в команде старт айди реферера
+        try:
+            ref_id = int(msg.text.replace('/start ref', ''))
+            # проверяем, существует ли он в базе
+            ref = db_session.query(User).filter(User.telegram_id == ref_id).first()
+            # если существует, добавляем его айди в reff_telegram_id юзера и продлеваем ему бесплатный период
+            if ref:
+                user.reff_telegram_id = ref.telegram_id
+                if ref.free_task_period:
+                    ref.free_task_period = max(ref.free_task_period + timedelta(days=5),
+                                               datetime.now() + timedelta(days=5))
                 else:
-                    await msg.answer('Вы уже откликнулись')
-            except ValueError:
-                pass
-        else:
-            await msg.answer('Главное меню')
+                    ref.free_task_period = datetime.now() + timedelta(days=5)
+        except ValueError:
+            pass
+    elif 'task' in msg.text:
+        try:
+            task_id = int(msg.text.replace('/start task', ''))
+            task = db_session.query(Task).filter(Task.id == task_id).first()
+            if task:
+                await state.update_data(open_task=task.id)
+        except ValueError:
+            pass
+    # добавляем минимальные данные юзера в базу
+    db_session.commit()
+    # состояние в ожидании номера
+    await state.set_state(Registration.phone)
+    await msg.answer(
+        'Добро пожаловать в Deadline bot! Для продолжения вам нужно зарегистрироваться.\n'
+        'Для регистрации отправьте ваш номер телефона и геолокацию.',
+        reply_markup=send_phone_number_keyboard()
+    )
 
 
 @r.message(Registration.phone, F.contact)
@@ -145,9 +127,6 @@ async def get_role(cb: types.CallbackQuery, state: FSMContext, db_session: Sessi
         db_session.commit()
         await cb.message.edit_reply_markup(reply_markup=choose_role_keyboard(user.roles))
 
-    # Удаляем клавиатуру после выбора
-    await cb.message.edit_reply_markup(reply_markup=None)
-
 
 @r.callback_query(Registration.country)
 async def get_country(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):
@@ -160,9 +139,6 @@ async def get_country(cb: types.CallbackQuery, state: FSMContext, db_session: Se
         reply_markup=choose_juridical_type()
     )
 
-    # Удаляем клавиатуру после выбора
-    await cb.message.edit_reply_markup(reply_markup=None)
-
 
 @r.callback_query(Registration.juridical_type)
 async def get_juridical_type(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):
@@ -174,9 +150,6 @@ async def get_juridical_type(cb: types.CallbackQuery, state: FSMContext, db_sess
         'Какие виды оплат вам доступны?',
         reply_markup=choose_payment_types(user.payment_types)
     )
-
-    # Удаляем клавиатуру после выбора
-    await cb.message.edit_reply_markup(reply_markup=None)
 
 
 @r.callback_query(Registration.payment_types)
@@ -198,9 +171,6 @@ async def get_payments(cb: types.CallbackQuery, state: FSMContext, db_session: S
             user.payment_types.append(PaymentType[cb.data])
         db_session.commit()
         await cb.message.edit_reply_markup(reply_markup=choose_payment_types(user.payment_types))
-
-    # Удаляем клавиатуру после выбора
-    await cb.message.edit_reply_markup(reply_markup=None)
 
 
 @r.callback_query(Registration.prof_level)
@@ -297,9 +267,6 @@ async def get_notifications(cb, state, db_session, user):
         db_session.commit()
         await cb.message.edit_reply_markup(reply_markup=choose_notification_type(user.notification_types))
 
-    # Удаляем клавиатуру после выбора
-    await cb.message.edit_reply_markup(reply_markup=None)
-
 
 @r.message(Registration.role)
 @r.message(Registration.country)
@@ -312,4 +279,4 @@ async def handle_unselected_message(msg: types.Message):
     Обработчик сообщений, который отвечает пользователю сообщением о необходимости выбора варианта из предложенных кнопок,
     если пользователь пытается отправить сообщение, не выбрав вариант.
     """
-    await msg.answer('Пожалуйста, выберите вариант из предложенных кнопок.')
+   await msg.answer('Пожалуйста, выберите вариант из предложенных кнопок.')

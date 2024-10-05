@@ -89,7 +89,13 @@ async def get_phone(msg: types.Message, state: FSMContext, db_session: Session, 
     await state.set_state(Registration.location)
     await msg.answer('Ваш номер записан.', reply_markup=types.ReplyKeyboardRemove())
     await msg.answer('Теперь отправьте вашу геолокацию.', reply_markup=send_location_keyboard())
-
+@r.message(Registration.location)
+async def handle_unselected_location(msg: types.Message):
+    """
+    Обработчик сообщений, который отвечает пользователю сообщением о необходимости выбора варианта из предложенных кнопок,
+    если пользователь пытается отправить сообщение, не выбрав вариант.
+    """
+    await msg.answer('Для продолжения регистрации, пожалуйста, отправьте вашу геолокацию. Нажмите на кнопку "Отправить геолокацию" ниже.')
 
 @r.message(Registration.phone)
 async def handle_unselected_phone(msg: types.Message):

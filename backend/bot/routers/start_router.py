@@ -73,15 +73,6 @@ async def get_phone(msg: types.Message, state: FSMContext, db_session: Session, 
     await msg.answer('Теперь отправьте вашу геолокацию.', reply_markup=send_location_keyboard())
 
 
-@r.message(Registration.phone)
-async def handle_unselected_phone(msg: types.Message):
-    """
-    Обработчик сообщений, который отвечает пользователю сообщением о необходимости выбора варианта из предложенных кнопок,
-    если пользователь пытается отправить сообщение, не выбрав вариант.
-    """
-    await msg.answer('Пожалуйста, отправьте ваш номер телефона, используя кнопку ниже.')
-
-
 @r.message(Registration.location)
 async def get_location(msg: types.Message, state: FSMContext, db_session: Session, user: User):
     """Получение геолокации и предложение выбрать роль"""
@@ -95,15 +86,6 @@ async def get_location(msg: types.Message, state: FSMContext, db_session: Sessio
         'Вы успешно зарегистрированы. Пожалуйста, выберите базовую информацию о себе:',
         reply_markup=choose_role_keyboard(user.roles)
     )
-
-
-@r.message(Registration.location)
-async def handle_unselected_location(msg: types.Message):
-    """
-    Обработчик сообщений, который отвечает пользователю сообщением о необходимости выбора варианта из предложенных кнопок,
-    если пользователь пытается отправить сообщение, не выбрав вариант.
-    """
-    await msg.answer('Пожалуйста, отправьте вашу геолокацию, используя кнопку ниже.')
 
 
 @r.callback_query(Registration.role)

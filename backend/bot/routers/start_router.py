@@ -232,15 +232,6 @@ async def get_location(msg: types.Message, state: FSMContext, db_session: Sessio
     )
 
 
-@r.message(Registration.location)
-async def handle_unselected_location(msg: types.Message):
-    """
-    Обработчик сообщений, который отвечает пользователю сообщением о необходимости выбора варианта из предложенных кнопок,
-    если пользователь пытается отправить сообщение, не выбрав вариант.
-    """
-    await msg.answer('Пожалуйста, отправьте вашу геолокацию, используя кнопку ниже.')
-
-
 @r.callback_query(Registration.role)
 async def get_role(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):
     """Выбор ролей. Если нажали далее, переходим далее (выбор страны).
@@ -262,9 +253,6 @@ async def get_role(cb: types.CallbackQuery, state: FSMContext, db_session: Sessi
         db_session.commit()
         await cb.message.edit_reply_markup(reply_markup=choose_role_keyboard(user.roles))
 
-    # Удаляем клавиатуру после выбора
-    await cb.message.edit_reply_markup(reply_markup=None)
-
 
 @r.callback_query(Registration.country)
 async def get_country(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):
@@ -277,9 +265,6 @@ async def get_country(cb: types.CallbackQuery, state: FSMContext, db_session: Se
         reply_markup=choose_juridical_type()
     )
 
-    # Удаляем клавиатуру после выбора
-    await cb.message.edit_reply_markup(reply_markup=None)
-
 
 @r.callback_query(Registration.juridical_type)
 async def get_juridical_type(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):
@@ -291,9 +276,6 @@ async def get_juridical_type(cb: types.CallbackQuery, state: FSMContext, db_sess
         'Какие виды оплат вам доступны?',
         reply_markup=choose_payment_types(user.payment_types)
     )
-
-    # Удаляем клавиатуру после выбора
-    await cb.message.edit_reply_markup(reply_markup=None)
 
 
 @r.callback_query(Registration.payment_types)
@@ -315,9 +297,6 @@ async def get_payments(cb: types.CallbackQuery, state: FSMContext, db_session: S
             user.payment_types.append(PaymentType[cb.data])
         db_session.commit()
         await cb.message.edit_reply_markup(reply_markup=choose_payment_types(user.payment_types))
-
-    # Удаляем клавиатуру после выбора
-    await cb.message.edit_reply_markup(reply_markup=None)
 
 
 @r.callback_query(Registration.prof_level)
@@ -414,8 +393,6 @@ async def get_notifications(cb, state, db_session, user):
         db_session.commit()
         await cb.message.edit_reply_markup(reply_markup=choose_notification_type(user.notification_types))
 
-    # Удаляем клавиатуру после выбора
-    await cb.message.edit_reply_markup(reply_markup=None)
 
 
 

@@ -127,9 +127,6 @@ async def get_role(cb: types.CallbackQuery, state: FSMContext, db_session: Sessi
         db_session.commit()
         await cb.message.edit_reply_markup(reply_markup=choose_role_keyboard(user.roles))
 
-    # Удаляем клавиатуру после выбора
-    await cb.message.edit_reply_markup(reply_markup=None)
-
 
 @r.callback_query(Registration.country)
 async def get_country(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):
@@ -142,9 +139,6 @@ async def get_country(cb: types.CallbackQuery, state: FSMContext, db_session: Se
         reply_markup=choose_juridical_type()
     )
 
-    # Удаляем клавиатуру после выбора
-    await cb.message.edit_reply_markup(reply_markup=None)
-
 
 @r.callback_query(Registration.juridical_type)
 async def get_juridical_type(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):
@@ -156,9 +150,6 @@ async def get_juridical_type(cb: types.CallbackQuery, state: FSMContext, db_sess
         'Какие виды оплат вам доступны?',
         reply_markup=choose_payment_types(user.payment_types)
     )
-
-    # Удаляем клавиатуру после выбора
-    await cb.message.edit_reply_markup(reply_markup=None)
 
 
 @r.callback_query(Registration.payment_types)
@@ -180,9 +171,6 @@ async def get_payments(cb: types.CallbackQuery, state: FSMContext, db_session: S
             user.payment_types.append(PaymentType[cb.data])
         db_session.commit()
         await cb.message.edit_reply_markup(reply_markup=choose_payment_types(user.payment_types))
-
-    # Удаляем клавиатуру после выбора
-    await cb.message.edit_reply_markup(reply_markup=None)
 
 
 @r.callback_query(Registration.prof_level)
@@ -278,23 +266,3 @@ async def get_notifications(cb, state, db_session, user):
             user.notification_types.append(NotificationType[cb.data])
         db_session.commit()
         await cb.message.edit_reply_markup(reply_markup=choose_notification_type(user.notification_types))
-
-    # Удаляем клавиатуру после выбора
-    await cb.message.edit_reply_markup(reply_markup=None)
-
-
-@r.message(Registration.phone)
-@r.message(Registration.phone, F.contact)
-@r.message(Registration.location)
-@r.message(Registration.role)
-@r.message(Registration.country)
-@r.message(Registration.juridical_type)
-@r.message(Registration.payment_types)
-@r.message(Registration.prof_level)
-@r.message(Registration.notifications)
-async def handle_unselected_message(msg: types.Message):
-    """
-    Обработчик сообщений, который отвечает пользователю сообщением о необходимости выбора варианта из предложенных кнопок,
-    если пользователь пытается отправить сообщение, не выбрав вариант.
-    """
-    await msg.answer('Пожалуйста, выберите вариант из предложенных кнопок.')

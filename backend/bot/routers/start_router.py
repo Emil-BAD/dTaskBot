@@ -91,7 +91,7 @@ async def get_phone(msg: types.Message, state: FSMContext, db_session: Session, 
     await msg.answer('Теперь отправьте вашу геолокацию.', reply_markup=send_location_keyboard())
 
 
-@r.message(Registration.location)
+@r.message(Registration.location, F.location)
 async def get_location(msg: types.Message, state: FSMContext, db_session: Session, user: User):
     """Получение геолокации и предложение выбрать роль"""
     user.location_latitude = msg.location.latitude
@@ -104,6 +104,13 @@ async def get_location(msg: types.Message, state: FSMContext, db_session: Sessio
         'Вы успешно зарегистрированы. Пожалуйста, выберите базовую информацию о себе:',
         reply_markup=choose_role_keyboard(user.roles)
     )
+
+
+@r.message(Registration.phone & ~F.contact)
+@r.message(Registration.location & ~F.location)
+async def handle_invalid_input(msg: types.Message):
+    """Обработка некорректного ввода во время регистрации"""
+    await msg.answer('Пожалуйста, выберите вариант из предложенных кнопок.')
 
 
 @r.callback_query(Registration.role)

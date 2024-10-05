@@ -1,5 +1,3 @@
-
-
 from aiogram import Router, F, types
 from aiogram.fsm.context import FSMContext
 from sqlalchemy.orm.session import Session
@@ -122,6 +120,7 @@ async def handle_unselected_location(msg: types.Message):
     Обработчик сообщений, который отвечает пользователю сообщением о необходимости выбора варианта из предложенных кнопок,
     если пользователь пытается отправить сообщение, не выбрав вариант.
     """
+    print(f"Handling unselected location message from user {msg.from_user.id}")
     await msg.answer('Для продолжения регистрации, пожалуйста, отправьте вашу геолокацию. Нажмите на кнопку "Отправить геолокацию" ниже.')
 
 @r.callback_query(Registration.role)
@@ -286,8 +285,6 @@ async def get_notifications(cb, state, db_session, user):
         await cb.message.edit_reply_markup(reply_markup=choose_notification_type(user.notification_types))
 
 
-
-
 @r.message(Registration.country)
 @r.message(Registration.juridical_type)
 @r.message(Registration.payment_types)
@@ -307,4 +304,5 @@ async def handle_unselected_location(msg: types.Message):
     Обработчик сообщений, который отвечает пользователю сообщением о необходимости выбора варианта из предложенных кнопок,
     если пользователь пытается отправить сообщение, не выбрав вариант.
     """
+    print(f"Handling unselected location message from user {msg.from_user.id}")
     await msg.answer('Для продолжения регистрации, пожалуйста, отправьте вашу геолокацию. Нажмите на кнопку "Отправить геолокацию" ниже.')

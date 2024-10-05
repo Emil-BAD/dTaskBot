@@ -418,7 +418,7 @@ async def get_notifications(cb, state, db_session, user):
     await cb.message.edit_reply_markup(reply_markup=None)
 
 
-@r.message(Registration.role)
+
 @r.message(Registration.country)
 @r.message(Registration.juridical_type)
 @r.message(Registration.payment_types)
@@ -431,16 +431,3 @@ async def handle_unselected_message(msg: types.Message):
     """
     await msg.answer('Пожалуйста, выберите вариант из предложенных кнопок.')
 
-
-@r.message(Registration.role)
-@r.message(Registration.country)
-@r.message(Registration.juridical_type)
-@r.message(Registration.payment_types)
-@r.message(Registration.prof_level)
-@r.message(Registration.notifications)
-async def handle_unselected_message(msg: types.Message):
-    """
-    Обработчик сообщений, который отвечает пользователю сообщением о необходимости выбора варианта из предложенных кнопок,
-    если пользователь пытается отправить сообщение, не выбрав вариант.
-    """
-    await msg.answer('Пожалуйста, выберите вариант из предложенных кнопок.')

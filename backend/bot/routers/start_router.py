@@ -114,7 +114,6 @@ async def get_location(msg: types.Message, state: FSMContext, db_session: Sessio
         reply_markup=choose_role_keyboard(user.roles)
     )
 
-
 @r.message(Registration.location)
 async def handle_unselected_location(msg: types.Message):
     """
@@ -122,7 +121,6 @@ async def handle_unselected_location(msg: types.Message):
     если пользователь пытается отправить сообщение, не выбрав вариант.
     """
     await msg.answer('Для продолжения регистрации, пожалуйста, отправьте вашу геолокацию. Нажмите на кнопку "Отправить геолокацию" ниже.')
-    
 
 
 from aiogram import Router, F, types
@@ -241,7 +239,6 @@ async def get_location(msg: types.Message, state: FSMContext, db_session: Sessio
         reply_markup=choose_role_keyboard(user.roles)
     )
 
-
 @r.message(Registration.location)
 async def handle_unselected_location(msg: types.Message):
     """
@@ -249,7 +246,6 @@ async def handle_unselected_location(msg: types.Message):
     если пользователь пытается отправить сообщение, не выбрав вариант.
     """
     await msg.answer('Для продолжения регистрации, пожалуйста, отправьте вашу геолокацию. Нажмите на кнопку "Отправить геолокацию" ниже.')
-
 
 @r.callback_query(Registration.role)
 async def get_role(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):

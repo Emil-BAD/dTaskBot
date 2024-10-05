@@ -113,14 +113,7 @@ async def get_location(msg: types.Message, state: FSMContext, db_session: Sessio
         'Вы успешно зарегистрированы. Пожалуйста, выберите базовую информацию о себе:',
         reply_markup=choose_role_keyboard(user.roles)
     )
-@r.message(Registration.location)
-async def handle_unselected_location(msg: types.Message):
-    """
-    Обработчик сообщений, который отвечает пользователю сообщением о необходимости выбора варианта из предложенных кнопок,
-    если пользователь пытается отправить сообщение, не выбрав вариант.
-    """
-    await msg.answer('Пожалуйста, отправьте вашу геолокацию, используя кнопку ниже.')
-
+    
 
 
 from aiogram import Router, F, types

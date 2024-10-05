@@ -114,14 +114,14 @@ async def get_location(msg: types.Message, state: FSMContext, db_session: Sessio
         reply_markup=choose_role_keyboard(user.roles)
     )
 
+
 @r.message(Registration.location)
 async def handle_unselected_location(msg: types.Message):
     """
     Обработчик сообщений, который отвечает пользователю сообщением о необходимости выбора варианта из предложенных кнопок,
     если пользователь пытается отправить сообщение, не выбрав вариант.
     """
-    print(f"Handling unselected location message from user {msg.from_user.id}")
-    await msg.answer('Для продолжения регистрации, пожалуйста, отправьте вашу геолокацию. Нажмите на кнопку "Отправить геолокацию" ниже.')
+    await msg.answer('Пожалуйста, отправьте вашу геолокацию, используя кнопку ниже.')
 
 @r.callback_query(Registration.role)
 async def get_role(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):
@@ -284,7 +284,8 @@ async def get_notifications(cb, state, db_session, user):
         db_session.commit()
         await cb.message.edit_reply_markup(reply_markup=choose_notification_type(user.notification_types))
 
-@r.message(Registration.location)
+
+@r.message(Registration.role)
 @r.message(Registration.country)
 @r.message(Registration.juridical_type)
 @r.message(Registration.payment_types)
@@ -296,13 +297,3 @@ async def handle_unselected_message(msg: types.Message):
     если пользователь пытается отправить сообщение, не выбрав вариант.
     """
     await msg.answer('Пожалуйста, выберите вариант из предложенных кнопок.')
-
-
-@r.message(Registration.location)
-async def handle_unselected_location(msg: types.Message):
-    """
-    Обработчик сообщений, который отвечает пользователю сообщением о необходимости выбора варианта из предложенных кнопок,
-    если пользователь пытается отправить сообщение, не выбрав вариант.
-    """
-    print(f"Handling unselected location message from user {msg.from_user.id}")
-    await msg.answer('Для продолжения регистрации, пожалуйста, отправьте вашу геолокацию. Нажмите на кнопку "Отправить геолокацию" ниже.')

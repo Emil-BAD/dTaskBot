@@ -121,8 +121,8 @@ async def handle_location(msg: types.Message, state: FSMContext, db_session: Ses
         message = await msg.answer(
             'Вы успешно зарегистрированы. Пожалуйста, выберите базовую информацию о себе:',
             reply_markup=choose_role_keyboard(user.roles)
-)
-await state.update_data(last_message={'text': message.text, 'reply_markup': message.reply_markup})
+        )
+        await state.update_data(last_message=message.message_id)
     else:
         # Если пользователь отправил сообщение, а не геолокацию
         data = await state.get_data()
@@ -141,10 +141,10 @@ async def get_role(cb: types.CallbackQuery, state: FSMContext, db_session: Sessi
             return
         await state.set_state(Registration.country)
         message = await cb.message.edit_text(
-        'Вы из России?',
+            'Вы из России?',
             reply_markup=choose_country()
         )
-        await state.update_data(last_message={'text': message.text, 'reply_markup': message.reply_markup})
+        await state.update_data(last_message=message.message_id)
     else:
         if RoleType[cb.data] in user.roles:
             user.roles.remove(RoleType[cb.data])

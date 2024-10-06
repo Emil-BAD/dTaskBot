@@ -53,26 +53,27 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
         db_session.commit()
         # состояние в ожидании номера
         await state.set_state(Registration.phone)
-        await msg.answer(
+        message = await msg.answer(
             'Добро пожаловать в Deadline bot! Для продолжения вам нужно зарегистрироваться.\n'
             'Для регистрации отправьте ваш номер телефона и геолокацию.',
             reply_markup=send_phone_number_keyboard()
         )
+        await state.update_data(last_message=message.message_id)
     else:
         if 'task' in msg.text:  # проверяем открывает ли пользователь ссылку заказа
             try:
                 task_id = int(msg.text.replace('/start task', ''))
                 task = db_session.query(Task).filter(Task.id == task_id).first()
                 if task:
-                    await msg.answer(
+                    message = await msg.answer(
                         f"<b>Задача</b>:  {task.title}\n\n"
                         f"<b>Описание задачи</b>: {task.description}\n\n"
                         f"<b>Бюджет</b>: {str(task.budget_from) + ' - ' + str(task.budget_to) + 'руб.' if task.budget_from else 'по договору'}\n"
                         f"<b>Срок в днях</b>: {task.deadline_days}\n"
                         f"<b>ТегиL</b>: {', '.join(task.tags)}\n",
                         reply_markup=open_task(task),
-
                     )
+                    await state.update_data(last_message=message.message_id)
                 else:
                     await msg.answer('Вы уже откликнулись')
             except ValueError:
@@ -87,17 +88,23 @@ async def get_phone(msg: types.Message, state: FSMContext, db_session: Session, 
     user.phone = msg.contact.phone_number
     db_session.commit()
     await state.set_state(Registration.location)
-    await msg.answer('Ваш номер записан.', reply_markup=types.ReplyKeyboardRemove())
-    await msg.answer('Теперь отправьте вашу геолокацию.', reply_markup=send_location_keyboard())
+    message = await msg.answer('Ваш номер записан.', reply_markup=types.ReplyKeyboardRemove())
+    await state.update_data(last_message=message.message_id)
+    message = await msg.answer('Теперь отправьте вашу геолокацию.', reply_markup=send_location_keyboard())
+    await state.update_data(last_message=message.message_id)
 
 
 @r.message(Registration.phone,)
-async def handle_unselected_phone(msg: types.Message):
+async def handle_unselected_phone(msg: types.Message, state: FSMContext):
     """
     Обработчик сообщений, который отвечает пользователю сообщением о необходимости выбора варианта из предложенных кнопок,
     если пользователь пытается отправить сообщение, не выбрав вариант.
     """
-    await msg.answer('Пожалуйста, отправьте ваш номер телефона, используя кнопку ниже.')
+    data = await state.get_data()
+    last_message_id = data.get('last_message')
+    if last_message_id:
+        await msg.answer('Пожалуйста, отправьте ваш номер телефона, используя кнопку ниже.')
+        await msg.bot.copy_message(msg.from_user.id, msg.from_user.id, last_message_id)
 
 
 @r.message(Registration.location)
@@ -111,13 +118,18 @@ async def handle_location(msg: types.Message, state: FSMContext, db_session: Ses
         m = await msg.answer(text='.', reply_markup=types.ReplyKeyboardRemove())
         await m.delete()
         await state.set_state(Registration.role)
-        await msg.answer(
+        message = await msg.answer(
             'Вы успешно зарегистрированы. Пожалуйста, выберите базовую информацию о себе:',
             reply_markup=choose_role_keyboard(user.roles)
         )
+        await state.update_data(last_message=message.message_id)
     else:
         # Если пользователь отправил сообщение, а не геолокацию
-        await msg.answer('Пожалуйста, отправьте вашу геолокацию, используя кнопку ниже.', reply_markup=send_location_keyboard())
+        data = await state.get_data()
+        last_message_id = data.get('last_message')
+        if last_message_id:
+            await msg.answer('Пожалуйста, отправьте вашу геолокацию, используя кнопку ниже.')
+            await msg.bot.copy_message(msg.from_user.id, msg.from_user.id, last_message_id)
 
 @r.callback_query(Registration.role)
 async def get_role(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):
@@ -128,10 +140,11 @@ async def get_role(cb: types.CallbackQuery, state: FSMContext, db_session: Sessi
             await cb.answer('⚠️Выберите хотя бы одну роль')
             return
         await state.set_state(Registration.country)
-        await cb.message.edit_text(
+        message = await cb.message.edit_text(
             'Вы из России?',
             reply_markup=choose_country()
         )
+        await state.update_data(last_message=message.message_id)
     else:
         if RoleType[cb.data] in user.roles:
             user.roles.remove(RoleType[cb.data])
@@ -147,10 +160,11 @@ async def get_country(cb: types.CallbackQuery, state: FSMContext, db_session: Se
     user.country = CountryType[cb.data]
     db_session.commit()
     await state.set_state(Registration.juridical_type)
-    await cb.message.edit_text(
+    message = await cb.message.edit_text(
         'Выберите свой юридический статус:',
         reply_markup=choose_juridical_type()
     )
+    await state.update_data(last_message=message.message_id)
 
 
 @r.callback_query(Registration.juridical_type)
@@ -159,10 +173,11 @@ async def get_juridical_type(cb: types.CallbackQuery, state: FSMContext, db_sess
     user.juridical_type = JuridicalType[cb.data]
     db_session.commit()
     await state.set_state(Registration.payment_types)
-    await cb.message.edit_text(
+    message = await cb.message.edit_text(
         'Какие виды оплат вам доступны?',
         reply_markup=choose_payment_types(user.payment_types)
     )
+    await state.update_data(last_message=message.message_id)
 
 
 @r.callback_query(Registration.payment_types)
@@ -173,10 +188,11 @@ async def get_payments(cb: types.CallbackQuery, state: FSMContext, db_session: S
             await cb.answer('⚠️Выберите хотя бы один способ оплаты')
             return
         await state.set_state(Registration.prof_level)
-        await cb.message.edit_text(
+        message = await cb.message.edit_text(
             'Ваш уровень компетенций по вашему мнению?',
             reply_markup=choose_prof_level()
         )
+        await state.update_data(last_message=message.message_id)
     else:
         if PaymentType[cb.data] in user.payment_types:
             user.payment_types.remove(PaymentType[cb.data])
@@ -192,7 +208,8 @@ async def get_prof_level(cb: types.CallbackQuery, state: FSMContext, db_session:
     user.prof_level = ProfessionalLevelType[cb.data]
     db_session.commit()
     await state.set_state(Registration.skills)
-    await cb.message.edit_text('А теперь пришлите через запятую навыки, которыми вы владеете👇', reply_markup=None)
+    message = await cb.message.edit_text('А теперь пришлите через запятую навыки, которыми вы владеете👇', reply_markup=None)
+    await state.update_data(last_message=message.message_id)
 
 
 @r.message(Registration.skills)
@@ -202,7 +219,8 @@ async def get_skills(msg: types.Message, state: FSMContext, db_session: Session,
     user.skills = skills
     db_session.commit()
     await state.set_state(Registration.bio)
-    await msg.answer('Пришлите описание о себе из любого сервиса или напишите с нуля👇')
+    message = await msg.answer('Пришлите описание о себе из любого сервиса или напишите с нуля👇')
+    await state.update_data(last_message=message.message_id)
 
 
 @r.message(Registration.bio)
@@ -211,10 +229,11 @@ async def get_bio(msg: types.Message, state: FSMContext, db_session: Session, us
     user.bio = msg.text
     db_session.commit()
     await state.set_state(Registration.notifications)
-    await msg.answer(
+    message = await msg.answer(
         'Готово. Выберите оповещения, которые будут приходить из системы:',
         reply_markup=choose_notification_type(user.notification_types)
     )
+    await state.update_data(last_message=message.message_id)
 
 
 async def new_user_notification(bot, user):
@@ -245,7 +264,7 @@ async def get_notifications(cb, state, db_session, user):
         await cb.message.delete()
         if user.is_registered:
             # если пользователь не новичок а просто перезаполняет профиль
-            await cb.bot.send_message(cb.from_user.id, 'Ваш профиль успешно заполнен.')
+                        await cb.bot.send_message(cb.from_user.id, 'Ваш профиль успешно заполнен.')
         else:
             # если новичок, отмечаем что уже зареган
             user.is_registered = True
@@ -287,9 +306,13 @@ async def get_notifications(cb, state, db_session, user):
 @r.message(Registration.payment_types)
 @r.message(Registration.prof_level)
 @r.message(Registration.notifications)
-async def handle_unselected_message(msg: types.Message):
+async def handle_unselected_message(msg: types.Message, state: FSMContext):
     """
     Обработчик сообщений, который отвечает пользователю сообщением о необходимости выбора варианта из предложенных кнопок,
     если пользователь пытается отправить сообщение, не выбрав вариант.
     """
-    await msg.answer('Пожалуйста, выберите вариант из предложенных кнопок.')
+    data = await state.get_data()
+    last_message_id = data.get('last_message')
+    if last_message_id:
+        await msg.answer('Пожалуйста, выберите вариант из предложенных кнопок.')
+        await msg.bot.copy_message(msg.from_user.id, msg.from_user.id, last_message_id)

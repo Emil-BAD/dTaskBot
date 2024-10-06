@@ -92,12 +92,17 @@ async def get_phone(msg: types.Message, state: FSMContext, db_session: Session, 
 
 
 @r.message(Registration.phone)
-async def handle_unselected_phone(msg: types.Message):
+async def handle_unselected_phone(msg: types.Message, state: FSMContext):
     """
     Обработчик сообщений, который отвечает пользователю сообщением о необходимости выбора варианта из предложенных кнопок,
     если пользователь пытается отправить сообщение, не выбрав вариант.
     """
     await msg.answer('Пожалуйста, отправьте ваш номер телефона, используя кнопку ниже.')
+    await msg.answer(
+        'Добро пожаловать в Deadline bot! Для продолжения вам нужно зарегистрироваться.\n'
+        'Для регистрации отправьте ваш номер телефона и геолокацию.',
+        reply_markup=send_phone_number_keyboard()
+    )
 
 
 @r.message(Registration.location)
@@ -116,12 +121,13 @@ async def get_location(msg: types.Message, state: FSMContext, db_session: Sessio
 
 
 @r.message(Registration.location)
-async def handle_unselected_location(msg: types.Message):
+async def handle_unselected_location(msg: types.Message, state: FSMContext):
     """
     Обработчик сообщений, который отвечает пользователю сообщением о необходимости выбора варианта из предложенных кнопок,
     если пользователь пытается отправить сообщение, не выбрав вариант.
     """
     await msg.answer('Пожалуйста, отправьте вашу геолокацию, используя кнопку ниже.')
+    await msg.answer('Теперь отправьте вашу геолокацию.', reply_markup=send_location_keyboard())
 
 @r.callback_query(Registration.role)
 async def get_role(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):
@@ -270,7 +276,7 @@ async def get_notifications(cb, state, db_session, user):
                 await state.clear()
                 await set_subscription(cb, state)
             else:
-                await state.clear()
+                                await state.clear()
                 await cb.bot.send_message(
                     cb.from_user.id,
                     'Для создания нового заказа отправьте команду /newtask'
@@ -291,9 +297,21 @@ async def get_notifications(cb, state, db_session, user):
 @r.message(Registration.payment_types)
 @r.message(Registration.prof_level)
 @r.message(Registration.notifications)
-async def handle_unselected_message(msg: types.Message):
+async def handle_unselected_message(msg: types.Message, state: FSMContext):
     """
     Обработчик сообщений, который отвечает пользователю сообщением о необходимости выбора варианта из предложенных кнопок,
     если пользователь пытается отправить сообщение, не выбрав вариант.
     """
-    await msg.answer('Пожалуйста, выберите вариант из предложенных кнопок.')
+    current_state = await state.get_state()
+    if current_state == Registration.phone:
+        await msg.answer('Пожалуйста, отправьте ваш номер телефона, используя кнопку ниже.')
+        await msg.answer(
+            'Добро пожаловать в Deadline bot! Для продолжения вам нужно зарегистрироваться.\n'
+            'Для регистрации отправьте ваш номер телефона и геолокацию.',
+            reply_markup=send_phone_number_keyboard()
+        )
+    elif current_state == Registration.location:
+        await msg.answer('Пожалуйста, отправьте вашу геолокацию, используя кнопку ниже.')
+        await msg.answer('Теперь отправьте вашу геолокацию.', reply_markup=send_location_keyboard())
+    else:
+        await msg.answer('Пожалуйста, выберите вариант из предложенных кнопок.')

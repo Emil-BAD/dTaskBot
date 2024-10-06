@@ -117,7 +117,7 @@ async def handle_location(msg: types.Message, state: FSMContext, db_session: Ses
         )
     else:
         # Если пользователь отправил сообщение, а не геолокацию
-        await msg.answer('Пожалуйста, отправьте вашу геолокацию, используя кнопку ниже.', reply_markup=location_keyboard())
+        await msg.answer('Пожалуйста, отправьте вашу геолокацию, используя кнопку ниже.', reply_markup=send_location_keyboard())
 
 @r.callback_query(Registration.role)
 async def get_role(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):

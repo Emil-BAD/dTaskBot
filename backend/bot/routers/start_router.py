@@ -91,7 +91,7 @@ async def get_phone(msg: types.Message, state: FSMContext, db_session: Session, 
     await msg.answer('Теперь отправьте вашу геолокацию.', reply_markup=send_location_keyboard())
 
 
-@r.message(Registration.phone)
+@r.message(Registration.phone, F.contact)
 async def handle_unselected_phone(msg: types.Message):
     """
     Обработчик сообщений, который отвечает пользователю сообщением о необходимости выбора варианта из предложенных кнопок,

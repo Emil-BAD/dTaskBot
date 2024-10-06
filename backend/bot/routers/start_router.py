@@ -103,19 +103,17 @@ async def handle_unselected_phone(msg: types.Message):
 @r.message(Registration.location)
 async def get_location(msg: types.Message, state: FSMContext, db_session: Session, user: User):
     """Получение геолокации и предложение выбрать роль"""
-    if msg.location:
-        user.location_latitude = msg.location.latitude
-        user.location_longitude = msg.location.longitude
-        db_session.commit()
-        m = await msg.answer(text='.', reply_markup=types.ReplyKeyboardRemove())
-        await m.delete()
-        await state.set_state(Registration.role)
-        await msg.answer(
-            'Вы успешно зарегистрированы. Пожалуйста, выберите базовую информацию о себе:',
-            reply_markup=choose_role_keyboard(user.roles)
-        )
-    else:
-        await msg.answer('Пожалуйста, отправьте вашу геолокацию, используя кнопку ниже.', reply_markup=location_keyboard())
+    user.location_latitude = msg.location.latitude
+    user.location_longitude = msg.location.longitude
+    db_session.commit()
+    m = await msg.answer(text='.', reply_markup=types.ReplyKeyboardRemove())
+    await m.delete()
+    await state.set_state(Registration.role)
+    await msg.answer(
+        'Вы успешно зарегистрированы. Пожалуйста, выберите базовую информацию о себе:',
+        reply_markup=choose_role_keyboard(user.roles)
+    )
+
 
 @r.message(Registration.location)
 async def handle_unselected_location(msg: types.Message):
@@ -123,8 +121,8 @@ async def handle_unselected_location(msg: types.Message):
     Обработчик сообщений, который отвечает пользователю сообщением о необходимости выбора варианта из предложенных кнопок,
     если пользователь пытается отправить сообщение, не выбрав вариант.
     """
-    await msg.answer('Пожалуйста, отправьте вашу геолокацию, используя кнопку ниже.', reply_markup=location_keyboard())
-    
+    await msg.answer('Пожалуйста, отправьте вашу геолокацию, используя кнопку ниже.')
+
 @r.callback_query(Registration.role)
 async def get_role(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):
     """Выбор ролей. Если нажали далее, переходим далее (выбор страны).

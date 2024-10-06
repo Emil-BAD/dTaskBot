@@ -99,7 +99,13 @@ async def handle_unselected_phone(msg: types.Message):
     """
     await msg.answer('Пожалуйста, отправьте ваш номер телефона, используя кнопку ниже.')
 
-
+@r.message(Registration.location)
+async def handle_unselected_location(msg: types.Message):
+    """
+    Обработчик сообщений, который отвечает пользователю сообщением о необходимости выбора варианта из предложенных кнопок,
+    если пользователь пытается отправить сообщение, не выбрав вариант.
+    """
+    await msg.answer('Пожалуйста, отправьте вашу геолокацию, используя кнопку ниже.')
 @r.message(Registration.location)
 async def get_location(msg: types.Message, state: FSMContext, db_session: Session, user: User):
     """Получение геолокации и предложение выбрать роль"""
@@ -115,13 +121,7 @@ async def get_location(msg: types.Message, state: FSMContext, db_session: Sessio
     )
 
 
-@r.message(Registration.location)
-async def handle_unselected_location(msg: types.Message):
-    """
-    Обработчик сообщений, который отвечает пользователю сообщением о необходимости выбора варианта из предложенных кнопок,
-    если пользователь пытается отправить сообщение, не выбрав вариант.
-    """
-    await msg.answer('Пожалуйста, отправьте вашу геолокацию, используя кнопку ниже.')
+
 
 @r.callback_query(Registration.role)
 async def get_role(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):

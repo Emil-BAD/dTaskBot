@@ -33,8 +33,7 @@ build_frontend:
     - cd frontend/
     - yarn install
   script:
-    - export DISABLE_ESLINT_PLUGIN=true REACT_APP_DTASKBOT_API_URL="$REACT_APP_DTASKBOT_API_URL" REACT_APP_BOT_URL="$BOT_ADDRESS"
-    - yarn build
+    - DISABLE_ESLINT_PLUGIN=true REACT_APP_DTASKBOT_API_URL="$REACT_APP_DTASKBOT_API_URL" REACT_APP_BOT_URL="$BOT_ADDRESS" yarn build
   artifacts:
     paths:
       - frontend/build/

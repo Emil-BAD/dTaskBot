@@ -77,9 +77,9 @@ async def get_deadline(msg: types.Message, state, db_session, user):
             f'Дата регистрации: {user.created_at}\n\n'
             f'<b>Срок</b>: {data["deadline_days"]} {days_word}\n'
             f'<b>Бюджет</b>: {data["budget"]} руб.\n\n'
-            f'Отклики по данной задаче: {loader.URL}/offers/client?token={offer.task.author.token}&task_id={offer.task_id}\n\n'
-            f'Отклик по всем задачам: <a href="{loader.URL}/offers/client?token={offer.task.author.token}">тут</a>\n'
-            f'Все ваши задачи: <a href="{loader.URL}/tasks/client?token={offer.task.author.token}">тут</a>\n'
+            f'Отклики по данной задаче: {loader.URL}/offers?token={offer.task.author.token}&task_id={offer.task_id}\n\n'
+            f'Отклик по всем задачам: <a href="{loader.URL}/offers?token={offer.task.author.token}">тут</a>\n'
+            f'Все ваши задачи: <a href="{loader.URL}/tasks?token={offer.task.author.token}">тут</a>\n'
             f'API-документация: <a href="{loader.URL}/docs">тут</a>\n\n'
             f'Ваш токен: <code>{offer.task.author.token}</code>\n\n',
             reply_markup=task_offer_keyboard_for_author(offer),

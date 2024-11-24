@@ -202,81 +202,6 @@ class User(Base):
     :param reff_telegram_id: айди реферера в телеграм, если он есть
     :param bio: описание пользователя
     :param phone: номер телефона пользователя
-    :param roles: роли (исполнитель или клиент)
-    :param country: страна, из России или не из России
-    :param juridical_type: тип лица (юрлицо, физлицо)
-    :param payment_types: типы платежей доступные пользователю
-    :param prof_level: проф уровень пользователя (джуниор, миддл, сеньеор)
-    :param skills: навыки пользователя
-    :param notification_types: типы уведомлений на которых подписался пользователь
-    :param is_registered: проверка о заполнении пользователем формы
-    :param free_task_period: дата до которой пользователь может бесплатно размещать задачи
-    :param banned_until: дата до которой пользователь заблокирован в боте
-    :param created_at: дата регистрации пользователя в базе
-    :param updated_at: дата последнего изменения пользователя
-    :param chat_id: идентификатор чата пользователя
-    """
-    __tablename__ = 'users'
-
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    token = Column(UUID(as_uuid=True), default=uuid.uuid1)
-    telegram_id = Column(BigInteger)
-    username = Column(String, nullable=True)
-    full_name = Column(String)
-    reff_telegram_id = Column(Integer, nullable=True)
-    bio = Column(String, nullable=True)
-    phone = Column(String, nullable=True)
-    roles = Column(MutableList.as_mutable(ARRAY(Enum(RoleType, create_constraint=False, native_enum=False))), default=[])
-    country = Column(Enum(CountryType), nullable=True)
-    juridical_type = Column(Enum(JuridicalType), nullable=True)
-    payment_types = Column(MutableList.as_mutable(ARRAY(Enum(PaymentType, create_constraint=False, native_enum=False))), default=[])
-    prof_level = Column(Enum(ProfessionalLevelType), nullable=True)
-    skills = Column(MutableList.as_mutable(ARRAY(String)), nullable=True)
-    is_registered = Column(Boolean, default=False)
-    is_dead = Column(Boolean, default=False)
-    has_windows_client = Column(Boolean, default=False)
-    notification_types = Column(MutableList.as_mutable(ARRAY(Enum(NotificationType, create_constraint=False, native_enum=False))), default=[])
-    free_task_period = Column(DateTime, nullable=True)
-    banned_until = Column(DateTime, nullable=True)
-    registered_at = Column(DateTime, nullable=True)
-    created_at = Column(DateTime, default=datetime.now)
-    updated_at = Column(DateTime, onupdate=datetime.now)
-    chat_id = Column(BigInteger, nullable=True)  # Добавляем поле для хранения идентификатора чата
-
-    @hybrid_property
-    def completed_tasks_count(self):
-        return len([t for t in self.my_freelancer_tasks if t.status == TaskStatusType.COMPLETED])
-
-    @completed_tasks_count.expression
-    def completed_tasks_count(cls):
-        return (
-            select([func.count(Task.id)]).where(and_(
-                Task.freelancer_id == cls.id, Task.status == TaskStatusType.COMPLETED)).label(
-                'completed_tasks_count')
-        )
-
-    @hybrid_property
-    def days_in_service(self):
-        return (datetime.now()-self.created_at).days
-
-    @days_in_service.expression
-    def days_in_service(cls):
-        return (
-            select([func.datediff(text('day'), datetime.now(), cls.created_at)])
-        )
-
-    def __str__(self):
-        return f'<User:{self.id} {"@" + self.username if self.username else ""} {self.full_name}>'
-    """
-    Модель пользователя
-
-    :param token: токен пользователя для доступа в апи
-    :param telegram_id: айди пользователя в телеграм
-    :param username: имя пользователя в телеграм
-    :param full_name: полное имя пользователя в телеграм
-    :param reff_telegram_id: айди реферера в телеграм, если он есть
-    :param bio: описание пользователя
-    :param phone: номер телефона пользователя
     :param location_latitude: первое число координат геолокации пользователя
     :param location_longitude: второе число координат геолокации пользователя
     :param roles: роли (исполнитель или клиент)
@@ -291,6 +216,7 @@ class User(Base):
     :param banned_until: дата до которой пользователь заблокирован в боте
     :param created_at: дата регистрации пользователя в базе
     :param updated_at: дата последнего изменения пользователя
+    :param chat_id: идентификатор чата пользователя
     """
     __tablename__ = 'users'
 
@@ -319,6 +245,7 @@ class User(Base):
     registered_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
+    chat_id = Column(BigInteger, nullable=True)  # Добавляем поле для хранения идентификатора чата
 
     @hybrid_property
     def completed_tasks_count(self):

@@ -7,7 +7,6 @@ class Registration(StatesGroup):
 
     Attributes:
         phone (State): ожидание номера телефона
-        location (State): ожидание геолокации
         role (State): ожидание выбора ролей
         country (State): ожидание выбора страны
         juridical_type (State): ожидание выбор юр. статуса
@@ -18,7 +17,6 @@ class Registration(StatesGroup):
         notifications (State): ожидание выбора типов уведомлений
     """
     phone = State()
-    location = State()
     role = State()
     country = State()
     juridical_type = State()

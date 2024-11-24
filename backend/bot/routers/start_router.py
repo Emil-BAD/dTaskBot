@@ -55,7 +55,7 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
         await state.set_state(Registration.phone)
         message = await msg.answer(
             'Добро пожаловать в Deadline bot! Для продолжения вам нужно зарегистрироваться.\n'
-            'Для регистрации отправьте ваш номер телефона и геолокацию.',
+            'Для регистрации отправьте ваш номер телефона.',
             reply_markup=send_phone_number_keyboard()
         )
         await state.update_data(last_message={'text': message.text, 'reply_markup': message.reply_markup})
@@ -84,13 +84,16 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
 
 @r.message(Registration.phone, F.contact)
 async def get_phone(msg: types.Message, state: FSMContext, db_session: Session, user: User):
-    """Получение номера телефона и запрос геолокации"""
+    """Получение номера телефона и переход к выбору роли"""
     user.phone = msg.contact.phone_number
     db_session.commit()
-    await state.set_state(Registration.location)
+    await state.set_state(Registration.role)
     message = await msg.answer('Ваш номер записан.', reply_markup=types.ReplyKeyboardRemove())
     await state.update_data(last_message={'text': message.text, 'reply_markup': message.reply_markup})
-    message = await msg.answer('Теперь отправьте вашу геолокацию.', reply_markup=send_location_keyboard())
+    message = await msg.answer(
+        'Вы успешно зарегистрированы. Пожалуйста, выберите базовую информацию о себе:',
+        reply_markup=choose_role_keyboard(user.roles)
+    )
     await state.update_data(last_message={'text': message.text, 'reply_markup': message.reply_markup})
 
 
@@ -106,30 +109,6 @@ async def handle_unselected_phone(msg: types.Message, state: FSMContext):
         await msg.answer('Пожалуйста, отправьте ваш номер телефона, используя кнопку ниже.')
         await msg.answer(last_message['text'], reply_markup=last_message['reply_markup'])
 
-
-@r.message(Registration.location)
-async def handle_location(msg: types.Message, state: FSMContext, db_session: Session, user: User):
-    """Обработчик сообщений для получения геолокации и предложения выбрать роль"""
-    if msg.location:
-        # Если пользователь отправил геолокацию
-        user.location_latitude = msg.location.latitude
-        user.location_longitude = msg.location.longitude
-        db_session.commit()
-        m = await msg.answer(text='.', reply_markup=types.ReplyKeyboardRemove())
-        await m.delete()
-        await state.set_state(Registration.role)
-        message = await msg.answer(
-            'Вы успешно зарегистрированы. Пожалуйста, выберите базовую информацию о себе:',
-            reply_markup=choose_role_keyboard(user.roles)
-        )
-        await state.update_data(last_message={'text': message.text, 'reply_markup': message.reply_markup})
-    else:
-        # Если пользователь отправил сообщение, а не геолокацию
-        data = await state.get_data()
-        last_message = data.get('last_message')
-        if last_message:
-            await msg.answer('Пожалуйста, отправьте вашу геолокацию, используя кнопку ниже.')
-            await msg.answer(last_message['text'], reply_markup=last_message['reply_markup'])
 
 @r.callback_query(Registration.role)
 async def get_role(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):

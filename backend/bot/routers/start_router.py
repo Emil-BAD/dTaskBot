@@ -1,7 +1,7 @@
 from aiogram import Router, F, types
 from aiogram.fsm.context import FSMContext
 from sqlalchemy.orm.session import Session
-from datetime import timedelta
+from datetime import timedelta, datetime
 from db.crud import CommonCRUDOperations as crud
 from bot.keyboards.start_keyboards import *
 from bot.states.start_states import *
@@ -12,11 +12,14 @@ r = Router(name='start_router')
 
 
 @r.message(F.text.startswith('/start'))
-async def start_handler(msg: types.Message, state: FSMContext, db_session: Session, user: User):
+async def start_handler(msg: types.Message, state: FSMContext, db_session: Session):
     """
     Приветствие и запрос телефона номера для регистрации. Если юзер уже в системе, просто главное меню.
     Если юзер в системе, но не заполнил свои данные (is_registered = False), предлагаем заполнить.
     """
+    context = 'chat' if msg.chat.type == 'group' else 'private'
+    user = db_session.query(User).filter(User.telegram_id == msg.from_user.id, User.context == context).first()
+
     if not user or not user.is_registered:
         await state.update_data(open_task=None)
         if not user:
@@ -24,7 +27,8 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
                 telegram_id=msg.from_user.id,
                 username=msg.from_user.username,
                 full_name=msg.from_user.full_name,
-                chat_id=msg.chat.id  # Добавляем идентификатор чата
+                chat_id=msg.chat.id,  # Добавляем идентификатор чата
+                context=context  # Добавляем контекст
             )
             db_session.add(user)
         if 'ref' in msg.text:  # проверяем, есть ли в команде старт айди реферера
@@ -84,8 +88,10 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
 
 
 @r.message(Registration.phone, F.contact)
-async def get_phone(msg: types.Message, state: FSMContext, db_session: Session, user: User):
+async def get_phone(msg: types.Message, state: FSMContext, db_session: Session):
     """Получение номера телефона и переход к выбору роли"""
+    context = 'chat' if msg.chat.type == 'group' else 'private'
+    user = db_session.query(User).filter(User.telegram_id == msg.from_user.id, User.context == context).first()
     user.phone = msg.contact.phone_number
     user.chat_id = msg.chat.id  # Обновляем идентификатор чата
     db_session.commit()
@@ -113,9 +119,12 @@ async def handle_unselected_phone(msg: types.Message, state: FSMContext):
 
 
 @r.callback_query(Registration.role)
-async def get_role(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):
+async def get_role(cb: types.CallbackQuery, state: FSMContext, db_session: Session):
     """Выбор ролей. Если нажали далее, переходим далее (выбор страны).
     Если нажали другую кнопку, значит выбрали роль или отменили выбор"""
+    context = 'chat' if cb.message.chat.type == 'group' else 'private'
+    user = db_session.query(User).filter(User.telegram_id == cb.from_user.id, User.context == context).first()
+
     if cb.data == 'next':
         if not user.roles:
             await cb.answer('⚠️Выберите хотя бы одну роль')
@@ -136,8 +145,10 @@ async def get_role(cb: types.CallbackQuery, state: FSMContext, db_session: Sessi
 
 
 @r.callback_query(Registration.country)
-async def get_country(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):
+async def get_country(cb: types.CallbackQuery, state: FSMContext, db_session: Session):
     """Получение страны (из РФ или нет), предложение выбрать юр статус"""
+    context = 'chat' if cb.message.chat.type == 'group' else 'private'
+    user = db_session.query(User).filter(User.telegram_id == cb.from_user.id, User.context == context).first()
     user.country = CountryType[cb.data]
     db_session.commit()
     await state.set_state(Registration.juridical_type)
@@ -149,8 +160,10 @@ async def get_country(cb: types.CallbackQuery, state: FSMContext, db_session: Se
 
 
 @r.callback_query(Registration.juridical_type)
-async def get_juridical_type(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):
+async def get_juridical_type(cb: types.CallbackQuery, state: FSMContext, db_session: Session):
     """Получение юр.статуса и выбор среди оплат. Так же как и при выборе ролей"""
+    context = 'chat' if cb.message.chat.type == 'group' else 'private'
+    user = db_session.query(User).filter(User.telegram_id == cb.from_user.id, User.context == context).first()
     user.juridical_type = JuridicalType[cb.data]
     db_session.commit()
     await state.set_state(Registration.payment_types)
@@ -162,8 +175,10 @@ async def get_juridical_type(cb: types.CallbackQuery, state: FSMContext, db_sess
 
 
 @r.callback_query(Registration.payment_types)
-async def get_payments(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):
+async def get_payments(cb: types.CallbackQuery, state: FSMContext, db_session: Session):
     """Закрепление способов оплаты и предложение выбрать проф. уровень"""
+    context = 'chat' if cb.message.chat.type == 'group' else 'private'
+    user = db_session.query(User).filter(User.telegram_id == cb.from_user.id, User.context == context).first()
     if cb.data == 'next':
         if not user.payment_types:
             await cb.answer('⚠️Выберите хотя бы один способ оплаты')
@@ -184,8 +199,10 @@ async def get_payments(cb: types.CallbackQuery, state: FSMContext, db_session: S
 
 
 @r.callback_query(Registration.prof_level)
-async def get_prof_level(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):
+async def get_prof_level(cb: types.CallbackQuery, state: FSMContext, db_session: Session):
     """Получение проф. уровня и предложение отправить список навыков"""
+    context = 'chat' if cb.message.chat.type == 'group' else 'private'
+    user = db_session.query(User).filter(User.telegram_id == cb.from_user.id, User.context == context).first()
     user.prof_level = ProfessionalLevelType[cb.data]
     db_session.commit()
     await state.set_state(Registration.skills)
@@ -194,8 +211,10 @@ async def get_prof_level(cb: types.CallbackQuery, state: FSMContext, db_session:
 
 
 @r.message(Registration.skills)
-async def get_skills(msg: types.Message, state: FSMContext, db_session: Session, user: User):
+async def get_skills(msg: types.Message, state: FSMContext, db_session: Session):
     """Получение списка навыков и предложение дать описание"""
+    context = 'chat' if msg.chat.type == 'group' else 'private'
+    user = db_session.query(User).filter(User.telegram_id == msg.from_user.id, User.context == context).first()
     skills = [skill.replace(' ', '') for skill in msg.text.split(',')]
     user.skills = skills
     db_session.commit()
@@ -205,8 +224,10 @@ async def get_skills(msg: types.Message, state: FSMContext, db_session: Session,
 
 
 @r.message(Registration.bio)
-async def get_bio(msg: types.Message, state: FSMContext, db_session: Session, user: User):
+async def get_bio(msg: types.Message, state: FSMContext, db_session: Session):
     """Получение описания и предложение выбрать тип уведомлений"""
+    context = 'chat' if msg.chat.type == 'group' else 'private'
+    user = db_session.query(User).filter(User.telegram_id == msg.from_user.id, User.context == context).first()
     user.bio = msg.text
     db_session.commit()
     await state.set_state(Registration.notifications)
@@ -235,9 +256,11 @@ async def new_user_notification(bot, user):
 
 
 @r.callback_query(Registration.notifications)
-async def get_notifications(cb, state, db_session, user):
+async def get_notifications(cb, state, db_session):
     """Получение типов уведомлений (такой же множественный выбор как при выборе ролей и оплат).
     Последний этап регистрации после которого уже функционал бота"""
+    context = 'chat' if cb.message.chat.type == 'group' else 'private'
+    user = db_session.query(User).filter(User.telegram_id == cb.from_user.id, User.context == context).first()
     if cb.data == 'next':
         if not user.notification_types:
             await cb.answer('⚠️Выберите хотя бы один способ оплаты')

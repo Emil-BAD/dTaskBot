@@ -217,6 +217,7 @@ class User(Base):
     :param created_at: дата регистрации пользователя в базе
     :param updated_at: дата последнего изменения пользователя
     :param chat_id: идентификатор чата пользователя
+    :param context: контекст (чат или личная переписка)
     """
     __tablename__ = 'users'
 
@@ -246,6 +247,7 @@ class User(Base):
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
     chat_id = Column(BigInteger, nullable=True)  # Добавляем поле для хранения идентификатора чата
+    context = Column(Enum('chat', 'private', name='context_type'), nullable=True)  # Добавляем поле для хранения контекста
 
     @hybrid_property
     def completed_tasks_count(self):

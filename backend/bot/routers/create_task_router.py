@@ -12,10 +12,17 @@ r = Router(name='create_task_router')
 
 
 @r.message(Command('newtask'))
-async def newtask_handler(msg, state):
+async def newtask_handler(msg, state, db_session):
     """
     Триггер на команду /newtask. Начинает форму заполнения нового заказа с заголовка.
     """
+    context = 'chat' if msg.chat.type == 'group' else 'private'
+    user = db_session.query(User).filter(User.telegram_id == msg.from_user.id, User.context == context).first()
+
+    if not user or not user.is_registered:
+        await msg.answer('Пожалуйста, зарегистрируйтесь, чтобы создать новую задачу.')
+        return
+
     await state.set_state(CreateTaskState.title)
     await msg.answer(
         'Дайте заголовок вашей задаче.'
@@ -139,8 +146,11 @@ async def confirm_task_handler(cb, state, db_session, user):
     """
     Метод для обработки подтверждения. В случае подтверждения заказа создает заказ и отправляет на рассылку. В случае сброса, сбрасывает
     """
+    context = 'chat' if cb.message.chat.type == 'group' else 'private'
+    user = db_session.query(User).filter(User.telegram_id == cb.from_user.id, User.context == context).first()
+
     if cb.data == 'confirm':
-        await state.update_data(chat_id=cb.message.chat.id)
+        await state.update_data(chat_id=cb.message.chat.id, context=context)
         state_data = await state.get_data()
         task = Task(
             author_id=user.id,

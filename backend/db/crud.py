@@ -1,6 +1,6 @@
 from typing import Type, List
 
-from sqlalchemy import or_, and_
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from .models import *
@@ -95,40 +95,3 @@ class CommonCRUDOperations:
     @staticmethod
     def get_contract_by_id(session: Session, contract_id) -> Type[Contract] | None:
         return session.query(Contract).where(Contract.id == contract_id).first()
-
-    @staticmethod
-    def get_user_by_telegram_id_and_context(session: Session, telegram_id: int, context: str) -> Type[User] | None:
-        return session.query(User).where(
-            and_(
-                User.telegram_id == telegram_id,
-                User.context == context
-            )
-        ).first()
-
-    @staticmethod
-    def create_task(session: Session, **kwargs) -> Task:
-        task = Task(**kwargs)
-        session.add(task)
-        session.commit()
-
-        return task
-
-    @staticmethod
-    def get_task_by_id(session: Session, task_id) -> Type[Task] | None:
-        return session.query(Task).where(Task.id == task_id).first()
-
-    @staticmethod
-    def get_tasks_by_user_id(session: Session, user_id) -> list[Type[Task]]:
-        return session.query(Task).where(Task.author_id == user_id).all()
-
-    @staticmethod
-    def get_tasks_by_context(session: Session, context: str) -> list[Type[Task]]:
-        return session.query(Task).where(Task.context == context).all()
-
-    @staticmethod
-    def get_offers_by_context(session: Session, context: str) -> list[Type[Offer]]:
-        return session.query(Offer).join(Task).where(Task.context == context).all()
-
-    @staticmethod
-    def get_contracts_by_context(session: Session, context: str) -> list[Type[Contract]]:
-        return session.query(Contract).join(Task).where(Task.context == context).all()

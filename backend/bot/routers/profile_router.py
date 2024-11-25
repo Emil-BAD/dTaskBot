@@ -88,16 +88,12 @@ async def get_settings(msg, user: User):
 
 
 @r.callback_query(F.data == 'restart_register')
-async def get_register_restart(cb, state, db_session):
+async def get_register_restart(cb, state):
     """
     Реагирует на коллбек перезаполнения
     :param cb: коллбек
     :param state: состояние
-    :param db_session: сессия БД
     """
-    context = 'chat' if cb.message.chat.type == 'group' else 'private'
-    user = db_session.query(User).filter(User.telegram_id == cb.from_user.id, User.context == context).first()
-
     await state.set_state(Registration.phone)
     await cb.message.edit_reply_markup(None)
     await cb.bot.send_message(

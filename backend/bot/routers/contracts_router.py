@@ -11,14 +11,12 @@ from sqlalchemy.orm import Session
 r = Router()
 
 
+
 @r.message(Command('contracts'))
 async def active_contract(msg: types.Message, db_session: Session, user: User):
     """
     Команда управления контрактами, пока выдает только последний активный контракт.
     """
-    context = 'chat' if msg.chat.type == 'group' else 'private'
-    user = db_session.query(User).filter(User.telegram_id == msg.from_user.id, User.context == context).first()
-
     contracts = crud.get_contracts_by_user_id(session=db_session, user_id=user.id)
     contracts_active_flags = False
     for contract in contracts:

@@ -5,7 +5,7 @@ import loader
 from bot.states.subscription_states import SubscriptionState
 from bot.keyboards.subscription_keyboards import *
 
-from db.models import Subscription, SubscriptionType, SubscriptionStatusType, User
+from db.models import Subscription, SubscriptionType, SubscriptionStatusType
 
 import aio_pika
 
@@ -176,13 +176,10 @@ async def get_budget_cb(cb, state):
 
 
 @r.callback_query(SubscriptionState.subscription_type)
-async def get_subscription_type(cb, state, db_session):
+async def get_subscription_type(cb, state, db_session, user):
     """
     Получаем тип подписки и создаем подписку в базе. Потом отправляем сообщение в консюмер поиска заказов
     """
-    context = 'chat' if cb.message.chat.type == 'group' else 'private'
-    user = db_session.query(User).filter(User.telegram_id == cb.from_user.id, User.context == context).first()
-
     # создание экземпляра подписки
     data = await state.get_data()
     subscription = Subscription(

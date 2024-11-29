@@ -55,7 +55,7 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
 
         # Сообщение заказчику
         await cb.bot.send_message(
-            contract.task.telegram_id,
+            contract.task.author.telegram_id,
             f"<b>Задача выполнена</b>.\n\n"
             f"<b>Название задачи</b>:  {contract.task.title}\n\n"
             f"<b>Описание задачи</b>:  {contract.task.description}\n\n"
@@ -66,7 +66,7 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
         )
     if status == "cancel":
         await cb.bot.send_message(
-            contract.task.telegram_id,
+            contract.task.author.telegram_id,
             f"<b>Исполнитель отклонил задачу</b>.\n\n"
             f"<b>Название задачи</b>:  {contract.task.title}\n"
             f"<b>Описание задачи</b>:  {contract.task.description}\n\n"

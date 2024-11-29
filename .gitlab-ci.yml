@@ -5,7 +5,8 @@ stages:
 
 build_docker:
   stage: docker
-  only: main
+  only:
+    - main
   tags:
     - main-runner
   before_script:
@@ -16,7 +17,8 @@ build_docker:
 
 build_frontend:
   stage: frontend
-  only: main
+  only:
+    - main
   tags:
     - main-runner
   cache:
@@ -34,7 +36,8 @@ build_frontend:
 
 deploy_frontend:
   stage: frontend
-  only: main
+  only:
+   - main
   tags:
     - main-runner
   needs:
@@ -49,7 +52,8 @@ deploy_frontend:
 
 conf_nginx:
   stage: nginx
-  only: main
+  only:
+    - main
   tags:
     - main-runner
   rules:

@@ -1,6 +1,7 @@
 from aiogram import BaseMiddleware
 from db.database import SessionLocal
 from db.models import User
+from aiogram.types import Message, CallbackQuery
 
 
 class DefaultMiddleware(BaseMiddleware):
@@ -18,7 +19,11 @@ class DefaultMiddleware(BaseMiddleware):
         :return: None
         """
         with SessionLocal() as session:
-            user = session.query(User).filter(User.telegram_id == event.from_user.id).first()
+            if isinstance(event, Message):
+                user = session.query(User).filter(User.telegram_id == event.chat.id).first()
+            elif isinstance(event, CallbackQuery):
+                user = session.query(User).filter(User.telegram_id == event.message.chat.id).first()
+
             data['db_session'] = session
             data['user'] = user
             await handler(event, data)

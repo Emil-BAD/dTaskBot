@@ -24,7 +24,6 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
                 telegram_id=msg.from_user.id,
                 username=msg.from_user.username,
                 full_name=msg.from_user.full_name,
-                chat_id=msg.chat.id  # Добавляем идентификатор чата
             )
             db_session.add(user)
         if 'ref' in msg.text:  # проверяем, есть ли в команде старт айди реферера
@@ -86,7 +85,6 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
 async def get_phone(msg: types.Message, state: FSMContext, db_session: Session, user: User):
     """Получение номера телефона и переход к выбору роли"""
     user.phone = msg.contact.phone_number
-    user.chat_id = msg.chat.id  # Обновляем идентификатор чата
     db_session.commit()
     await state.set_state(Registration.role)
     message = await msg.answer('Ваш номер записан.', reply_markup=types.ReplyKeyboardRemove())

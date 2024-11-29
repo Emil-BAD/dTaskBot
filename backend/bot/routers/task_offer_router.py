@@ -14,11 +14,10 @@ r = Router()
 
 @r.callback_query(F.data.startswith('make_offer'))
 async def make_offer_handler(cb, state, db_session, user):
-
     task_id = int(cb.data.replace('make_offer:', ''))
     offers = crud.get_offer_by_task_id(session=db_session, task_id=task_id)
 
-    if not offers or offers.task.author.telegram_id != user.telegram_id:
+    if not offers or offers.author.telegram_id != user.telegram_id:
         await state.update_data(task_id=task_id)
         await state.set_state(MakeOfferState.description)
         await cb.message.edit_reply_markup(None)
@@ -68,7 +67,7 @@ async def get_deadline(msg: types.Message, state, db_session, user):
             days_word = "дней"
 
         await msg.bot.send_message(
-            offer.task.chat_id,
+            offer.task.author.telegram_id,
             f'<b>У вас новый отклик на задачу!</b>\n\n'
             f'<b>Название задачи</b>:  {offer.task.title}\n\n'
             f'<b>Описание задачи</b>: {data["description"]}\n\n'
@@ -132,7 +131,7 @@ async def get_budget(msg, state, db_session, bot):
 
 
 @r.callback_query(F.data.startswith('finish_apply_offer:'))
-async def apply_offer_handler(cb, state, db_session, user, bot):
+async def apply_offer_handler(cb, db_session, user, bot):
     offer_id = int(cb.data.split(':')[1])
     status = cb.data.split(':')[2]
     if status == "apply":
@@ -185,6 +184,6 @@ async def apply_offer_handler(cb, state, db_session, user, bot):
         await cb.message.answer(
             "Ваш договор успешно подписан, приступайте к задаче, как сделаете задачу, нажмите по кнопке сдать работу. Ваша задача уже появилась в вашем windows-приложении как новая задача. Нажмите на запуск в приложении, когда начнете делать задачу.")
         await bot.send_message(
-            offer.task.chat_id,
+            offer.author.telegram_id,
             f'Договор подписан {offer.task.title}'
         )

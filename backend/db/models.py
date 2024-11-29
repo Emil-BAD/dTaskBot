@@ -243,9 +243,9 @@ class User(Base):
     free_task_period = Column(DateTime, nullable=True)
     banned_until = Column(DateTime, nullable=True)
     registered_at = Column(DateTime, nullable=True)
+    owner_id = Column(BigInteger)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
-    chat_id = Column(BigInteger, nullable=True)  # Добавляем поле для хранения идентификатора чата
 
     @hybrid_property
     def completed_tasks_count(self):
@@ -271,7 +271,6 @@ class User(Base):
 
     def __str__(self):
         return f'<User:{self.id} {"@" + self.username if self.username else ""} {self.full_name}>'
-
 
 class Distribution(Base):
     """
@@ -409,7 +408,6 @@ class Task(Base):
     author_id = Column(Integer, ForeignKey('users.id'))
     author = relationship('User', backref='my_tasks', foreign_keys=[author_id])
     title = Column(String(100))
-    chat_id = Column(BigInteger, nullable=True)
     description = Column(String(5000))
     budget_from = Column(Integer, nullable=True)
     budget_to = Column(Integer, nullable=True)

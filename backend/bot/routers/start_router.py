@@ -74,7 +74,6 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
                         f"<b>ТегиL</b>: {', '.join(task.tags)}\n",
                         reply_markup=open_task(task),
                     )
-                    await state.update_data(last_message={'text': message.text, 'reply_markup': message.reply_markup})
                 else:
                     await msg.answer('Вы уже откликнулись')
             except ValueError:

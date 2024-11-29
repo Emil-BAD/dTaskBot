@@ -52,8 +52,6 @@ deploy_frontend:
 
 conf_nginx:
   stage: nginx
-  only:
-    - main
   tags:
     - main-runner
   rules:

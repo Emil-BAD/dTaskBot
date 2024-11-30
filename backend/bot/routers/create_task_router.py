@@ -16,6 +16,7 @@ async def newtask_handler(msg, state):
     """
     Триггер на команду /newtask. Начинает форму заполнения нового заказа с заголовка.
     """
+    await state.clear()
     await state.set_state(CreateTaskState.title)
     await msg.answer(
         'Дайте заголовок вашей задаче.'
@@ -141,6 +142,7 @@ async def confirm_task_handler(cb, state, db_session, user):
     """
     if cb.data == 'confirm':
         state_data = await state.get_data()
+        print(state_data)
         task = Task(
             author_id=user.id,
             **state_data

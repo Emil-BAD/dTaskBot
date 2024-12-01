@@ -64,7 +64,8 @@ async def get_push_message(msg):
     Запуск режима настройки оповещений с команды
     :param msg: сообщение
     """
-    await get_push(msg)
+    if msg.chat.type == 'private':
+        await get_push(msg)
 
 
 @r.message(filters.Command('settings'))
@@ -74,17 +75,18 @@ async def get_settings(msg, user: User):
     :param msg: объект сообщения
     :param user: пользователь в БД
     """
-    await msg.answer(
-        f'<b>{user.full_name}</b>\n\n'
-        f'Роль: <b>{", ".join([role.value for role in user.roles])}</b>\n'
-        f'Номер: <b>{user.phone}</b>\n'
-        f'Из России: <b>{"да" if user.country == CountryType.RUSSIA else "нет"}</b>\n'
-        f'Юридический статус: <b>{user.juridical_type.value}</b>\n'
-        f'Проф. уровень: <b>{user.prof_level.value}</b>\n'
-        f'Навыки: <b>{", ".join(user.skills)}</b>\n'
-        f'О себе: <b>{user.bio}</b>',
-        reply_markup=kb.settings_keyboard()
-    )
+    if msg.chat.type == 'private':
+        await msg.answer(
+            f'<b>{user.full_name}</b>\n\n'
+            f'Роль: <b>{", ".join([role.value for role in user.roles])}</b>\n'
+            f'Номер: <b>{user.phone}</b>\n'
+            f'Из России: <b>{"да" if user.country == CountryType.RUSSIA else "нет"}</b>\n'
+            f'Юридический статус: <b>{user.juridical_type.value}</b>\n'
+            f'Проф. уровень: <b>{user.prof_level.value}</b>\n'
+            f'Навыки: <b>{", ".join(user.skills)}</b>\n'
+            f'О себе: <b>{user.bio}</b>',
+            reply_markup=kb.settings_keyboard()
+        )
 
 
 @r.callback_query(F.data == 'restart_register')

@@ -1,5 +1,6 @@
 from aiogram import Router, F, types
 from aiogram.filters import Command
+from datetime import datetime
 from aiogram.fsm.context import FSMContext
 from bot.keyboards.contract_keyboard import contract_executor_keyboard, contract_customer_keyboard, \
     contract_customer_comment_keyboard
@@ -8,8 +9,12 @@ from db.crud import CommonCRUDOperations as crud
 from db.models import User, ContractStatusType
 from sqlalchemy.orm import Session
 
+from bot.services.services_manager import service_manager
+
 r = Router()
 
+
+user_services = service_manager.get_user_services()
 
 
 @r.message(Command('contracts'))
@@ -35,7 +40,7 @@ async def active_contract(msg: types.Message, db_session: Session, user: User):
 
 
 @r.callback_query(F.data.startswith('executor_contract_event:'))
-async def executor_contract_callback(cb: types.CallbackQuery, db_session: Session):
+async def executor_contract_callback(cb: types.CallbackQuery, db_session: Session, user: User):
     """
     Коллбэк хэндлер исполнителя, сдать контракт заказчику или отказаться от контракта.
     """
@@ -52,7 +57,15 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
             f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
             f"Согласованная сумма договора: {contract.budget} руб.",
         )
-
+        if user:
+            db_session.refresh(user)
+            if user.is_blocked:
+                await user_services.block_user(user_id=user.id, block_time=7)
+                text = await user_services.block_time(user_id=user.id)
+                await cb.bot.send_message(
+                    contract.task.freelancer.telegram_id,
+                    f'Пожалуйста, не срывайте дедлайны на будущих задачах и берите в запас чуть больше времени при отклике.\n\n<b>{text}</b>\nАпелляция: @natfullin'
+                )
         # Сообщение заказчику
         await cb.bot.send_message(
             contract.task.author.telegram_id,
@@ -75,6 +88,7 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
             f"Согласованная сумма договора: {contract.budget} руб.",
         )
         contract.status = ContractStatusType.CANCELLED
+        contract.cancelled_by_freelancer = True
         db_session.commit()
 
 
@@ -89,6 +103,9 @@ async def customer_contract_callback(cb: types.CallbackQuery, state: FSMContext,
 
     # Если заказчик принял задачу, запускает стэйт оценки
     if status == "accept":
+        contract.status = ContractStatusType.COMPLETED
+        contract.work_stopped_at = datetime.now()
+
         await cb.message.delete()
         await state.update_data(contract_id=contract_id)
         await cb.message.answer('Оцените работу от 0 до 10')
@@ -139,7 +156,8 @@ async def contract_work_evaluate(msg, state: FSMContext, db_session: Session):
             await state.update_data(evaluate=int(msg.text))
     except ValueError:
         return await msg.answer(
-            'Неправильный формат. Число должно быть ЦЕЛЫМ, БЕЗ ПРОБЕЛОВ, ЗАПЯТЫХ И ТОЧЕК, от 0 до 10')
+            'Неправильный формат. Число должно быть ЦЕЛЫМ, БЕЗ ПРОБЕЛОВ, ЗАПЯТЫХ И ТОЧЕК, от 0 до 10'
+        )
 
     data = await state.get_data()
 
@@ -159,7 +177,7 @@ async def contract_work_evaluate(msg, state: FSMContext, db_session: Session):
         f"Согласованная сумма договора: {contract.budget} руб.",
     )
 
-    contract.status = ContractStatusType.COMPLETED
+
     contract.evaluate = evaluate
 
     db_session.commit()

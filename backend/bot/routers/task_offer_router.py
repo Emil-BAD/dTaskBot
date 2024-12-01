@@ -184,6 +184,6 @@ async def apply_offer_handler(cb, db_session, user, bot):
         await cb.message.answer(
             "Ваш договор успешно подписан, приступайте к задаче, как сделаете задачу, нажмите по кнопке сдать работу. Ваша задача уже появилась в вашем windows-приложении как новая задача. Нажмите на запуск в приложении, когда начнете делать задачу.")
         await bot.send_message(
-            offer.author.telegram_id,
+            offer.task.author.telegram_id,
             f'Договор подписан {offer.task.title}'
         )

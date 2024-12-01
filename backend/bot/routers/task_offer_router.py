@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import loader
 from aiogram import Router, F, types, Bot
@@ -9,17 +9,36 @@ from db.crud import CommonCRUDOperations as crud
 from db.models import Message, MessageContextType, MessageSourceType, MessageType, OfferStatusType, \
     TaskStatusType, Contract, User, ContractStatusType
 
-r = Router()
+from bot.services.services_manager import service_manager
 
+user_services = service_manager.get_user_services()
+deadline_services = service_manager.get_deadline_services()
+r = Router()
 
 @r.callback_query(F.data.startswith('make_offer'))
 async def make_offer_handler(cb, state, db_session, user):
+
     task_id = int(cb.data.replace('make_offer:', ''))
     offers = crud.get_offer_by_task_id(session=db_session, task_id=task_id)
 
+    await user_services.unblock_user(user_id=user.id)
+    if not user.is_blocked:
+        await cb.message.answer('<b>За срыв сроков:</b>\nВам будут заблокированы отклики до сдачи текущей задачи.\nПосле сдачи вы будете заблокированы еще на 7 дней.')
+
+    if user:
+        db_session.refresh(user)
+        if user.is_blocked:
+            text = await user_services.block_time(user_id=user.id)
+            if user.banned_until:
+                return await cb.message.answer(
+                    f'Пожалуйста, не срывайте дедлайны на будущих задачах и берите в запас чуть больше времени при отклике.\n\n<b>{text}</b>\nАпелляция: @natfullin')
+            else:
+                return await cb.message.answer(
+                    f'Вы были заблокированы и не можете больше откликаться пока не сдадите текущую задачу.\n\nАпелляция: @natfullin')
     if not offers or offers.author.telegram_id != user.telegram_id:
         await state.update_data(task_id=task_id)
         await state.set_state(MakeOfferState.description)
+
         await cb.message.edit_reply_markup(None)
         await cb.message.answer('Напишите описание вашему отклику на проект')
     else:
@@ -27,8 +46,10 @@ async def make_offer_handler(cb, state, db_session, user):
 
 @r.message(MakeOfferState.description)
 async def get_description(msg, state):
+
     await state.update_data(description=msg.text)
     await state.set_state(MakeOfferState.budget)
+
     await msg.answer(
         'Укажите бюджет вашего предложения в рублях. Напишите ЦЕЛОЕ число БЕЗ ПРОБЕЛОВ, ЗАПЯТЫХ И ТОЧЕК.'
     )
@@ -36,6 +57,7 @@ async def get_description(msg, state):
 
 @r.message(MakeOfferState.budget)
 async def get_budget(msg, state):
+
     try:
         await state.update_data(budget=int(msg.text))
     except:
@@ -47,12 +69,14 @@ async def get_budget(msg, state):
 
 @r.message(MakeOfferState.deadline)
 async def get_deadline(msg: types.Message, state, db_session, user):
+
     try:
         await state.update_data(deadline_days=int(msg.text))
     except ValueError:
         await msg.answer('Неправильный формат. Напишите целое число дней.')
     else:
         await msg.answer('Создаем и отправляем ваш отклик...')
+
         data = await state.get_data()
         offer = crud.create_offer(db_session, author_id=user.id, **data)
 
@@ -83,23 +107,31 @@ async def get_deadline(msg: types.Message, state, db_session, user):
             f'Ваш токен: <code>{offer.task.author.token}</code>\n\n',
             reply_markup=task_offer_keyboard_for_author(offer),
         )
+
         await msg.answer('Ваш отклик успешно отправлен.')
         await state.clear()
 
 
 @r.callback_query(F.data.startswith('apply_offer:'))
 async def apply_offer_handler(cb, state, db_session):
+
     offer_id = int(cb.data.split(':')[1])
     offer = crud.get_offer_by_id(db_session, offer_id=offer_id)
+
     if offer.status == OfferStatusType.ACCEPTED:
         return await cb.answer("Вы уже отреагировали на этот отклик", show_alert=True)
+
     status = cb.data.split(':')[2]
+
     if status == "apply":
         await state.update_data(offer_id=offer_id)
         await cb.message.answer("Пожалуйста введите сумму договора")
         await state.set_state(ApplyOfferState.budget)
+
     else:
+
         await cb.message.delete()
+
     await cb.answer()
 
 
@@ -158,6 +190,7 @@ async def apply_offer_handler(cb, db_session, user, bot):
             task_id=offer_task.id,
             budget=offer.budget,
             deadline_days=offer.deadline_days,
+            deadline_at=datetime.now() + timedelta(days=offer.deadline_days),
             work_started_at=datetime.now()
         )
 
@@ -172,6 +205,8 @@ async def apply_offer_handler(cb, db_session, user, bot):
         db_session.add(contract)
         db_session.add(message)
         db_session.commit()
+
+        await deadline_services.create_deadline(contract_id=contract.id, task_name='contract', deadline_date=contract.deadline_at)
 
         await cb.message.edit_text(
             f"<b>Текущая задача</b>:  {contract.task.title}\n\n"

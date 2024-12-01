@@ -95,3 +95,10 @@ class CommonCRUDOperations:
     @staticmethod
     def get_contract_by_id(session: Session, contract_id) -> Type[Contract] | None:
         return session.query(Contract).where(Contract.id == contract_id).first()
+
+
+    # User GRUDs
+    @staticmethod
+    def get_user_by_id(session: Session, user_id) -> Type[User]:
+        return session.query(User).where(User.id == user_id).first()
+

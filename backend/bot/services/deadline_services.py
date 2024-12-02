@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from functools import partial
 
 from db.database import SessionLocal
-from db.models import Contract, User, ContractStatusType
+from db.models import Contract, User, ContractStatusType, SchedulerTask
 
 from db.crud import CommonCRUDOperations
 
@@ -26,6 +26,11 @@ class DeadlineServices:
             contract = self.crud.get_contract_by_id(session, contract_id)
             if contract.status == ContractStatusType.ATWORK:
                 await self.user_services.auto_block_user(contract.freelancer_id)
+
+            task = session.query(SchedulerTask).filter_by(contract_id=contract_id).first()
+            if task:
+                task.is_completed = True
+                session.commit()
 
 
     async def create_deadline(self, contract_id: int, task_name:str, deadline_date: datetime):

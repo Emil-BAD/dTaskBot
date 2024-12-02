@@ -7,7 +7,7 @@ from bot.keyboards.contract_keyboard import contract_executor_keyboard
 from bot.states.task_offer_states import *
 from db.crud import CommonCRUDOperations as crud
 from db.models import Message, MessageContextType, MessageSourceType, MessageType, OfferStatusType, \
-    TaskStatusType, Contract, User, ContractStatusType
+    TaskStatusType, Contract, User, ContractStatusType, CountryType, PaymentType
 
 from bot.services.services_manager import service_manager
 
@@ -90,6 +90,23 @@ async def get_deadline(msg: types.Message, state, db_session, user):
         else:
             days_word = "дней"
 
+        user_country = user.country if user.country else ''
+        location = (
+            f"Локация: Россия" if user_country == CountryType.RUSSIA.value else "Локация: Другое"
+        ) if user_country else ''
+
+        user_payment_types = user.payment_types if user.payment_types else []
+
+        payment_types = ', '.join(
+            [
+                "Сбербанк" if pt == PaymentType.SBER.value else
+                "Самозанятый" if pt == PaymentType.SELF_EMPLOYED.value else
+                "Криптовалюта" if pt == PaymentType.CRYPTO.value else
+                "Безналичный расчет" if pt == PaymentType.NONCASH.value else ""
+                for pt in user_payment_types
+            ]
+        ).strip(', ')
+
         await msg.bot.send_message(
             offer.task.author.telegram_id,
             f'<b>У вас новый отклик на задачу!</b>\n\n'
@@ -97,7 +114,13 @@ async def get_deadline(msg: types.Message, state, db_session, user):
             f'<b>Описание задачи</b>: {data["description"]}\n\n'
             f'Исполнитель: {user.full_name} @{user.username}\n'
             f'Фото: {"есть" if pfp else "нет"}\n'
-            f'Дата регистрации: {user.created_at}\n\n'
+            f'Дата регистрации: {user.created_at}\n'
+            f'{location}\n'
+            f'Тип оплаты: {payment_types or "Тип оплаты не указан"}\n'
+            f'Количество договоров: {crud.get_contract_count_by_user_id(db_session, user.id)}\n'
+            f'Количество откликов: {crud.get_offer_count_by_user_id(db_session, user.id)}\n'
+            f'Сделал задач для вас: {crud.get_contract_count_by_user_and_client(db_session, user.id, offer.task.author_id)}\n'
+            f'Сделал задач для вас на сумму: {crud.get_contract_sum_by_user_and_client(db_session, user.id, offer.task.author_id)}\n\n'
             f'<b>Срок</b>: {data["deadline_days"]} {days_word}\n'
             f'<b>Бюджет</b>: {data["budget"]} руб.\n\n'
             f'Отклики по данной задаче: {loader.URL}/offers?token={offer.task.author.token}&task_id={offer.task_id}\n\n'
@@ -190,7 +213,7 @@ async def apply_offer_handler(cb, db_session, user, bot):
             task_id=offer_task.id,
             budget=offer.budget,
             deadline_days=offer.deadline_days,
-            deadline_at=datetime.now() + timedelta(days=offer.deadline_days),
+            deadline_at=datetime.now() + timedelta(minutes=2),
             work_started_at=datetime.now()
         )
 

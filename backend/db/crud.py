@@ -1,6 +1,7 @@
 from typing import Type, List
 
 from sqlalchemy import or_
+from sqlalchemy.sql import func
 from sqlalchemy.orm import Session
 
 from .models import *
@@ -38,6 +39,10 @@ class CommonCRUDOperations:
     @staticmethod
     def get_contract_by_offer_id(session: Session, offer_id) -> Type[Contract] | None:
         return session.query(Contract).where(Contract.offer_id == offer_id).first()
+
+    @staticmethod
+    def get_offer_count_by_user_id(session: Session, user_id: int) -> int:
+        return session.query(func.count()).filter(Offer.author_id == user_id).scalar()
 
     @staticmethod
     def get_offer_any_participant_by_id(session: Session, user, offer_id) -> Type[Offer] | None:
@@ -91,6 +96,18 @@ class CommonCRUDOperations:
     @staticmethod
     def get_contracts_by_user_id(session: Session, user_id) -> list[Type[Contract]]:
         return session.query(Contract).where(Contract.freelancer_id == user_id).all()
+
+    @staticmethod
+    def get_contract_count_by_user_id(session: Session, user_id: int) -> int:
+        return session.query(func.count()).filter(Contract.freelancer_id == user_id).scalar()
+
+    @staticmethod
+    def get_contract_count_by_user_and_client(session: Session, user_id: int, author_id: int) -> int:
+        return session.query(func.count()).filter(Contract.freelancer_id == user_id, Contract.client_id == author_id).scalar()
+
+    @staticmethod
+    def get_contract_sum_by_user_and_client(session: Session, user_id: int, author_id: int) -> int:
+        return session.query(func.sum(Contract.budget)).filter(Contract.freelancer_id == user_id, Contract.client_id == author_id).scalar() or 0
 
     @staticmethod
     def get_contract_by_id(session: Session, contract_id) -> Type[Contract] | None:

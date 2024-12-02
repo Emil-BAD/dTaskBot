@@ -502,3 +502,14 @@ class Contract(Base):
     cancelled_by_freelancer = Column(Boolean, nullable=True)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
+
+
+class SchedulerTask(Base):
+    __tablename__ = 'scheduler_tasks'
+
+    id = Column(Integer, primary_key=True)
+    contract_id = Column(Integer, nullable=False)
+    task_name = Column(String, nullable=False)
+    deadline_date = Column(DateTime, nullable=False)
+    is_completed = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=datetime.now)

@@ -35,43 +35,33 @@ class SchedulerServices:
             session.add(task)
             session.commit()
 
+    def remove_task(self, contract_id: int, task_name: str):
+        job_id = f"{contract_id}_{task_name}"
+        try:
+            self.scheduler.remove_job(job_id)
+        except Exception as e:
+            print(f"Ошибка при удалении задачи: {e}")
+
+    def stop(self):
+        self.scheduler.shutdown()
+
     def load_tasks_from_db(self, deadline_service):
         """
         Загружает задачи из базы данных и добавляет их в шедулер.
         """
+        def async_wrapper(_contract_id):
+            asyncio.run(deadline_service.check_deadline(_contract_id))
+
         with SessionLocal() as session:
             tasks = session.query(SchedulerTask).filter_by(is_completed=False).all()
-
-            def async_wrapper(coro):
-                """
-                Обёртка для вызова асинхронных методов внутри APScheduler.
-                """
-                asyncio.run(coro)
 
             for task in tasks:
                 job_id = f"{task.contract_id}_{task.task_name}"
                 if not self.scheduler.get_job(job_id):
-                    method = partial(async_wrapper, deadline_service.check_deadline(task.contract_id))
+                    method = partial(async_wrapper, task.contract_id)
                     self.scheduler.add_job(
                         method,
                         'date',
                         run_date=task.deadline_date,
                         id=job_id,
                     )
-
-    def remove_task(self, contract_id: int, task_name: str):
-        job_id = f"{contract_id}_{task_name}"
-        try:
-            self.scheduler.remove_job(job_id)
-            print(f"Задача '{job_id}' для пользователя {job_id} удалена.")
-        except Exception as e:
-            print(f"Ошибка при удалении задачи: {e}")
-
-    def list_tasks(self):
-        jobs = self.scheduler.get_jobs()
-        for job in jobs:
-            print(f"ID задачи: {job.id}, Время выполнения: {job.next_run_time}")
-
-    def stop(self):
-        self.scheduler.shutdown()
-        print("Планировщик остановлен.")

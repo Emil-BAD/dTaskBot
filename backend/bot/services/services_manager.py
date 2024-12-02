@@ -26,6 +26,10 @@ class ServicesManager:
         """Получить экземпляр DeadlineServices."""
         return self.deadline_services
 
+    def load_scheduler_tasks(self):
+        self.scheduler_services.load_tasks_from_db(self.deadline_services)
+
 
 # Экземпляр менеджера сервисов
 service_manager = ServicesManager()
+service_manager.load_scheduler_tasks()

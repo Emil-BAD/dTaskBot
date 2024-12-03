@@ -7,7 +7,7 @@ from bot.keyboards.contract_keyboard import contract_executor_keyboard
 from bot.states.task_offer_states import *
 from db.crud import CommonCRUDOperations as crud
 from db.models import Message, MessageContextType, MessageSourceType, MessageType, OfferStatusType, \
-    TaskStatusType, Contract, User, ContractStatusType, CountryType, PaymentType
+    TaskStatusType, Contract, User, ContractStatusType, CountryType, PaymentType, JuridicalType
 
 from bot.services.services_manager import service_manager
 
@@ -90,21 +90,33 @@ async def get_deadline(msg: types.Message, state, db_session, user):
         else:
             days_word = "дней"
 
+
         user_country = user.country if user.country else ''
         location = (
-            f"Локация: Россия" if user_country == CountryType.RUSSIA.value else "Локация: Другое"
+            f"Россия" if user_country == CountryType.RUSSIA.value else "Другое"
         ) if user_country else ''
 
         user_payment_types = user.payment_types if user.payment_types else []
 
         payment_types = ', '.join(
             [
-                "Сбербанк" if pt == PaymentType.SBER.value else
-                "Самозанятый" if pt == PaymentType.SELF_EMPLOYED.value else
-                "Криптовалюта" if pt == PaymentType.CRYPTO.value else
-                "Безналичный расчет" if pt == PaymentType.NONCASH.value else ""
+                "Сбербанк" if pt == PaymentType.SBER.value else ''
+                "Самозанятый" if pt == PaymentType.SELF_EMPLOYED.value else ''
+                "Криптовалюта" if pt == PaymentType.CRYPTO.value else ''
+                "Безналичный расчет" if pt == PaymentType.NONCASH.value else ''
                 for pt in user_payment_types
             ]
+        ).strip(', ')
+
+        user_juridical_type = user.juridical_type if user.juridical_type else []
+        juridical_type = ', '.join(
+            [
+                'Индивидуальный предприниматель' if user_juridical_type == JuridicalType.IP.value else ''
+                'Самозанятый' if user_juridical_type == JuridicalType.SELF_EMPLOYED.value else ''
+                'ООО' if user_juridical_type == JuridicalType.OOO.value else ''
+                'Физическое лицо' if user_juridical_type == JuridicalType.PHYSICAL.value else ''
+            ]
+
         ).strip(', ')
 
         await msg.bot.send_message(
@@ -112,15 +124,16 @@ async def get_deadline(msg: types.Message, state, db_session, user):
             f'<b>У вас новый отклик на задачу!</b>\n\n'
             f'<b>Название задачи</b>:  {offer.task.title}\n\n'
             f'<b>Описание задачи</b>: {data["description"]}\n\n'
-            f'Исполнитель: {user.full_name} @{user.username}\n'
-            f'Фото: {"есть" if pfp else "нет"}\n'
-            f'Дата регистрации: {user.created_at}\n'
-            f'{location}\n'
-            f'Тип оплаты: {payment_types or "Тип оплаты не указан"}\n'
-            f'Количество договоров: {crud.get_contract_count_by_user_id(db_session, user.id)}\n'
-            f'Количество откликов: {crud.get_offer_count_by_user_id(db_session, user.id)}\n'
-            f'Сделал задач для вас: {crud.get_contract_count_by_user_and_client(db_session, user.id, offer.task.author_id)}\n'
-            f'Сделал задач для вас на сумму: {crud.get_contract_sum_by_user_and_client(db_session, user.id, offer.task.author_id)}\n\n'
+            f'<b>Исполнитель</b>: {user.full_name} @{user.username}\n'
+            f'<b>Фото</b>: {"есть" if pfp else "нет"}\n'
+            f'<b>Локация</b>: {location}\n'
+            f'<b>Тип оплаты</b>: {payment_types or "Тип оплаты не указан"}\n'
+            f'<b>Тип лица</b>: {juridical_type or "Тип лица не указан"}\n'
+            f'<b>Количество договоров</b>: {crud.get_contract_count_by_user_id(db_session, user.id)}\n'
+            f'<b>Количество откликов</b>: {crud.get_offer_count_by_user_id(db_session, user.id)}\n'
+            f'<b>Сделал задач для вас</b>: {crud.get_contract_count_by_user_and_client(db_session, user.id, offer.task.author_id)}\n'
+            f'<b>Сделал задач для вас на сумму</b>: {crud.get_contract_sum_by_user_and_client(db_session, user.id, offer.task.author_id)}\n\n'
+            f'Дата регистрации: {user.created_at.strftime("%d.%m.%Y")}\n\n'
             f'<b>Срок</b>: {data["deadline_days"]} {days_word}\n'
             f'<b>Бюджет</b>: {data["budget"]} руб.\n\n'
             f'Отклики по данной задаче: {loader.URL}/offers?token={offer.task.author.token}&task_id={offer.task_id}\n\n'
@@ -213,7 +226,7 @@ async def apply_offer_handler(cb, db_session, user, bot):
             task_id=offer_task.id,
             budget=offer.budget,
             deadline_days=offer.deadline_days,
-            deadline_at=datetime.now() + timedelta(minutes=2),
+            deadline_at=datetime.now() + timedelta(days=offer.deadline_days),
             work_started_at=datetime.now()
         )
 

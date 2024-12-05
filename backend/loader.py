@@ -9,6 +9,7 @@ load_dotenv()
 ADMINS = loads(getenv('ADMINS'))  # список админов
 BOT_ADDRESS = getenv('BOT_ADDRESS')  # адрес бота в ТГ
 TOKEN = getenv('TOKEN')  # токен бота телеграм
+SUPPORT = getenv('SUPPORT')
 
 DB_USER = getenv('DB_USER')  # имя пользователя БД
 DB_PASSWORD = getenv('DB_PASSWORD')  # пароль пользователя БД

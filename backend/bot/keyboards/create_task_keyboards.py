@@ -27,3 +27,12 @@ def confirm_task():
              InlineKeyboardButton(text='Отменить', callback_data='cancel')]
         ]
     )
+
+
+def litetask_tags_keyboard():
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text='Добавить теги', callback_data='add_tags'),
+             InlineKeyboardButton(text='Пропустить', callback_data='pass_tags')]
+        ]
+    )

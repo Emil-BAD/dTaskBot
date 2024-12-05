@@ -61,10 +61,11 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
             db_session.refresh(user)
             if user.is_blocked:
                 await user_services.block_user(user_id=user.id, block_time=7)
-                text = await user_services.block_time(user_id=user.id)
+                block_time = await user_services.block_time(user_id=user.id)
                 await cb.bot.send_message(
                     contract.task.freelancer.telegram_id,
-                    f'Пожалуйста, не срывайте дедлайны на будущих задачах и берите в запас чуть больше времени при отклике.\n\n<b>{text}</b>\nАпелляция: @natfullin'
+                    f'Пожалуйста, не срывайте дедлайны на будущих задачах и берите в запас чуть больше времени при отклике.\n\n'
+                    f'<b>До конца блокировки осталось: {block_time}</b>\nАпелляция: @natfullin'
                 )
         # Сообщение заказчику
         await cb.bot.send_message(

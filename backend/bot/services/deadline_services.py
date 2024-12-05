@@ -51,40 +51,51 @@ class DeadlineServices:
             contract = self.crud.get_contract_by_id(session, contract_id)
             task = self.crud.get_task_by_id(session, task_id)
 
-            start_time = time(9, 0)  # 9:00 утра
-            end_time = time(21, 0)  # 21:00 вечера
+            start_time = time(12, 0)  # 9:00 утра
+            end_time = time(23, 0)  # 21:00 вечера
             available_hours = 12  # Количество часов в диапазоне (с 9 до 21)
 
             total_reminders = task.number_of_reminders
             days_to_deadline = contract.deadline_days
 
-            # Время между напоминаниями в пределах всего периода
-            interval = days_to_deadline * available_hours / total_reminders
+            # Время между напоминаниями в пределах всего периода (в часах)
+            total_hours = days_to_deadline * available_hours
+            interval = total_hours / total_reminders  # Интервал между напоминаниями в часах
 
-            # Установим начальную дату вручную
-            today = datetime.today()
+            # Устанавливаем начальную дату и время с учетом московского часового пояса
+            today = datetime.now(pytz.utc).astimezone(self.moscow_tz)
             current_date = today.replace(hour=start_time.hour, minute=start_time.minute, second=0, microsecond=0)
 
             # Убедимся, что первое напоминание отправляется не ранее 9 утра
             if current_date < today:
-                current_date = today
+                current_date += timedelta(days=1)
+                current_date = current_date.replace(hour=start_time.hour, minute=start_time.minute)
 
             for _ in range(total_reminders):
-                # Время напоминания
+                # Добавляем интервал времени к текущему напоминанию
                 reminder_time = current_date + timedelta(hours=interval)
 
-                # Проверка, что время не выходит за пределы 21:00
+                # Если напоминание выходит за пределы текущего дня, переносим на следующий
                 while reminder_time.time() > end_time:
                     reminder_time += timedelta(days=1)
                     reminder_time = reminder_time.replace(hour=start_time.hour, minute=start_time.minute)
 
+                # Если напоминание выходит за пределы дедлайна, завершаем процесс
+                if (reminder_time - today).days > days_to_deadline:
+                    break
+
+                # Убедимся, что напоминание в московском часовом поясе
+                reminder_time = reminder_time.astimezone(self.moscow_tz)
+
+                # Добавляем задачу
                 await self.scheduler_services.add_task(
                     contract_id,
                     task_name,
                     reminder_time,
                     self.deadline_notification_message
                 )
-                # Следующее напоминание
+
+                # Обновляем дату для следующего напоминания
                 current_date = reminder_time
 
     async def deadline_notification_message(self, contract_id):

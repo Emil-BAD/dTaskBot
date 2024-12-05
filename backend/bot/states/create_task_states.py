@@ -11,10 +11,18 @@ class CreateTaskState(StatesGroup):
         price (State): бюджет заказа
         deadline (State): срок заказа
         confirm (State): подтверждение заказа
+        number_of_reminders (State): количество напоминаний для хардтаска
     """
     title = State()
     description = State()
     tags = State()
     price = State()
     deadline = State()
+    number_of_reminders = State()
+    lite_tags = State()
+    confirm = State()
+
+
+class CreateLiteTaskState(StatesGroup):
+    lite_tags = State()
     confirm = State()

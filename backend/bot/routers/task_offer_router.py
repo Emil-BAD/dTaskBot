@@ -23,15 +23,18 @@ async def make_offer_handler(cb, state, db_session, user):
 
     await user_services.unblock_user(user_id=user.id)
     if not user.is_blocked:
-        await cb.message.answer('<b>За срыв сроков:</b>\nВам будут заблокированы отклики до сдачи текущей задачи.\nПосле сдачи вы будете заблокированы еще на 7 дней.')
+        await cb.message.answer('<b>За срыв сроков:</b>\n'
+                                'Вам будут заблокированы отклики до сдачи текущей задачи.\n'
+                                'После сдачи вы будете заблокированы еще на 7 дней.')
 
     if user:
         db_session.refresh(user)
         if user.is_blocked:
-            text = await user_services.block_time(user_id=user.id)
+            block_time = await user_services.block_time(user_id=user.id)
             if user.banned_until:
                 return await cb.message.answer(
-                    f'Пожалуйста, не срывайте дедлайны на будущих задачах и берите в запас чуть больше времени при отклике.\n\n<b>{text}</b>\nАпелляция: @natfullin')
+                    f'Пожалуйста, не срывайте дедлайны на будущих задачах и берите в запас чуть больше времени при отклике.\n\n'
+                    f'<b>До конца блокировки осталось: {block_time}</b>\nАпелляция: @natfullin')
             else:
                 return await cb.message.answer(
                     f'Вы были заблокированы и не можете больше откликаться пока не сдадите текущую задачу.\n\nАпелляция: @natfullin')
@@ -242,7 +245,10 @@ async def apply_offer_handler(cb, db_session, user, bot):
         db_session.add(message)
         db_session.commit()
 
-        await deadline_services.create_deadline(contract_id=contract.id, task_name='contract', deadline_date=contract.deadline_at)
+        await deadline_services.set_deadline(contract_id=contract.id, task_name='contract', deadline_date=contract.deadline_at)
+        if offer.task.number_of_reminders:
+            await deadline_services.set_deadline_notification(contract_id=contract.id, task_id= offer.task.id, task_name='contract_notification')
+
 
         await cb.message.edit_text(
             f"<b>Текущая задача</b>:  {contract.task.title}\n\n"

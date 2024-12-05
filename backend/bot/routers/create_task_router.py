@@ -1,3 +1,5 @@
+from html import escape
+
 from aiogram import Router
 from aiogram.filters import Command
 
@@ -18,6 +20,20 @@ async def newtask_handler(msg, state):
     """
     await state.clear()
     await state.set_state(CreateTaskState.title)
+    await msg.answer(
+        'Дайте заголовок вашей задаче.'
+    )
+
+
+
+@r.message(Command('newhardtask'))
+async def newhardtask_handler(msg, state):
+    """
+    Триггер на команду /newtask. Начинает форму заполнения нового заказа с заголовка.
+    """
+    await state.clear()
+    await state.set_state(CreateTaskState.title)
+    await state.update_data(hard_task=True)
     await msg.answer(
         'Дайте заголовок вашей задаче.'
     )
@@ -108,6 +124,22 @@ async def deadline_handler(msg, state):
         await msg.answer('Неправильный формат. Число дней должно быть ЦЕЛЫМ, БЕЗ ПРОБЕЛОВ.')
     else:
         await state.update_data(deadline_days=int(msg.text))
+        data = await state.get_data()
+        if data.get('hard_task'):
+            await state.set_state(CreateTaskState.number_of_reminders)
+            await msg.answer('Укажите количество напоминаний для задачи.')
+        else:
+            await confirm_task_sender(msg, state)
+
+
+@r.message(CreateTaskState.number_of_reminders)
+async def reminder_handler(msg, state):
+    try:
+        int(msg.text)
+    except:
+        return await msg.answer('Неправильный формат. Число должно быть ЦЕЛЫМ, БЕЗ ПРОБЕЛОВ.')
+    else:
+        await state.update_data(number_of_reminders=int(msg.text))
         await confirm_task_sender(msg, state)
 
 
@@ -117,18 +149,21 @@ async def confirm_task_sender(event, state):
     """
     task_data = await state.get_data()
     budget = f'от {task_data["budget_from"]}₽ до {task_data["budget_to"]}₽' if task_data["budget_from"] else 'по договору'
+
+    number_of_reminders = (
+        f'<b>Количество напоминаний</b>: {task_data["number_of_reminders"]}' if task_data.get('number_of_reminders') else ''
+    )
     await state.set_state(CreateTaskState.confirm)
     await event.bot.send_message(
         event.chat.id,
         f'Подтвердите данные вашего заказа перед его публикацией:\n\n'
         f'<b>Заголовок:</b>\n'
-        f'{task_data["title"]}\n\n'
+        f'{escape(task_data["title"])}\n\n'
         f'<b>Описание:</b>\n'
-        f'{task_data["description"]}\n\n'
-        f'<b>Бюджет:</b>\n'
-        f'{budget}\n\n'
-        f'<b>Срок в днях:</b>\n'
-        f'{task_data["deadline_days"]}\n\n'
+        f'{escape(task_data["description"])}\n\n'
+        f'<b>Бюджет:</b> {budget}\n\n'
+        f'<b>Срок в днях:</b> {task_data["deadline_days"]}\n'
+        f'{number_of_reminders}\n'
         f'<b>Теги:</b>\n'
         f'{", ".join(task_data["tags"])}',
         reply_markup=confirm_task()
@@ -142,9 +177,13 @@ async def confirm_task_handler(cb, state, db_session, user):
     """
     if cb.data == 'confirm':
         state_data = await state.get_data()
+
+        if state_data.get('hard_task'):
+            state_data.pop('hard_task')
+
         task = Task(
             author_id=user.id,
-            **state_data
+            **state_data,
         )
         db_session.add(task)
         db_session.commit()

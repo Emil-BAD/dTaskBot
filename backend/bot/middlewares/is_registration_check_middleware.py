@@ -26,7 +26,6 @@ class IsRegistrationCheckMiddleware(BaseMiddleware):
                 new_chat_id = event.migrate_to_chat_id
                 old_chat_id = event.chat.id
                 group_username = event.chat.username
-                print(new_chat_id, old_chat_id, group_username)
                 user = session.query(User).filter(User.telegram_id == old_chat_id).first()
 
                 if group_username:

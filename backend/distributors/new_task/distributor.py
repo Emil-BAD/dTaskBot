@@ -1,3 +1,5 @@
+from html import escape
+
 from db.models import *
 from loader import bot
 from bot.keyboards.new_task_keyboards import new_task
@@ -53,12 +55,12 @@ async def send_new_task(task, session):
     subscriptions = [sub for sub in subscriptions if NotificationType.NEWTASKS in sub.user.notification_types]
     # текст сообщения
     message_text = f"""<b>По вашим подпискам опубликован новый заказ!</b>\n
-<b>Разместил:</b> {task.author.full_name + (" @" + task.author.username if task.author.username else "")}\n
-<b>Заголовок:</b> {task.title}\n
-<b>Описание:</b> {task.description}\n
-<b>Бюджета:</b> {str(task.budget_from) + " - " + str(task.budget_to) + "₽" if task.budget_from else "по договору"}\n
-<b>Срок в днях:</b> {task.deadline_days}\n
-<b>Теги</b>: {", ".join(task.tags)}"""
+    <b>Разместил:</b> {task.author.full_name + (" @" + task.author.username if task.author.username else "")}\n
+    <b>Заголовок:</b> {escape(task.title)}\n
+    <b>Описание:</b> {escape(task.description) if task.description else 'Это быстрая задача'}\n
+    <b>Бюджета:</b> {str(task.budget_from) + " - " + str(task.budget_to) + "₽" if task.budget_from else "По договору"}\n
+    <b>Срок в днях:</b> {task.deadline_days if task.deadline_days else 'По договору'}\n
+    <b>Теги</b>: {", ".join(task.tags)}"""
     received = set()
     for sub in subscriptions:
         # ну и проходимся по получателям и отправляем сообщения

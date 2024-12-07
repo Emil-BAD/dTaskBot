@@ -116,6 +116,6 @@ async def lite_tags_callback_handler(cb, state):
 
     if cb.data == 'pass_tags':
         await cb.message.delete()
-        await state.update_data(tags=[str(tag) for tag in eval(loader.SUPPORT)])
+        await state.update_data(tags=cb.message.chat.id)
         await confirm_lite_task_sender(cb, state, cb.message.chat.id)
 

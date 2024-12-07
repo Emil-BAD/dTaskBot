@@ -65,7 +65,9 @@ async def confirm_task_handler(cb, state, db_session, user):
     if cb.data == 'confirm':
         state_data = await state.get_data()
 
-        state_data.pop('msg_to_delete')
+
+        if state_data.get('msg_to_delete'):
+            state_data.pop('msg_to_delete')
 
         task = Task(
             author_id=user.id,
@@ -116,6 +118,6 @@ async def lite_tags_callback_handler(cb, state):
 
     if cb.data == 'pass_tags':
         await cb.message.delete()
-        await state.update_data(tags=cb.message.chat.id)
+        await state.update_data(tags=[str(cb.message.chat.id)])
         await confirm_lite_task_sender(cb, state, cb.message.chat.id)
 

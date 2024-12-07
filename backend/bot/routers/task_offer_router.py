@@ -205,8 +205,7 @@ async def get_budget(msg, state, db_session, bot):
 async def apply_offer_handler(cb, db_session, user, bot):
     offer_id = int(cb.data.split(':')[1])
     status = cb.data.split(':')[2]
-    post_fix = cb.data.split(':')[3]
-    if status == "apply":
+    if status == "apply" or status == "fast":
         contract = crud.get_contract_by_offer_id(db_session, offer_id=offer_id)
         if contract:
             return await cb.answer("Договор уже создан!", show_alert=True)
@@ -261,6 +260,18 @@ async def apply_offer_handler(cb, db_session, user, bot):
             await bot.send_message(
                 contract.freelancer.telegram_id,
                 "Ваш договор успешно подписан, приступайте к задаче, как сделаете задачу, нажмите по кнопке сдать работу. Ваша задача уже появилась в вашем windows-приложении как новая задача. Нажмите на запуск в приложении, когда начнете делать задачу.")
+        if status == "fast":
+                await bot.send_message(
+                    contract.freelancer.telegram_id,
+                    f"<b>Текущая задача</b>:  {contract.task.title}\n\n"
+                    f"<b>Описание задачи</b>:  {contract.task.description}\n\n"
+                    f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
+                    f"Согласованная сумма договора: {contract.budget} руб.",
+                    reply_markup=contract_executor_keyboard(contract),
+                )
+                await bot.send_message(
+                    contract.freelancer.telegram_id,
+                    "Ваш договор успешно подписан, приступайте к задаче, как сделаете задачу, нажмите по кнопке сдать работу. Ваша задача уже появилась в вашем windows-приложении как новая задача. Нажмите на запуск в приложении, когда начнете делать задачу.")
 
         else:
             await cb.message.edit_text(
@@ -271,12 +282,6 @@ async def apply_offer_handler(cb, db_session, user, bot):
                 reply_markup=contract_executor_keyboard(contract),
             )
 
-        await cb.message.answer(
-            "Ваш договор успешно подписан, приступайте к задаче, как сделаете задачу, нажмите по кнопке сдать работу. Ваша задача уже появилась в вашем windows-приложении как новая задача. Нажмите на запуск в приложении, когда начнете делать задачу.")
-        await bot.send_message(
-            offer.task.author.telegram_id,
-            f'Договор подписан {offer.task.title}'
-        )
             await cb.message.answer(
                 "Ваш договор успешно подписан, приступайте к задаче, как сделаете задачу, нажмите по кнопке сдать работу. Ваша задача уже появилась в вашем windows-приложении как новая задача. Нажмите на запуск в приложении, когда начнете делать задачу.")
             await bot.send_message(

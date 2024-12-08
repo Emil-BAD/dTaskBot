@@ -45,5 +45,3 @@ class ServicesManager:
 
 # Экземпляр менеджера сервисов
 service_manager = ServicesManager()
-service_manager.load_scheduler_tasks()
-service_manager.load_scheduler_remove_task()

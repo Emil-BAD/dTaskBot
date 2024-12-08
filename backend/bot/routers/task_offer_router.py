@@ -249,6 +249,7 @@ async def apply_offer_handler(cb, db_session, user, bot):
         #if offer.task.number_of_reminders:
             #await deadline_services.set_deadline_notification(contract_id=contract.id, task_id= offer.task.id, task_name='contract_notification')
         if status == "fast":
+                await cb.message.delete()
                 await bot.send_message(
                     contract.freelancer.telegram_id,
                     f"<b>Текущая задача</b>:  {contract.task.title}\n\n"
@@ -260,7 +261,10 @@ async def apply_offer_handler(cb, db_session, user, bot):
                 await bot.send_message(
                     contract.freelancer.telegram_id,
                     "Ваш договор успешно подписан, приступайте к задаче, как сделаете задачу, нажмите по кнопке сдать работу. Ваша задача уже появилась в вашем windows-приложении как новая задача. Нажмите на запуск в приложении, когда начнете делать задачу.")
-
+                await bot.send_message(
+                    offer.task.author.telegram_id,
+                    f'Договор подписан {offer.task.title}'
+                )
         else:
             await cb.message.edit_text(
                 f"<b>Текущая задача</b>:  {contract.task.title}\n\n"

@@ -249,6 +249,11 @@ async def apply_offer_handler(cb, db_session, user, bot):
         #if offer.task.number_of_reminders:
             #await deadline_services.set_deadline_notification(contract_id=contract.id, task_id= offer.task.id, task_name='contract_notification')
         if status == "fast":
+                await bot.edit_message_reply_markup(
+                    chat_id=cb.message.chat.id,
+                    message_id=cb.message.message_id,
+                    reply_markup=None
+                )
                 await bot.send_message(
                     contract.freelancer.telegram_id,
                     f"<b>Текущая задача</b>:  {contract.task.title}\n\n"

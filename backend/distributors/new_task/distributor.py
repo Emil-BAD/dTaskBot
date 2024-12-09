@@ -11,6 +11,7 @@ from aiogram.exceptions import TelegramForbiddenError
 import asyncio
 
 
+
 async def filter_by_relations(task, subs_query, session):
     return [sub for sub in subs_query.distinct() if filter_task_notif_by_relations(task, sub, session)]
 
@@ -54,13 +55,7 @@ async def send_new_task(task, session):
     subscriptions = await filter_by_relations(task, subscriptions, session)
     subscriptions = [sub for sub in subscriptions if NotificationType.NEWTASKS in sub.user.notification_types]
     # текст сообщения
-    message_text = f"""<b>По вашим подпискам опубликован новый заказ!</b>\n
-    <b>Разместил:</b> {task.author.full_name + (" @" + task.author.username if task.author.username else "")}\n
-    <b>Заголовок:</b> {escape(task.title)}\n
-    <b>Описание:</b> {escape(task.description) if task.description else 'Это быстрая задача'}\n
-    <b>Бюджета:</b> {str(task.budget_from) + " - " + str(task.budget_to) + "₽" if task.budget_from else "По договору"}\n
-    <b>Срок в днях:</b> {task.deadline_days if task.deadline_days else 'По договору'}\n
-    <b>Теги</b>: {", ".join(task.tags)}"""
+    formatted_text = f'<b>Количество уведомлений на весь срок задачи</b>: {task.number_of_reminders or "Не указано"}' if task.number_of_reminders and task.number_of_reminders > 0 else ''
     received = set()
     for sub in subscriptions:
         # ну и проходимся по получателям и отправляем сообщения
@@ -70,7 +65,15 @@ async def send_new_task(task, session):
         try:
             await bot.send_message(
                 sub.user.telegram_id,
-                message_text,
+                f'<b>По вашим подпискам опубликован новый заказ!</b>\n\n'
+                f'<b>Разместил:</b> {task.author.full_name + (" @" + task.author.username if task.author.username else "")}\n\n'
+                f'<b>Заголовок:</b> {escape(task.title)}\n\n'
+                f'<b>Описание:</b> {escape(task.description) if task.description else "Это быстрая задача"}\n\n'
+                f'<b>Бюджета:</b> {str(task.budget_from) + " - " + str(task.budget_to) + "₽" if task.budget_from else "По договору"}\n\n'
+                f'<b>Срок в днях:</b> {task.deadline_days if task.deadline_days else "По договору"}\n'
+                f'<b>Тип задачи: </b> {"Сложная задача, вам будут приходить уведомления о дедлайне." if task.is_hard else "Обычная задача"}\n'
+                f"{formatted_text}"
+                f'<b>Теги</b>: {", ".join(task.tags)}',
                 reply_markup=new_task(task, sub)
             )
         except TelegramForbiddenError:

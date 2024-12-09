@@ -49,11 +49,9 @@ async def confirm_lite_task_sender(event, state, chat_id):
     await state.set_state(CreateLiteTaskState.confirm)
     await event.bot.send_message(
         chat_id,
-        f'Подтвердите данные вашего заказа перед его публикацией:\n\n'
-        f'<b>Заголовок:</b>'
-        f'{escape(task_data["title"])}\n\n'
-        f'<b>Теги:</b>\n'
-        f'{", ".join(task_data["tags"])}',
+        f'<b>Подтвердите данные вашего заказа перед его публикацией:</b>\n\n'
+        f'<b>Заголовок:</b> {escape(task_data["title"])}\n\n'
+        f'<b>Теги:</b> {", ".join(task_data["tags"])}\n',
         reply_markup=confirm_task()
     )
 

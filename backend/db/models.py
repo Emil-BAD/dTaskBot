@@ -417,7 +417,9 @@ class Task(Base):
     freelancer_id = Column(Integer, ForeignKey('users.id'), nullable=True)
     freelancer = relationship('User', backref='my_freelancer_tasks', foreign_keys=[freelancer_id])
     archived = Column(Boolean, default=False)
+    private_content = Column(String(5000), nullable=True)
     number_of_reminders = Column(Integer, nullable=True)
+    is_hard = Column(Boolean, nullable=True)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
 
@@ -513,5 +515,8 @@ class SchedulerTask(Base):
     task_name = Column(String, nullable=False)
     deadline_date = Column(DateTime, nullable=False)
     job_id = Column(String, nullable=True)
+    method_name = Column(String, nullable=True)
     is_completed = Column(Boolean, default=False)
+    interval_hours = Column(Float, default=0.0)
+    last_message_id = Column(Integer, nullable=True)
     created_at = Column(DateTime, default=datetime.now)

@@ -17,11 +17,10 @@ import loader
 from bot.keyboards.contract_keyboard import contract_executor_keyboard
 
 from bot.services.utils_services import UtilsServices
+from sqlalchemy import and_
 
 
 class DeadlineServices:
-    HOURS_IN_DAY = 24
-
     def __init__(self, user_services: UserServices, scheduler_services: SchedulerServices, utils_services: UtilsServices):
         self.user_services = user_services
         self.scheduler_services = scheduler_services
@@ -30,88 +29,102 @@ class DeadlineServices:
         self.moscow_tz = pytz.timezone("Europe/Moscow")
         self.crud = CommonCRUDOperations()
 
-    async def trigger_deadline_actions(self, contract_id: int):
+    async def trigger_deadline_actions(self, contract_id: int, job_id):
         """
         Проверяем, не прошел ли срок дедлайна, если прошел, блокируем юзера
         :param contract_id: Айди пользователя
+        :param job_id:
         """
         with SessionLocal() as session:
             contract = self.crud.get_contract_by_id(session, contract_id)
             if contract.status == ContractStatusType.ATWORK:
                 await self.user_services.auto_block_user(contract.freelancer_id)
 
-            task = session.query(SchedulerTask).filter_by(object_id=contract_id).first()
-            if task:
-                task.is_completed = True
-                session.commit()
+            job = session.query(SchedulerTask).filter(
+                and_(
+                    SchedulerTask.job_id == job_id,
+                    SchedulerTask.task_name == 'contract'  # Дополнительный критерий
+                )
+            ).first()
 
+            job.is_completed = True
+            session.commit()
 
-    async def set_deadline_notification(self, contract_id: int, task_id: int, task_name: str):
+            if job.is_completed:
+                self.scheduler_services.remove_job(object_id=contract_id)
+
+    async def set_deadline_notification(self, contract_id: int, task_id: int, task_name: str, method_name: str):
         with SessionLocal() as session:
             contract = self.crud.get_contract_by_id(session, contract_id)
             task = self.crud.get_task_by_id(session, task_id)
 
-            start_time = time(12, 0)  # 9:00 утра
-            end_time = time(23, 0)  # 21:00 вечера
-            available_hours = 12  # Количество часов в диапазоне (с 9 до 21)
+            # Дата дедлайна
+            deadline_at = datetime.strptime(contract.deadline_at, "%Y-%m-%d %H:%M:%S.%f").astimezone(self.moscow_tz)
 
+            # Рассчитываем текущее время
+            now = datetime.now(pytz.utc).astimezone(self.moscow_tz)
+
+            # Количество напоминаний
             total_reminders = task.number_of_reminders
-            days_to_deadline = contract.deadline_days
 
-            # Время между напоминаниями в пределах всего периода (в часах)
-            total_hours = days_to_deadline * available_hours
-            interval = total_hours / total_reminders  # Интервал между напоминаниями в часах
+            # Вычисляем общее время до дедлайна в секундах
+            time_until_deadline = (deadline_at - now).total_seconds()
 
-            # Устанавливаем начальную дату и время с учетом московского часового пояса
-            today = datetime.now(pytz.utc).astimezone(self.moscow_tz)
-            current_date = today.replace(hour=start_time.hour, minute=start_time.minute, second=0, microsecond=0)
+            # Интервал между напоминаниями
+            interval_seconds = time_until_deadline / total_reminders
 
-            # Убедимся, что первое напоминание отправляется не ранее 9 утра
-            if current_date < today:
-                current_date += timedelta(days=1)
-                current_date = current_date.replace(hour=start_time.hour, minute=start_time.minute)
+            now += timedelta(seconds=interval_seconds)
 
-            for _ in range(total_reminders):
-                # Добавляем интервал времени к текущему напоминанию
-                reminder_time = current_date + timedelta(hours=interval)
+            # Добавляем первую задачу
+            await self.scheduler_services.add_job(
+                object_id=contract_id,
+                task_name=task_name,
+                run_date=now,
+                method=self.deadline_notification_message,
+                method_name=method_name,
+                interval=interval_seconds,
+            )
 
-                # Если напоминание выходит за пределы текущего дня, переносим на следующий
-                while reminder_time.time() > end_time:
-                    reminder_time += timedelta(days=1)
-                    reminder_time = reminder_time.replace(hour=start_time.hour, minute=start_time.minute)
-
-                # Если напоминание выходит за пределы дедлайна, завершаем процесс
-                if (reminder_time - today).days > days_to_deadline:
-                    break
-
-                # Убедимся, что напоминание в московском часовом поясе
-                reminder_time = reminder_time.astimezone(self.moscow_tz)
-
-                # Добавляем задачу
-                await self.scheduler_services.add_task(
-                    contract_id,
-                    task_name,
-                    reminder_time,
-                    self.deadline_notification_message
-                )
-
-                # Обновляем дату для следующего напоминания
-                current_date = reminder_time
-
-    async def deadline_notification_message(self, contract_id):
+    async def deadline_notification_message(self, contract_id: int, job_id: str):
         with SessionLocal() as session:
-            contract = self.crud.get_contract_by_id(session, contract_id)
-            if contract:
-                deadline_at = datetime.strptime(contract.deadline_at, "%Y-%m-%d %H:%M:%S.%f")
-                time_left = deadline_at - self.current_date
+            sent_message = None
 
-                if time_left.total_seconds() <= 0:
-                    return "Дедлайн уже истек."
+            job = session.query(SchedulerTask).filter(
+                and_(
+                    SchedulerTask.job_id == job_id,
+                    SchedulerTask.task_name == 'notification'  # Дополнительный критерий
+                )
+            ).first()
+
+            contract = self.crud.get_contract_by_id(session, job.object_id)
+
+            # Текущее время в Москве
+            now = datetime.now(pytz.utc).astimezone(self.moscow_tz)
+
+            deadline_at = datetime.strptime(contract.deadline_at, "%Y-%m-%d %H:%M:%S.%f")
+            time_left = deadline_at - self.current_date
+
+            # Параметры рабочего времени
+            start_time = time(9, 0)  # 9:00 утра
+            end_time = time(22, 0)  # 22:00 вечера
+            # Если текущее время в пределах рабочего времени, отправляем уведомление
+            if start_time <= now.time() <= end_time:
 
                 deadline_time = self.utils_services.time_until(time_left)
 
-                await self.bot.send_message(
-                    chat_id=1211718517,
+                # Удаление старого сообщения
+                if job.last_message_id:
+                    try:
+                        await self.bot.delete_message(
+                            chat_id=contract.freelancer.telegram_id,
+                            message_id=job.last_message_id,
+                        )
+                    except Exception as e:
+                        pass
+
+                # Отправка нового сообщения
+                sent_message = await self.bot.send_message(
+                    chat_id=contract.freelancer.telegram_id,
                     text=(
                         f"<b>Текущая задача</b>: {contract.task.title}\n\n"
                         f"<b>Описание задачи</b>: {contract.task.description}\n\n"
@@ -121,20 +134,51 @@ class DeadlineServices:
                     ),
                     reply_markup=contract_executor_keyboard(contract),
                 )
-            await self.scheduler_services.remove_complete_tasks()
 
-    async def set_deadline(self, contract_id: int, task_name:str, deadline_date: datetime):
-        """
-        Создание самого дедлайна через шедулер
-        :param contract_id: Айди контракта
-        :param deadline_date: Дата дедлайна, после этой дады сработает шедулер
-        :param task_name:
-        """
-        await self.scheduler_services.add_task(
+            else:
+                pass
+
+            # Рассчитываем интервал для следующего уведомления
+            interval_seconds = job.interval_hours
+
+            # Рассчитываем следующее время для уведомления
+            next_run_time = now + timedelta(seconds=interval_seconds)
+
+            # Убедимся, что следующее время попадет в рабочие часы (если оно выходит за пределы, переназначаем на следующий день)
+            if next_run_time.time() < start_time:
+                next_run_time = next_run_time.replace(hour=start_time.hour, minute=start_time.minute, second=0,
+                                                      microsecond=0)
+            elif next_run_time.time() > end_time:
+                next_run_time = next_run_time.replace(hour=start_time.hour, minute=start_time.minute, second=0,
+                                                      microsecond=0) + timedelta(days=1)
+            if sent_message:
+                message_id = sent_message.message_id
+            else:
+                message_id = None
+
+            # Добавляем новую задачу с пересчитанным временем
+            await self.scheduler_services.add_job(
+                object_id=contract_id,
+                task_name=job.task_name,
+                run_date=next_run_time,
+                method=self.deadline_notification_message,
+                method_name=job.method_name,
+                interval=interval_seconds,
+                message_id=message_id
+            )
+            job.is_completed = True
+            session.commit()
+
+            if job.is_completed:
+                self.scheduler_services.remove_job(object_id=contract_id)
+
+    async def set_deadline(self, contract_id: int, task_name: str, deadline_date: datetime, method_name: str):
+        await self.scheduler_services.add_job(
             object_id=contract_id,
             task_name=task_name,
-            run_date=deadline_date,
             method=self.trigger_deadline_actions,
+            run_date=deadline_date,
+            method_name=method_name
         )
 
 

@@ -36,12 +36,14 @@ class ServicesManager:
         """Получить экземпляр DeadlineServices."""
         return self.deadline_services
 
-    def load_scheduler_tasks(self):
-        self.scheduler_services.load_tasks_from_db(self.deadline_services.trigger_deadline_actions)
-        self.scheduler_services.load_tasks_from_db(self.deadline_services.deadline_notification_message)
+    async def load_scheduler_jobs(self):
+        methods_dict = {
+            'trigger_deadline_actions': self.deadline_services.trigger_deadline_actions,
+            'deadline_notification_message': self.deadline_services.deadline_notification_message,
+        }
+        await self.scheduler_services.load_jobs_from_db(methods_dict)
 
-    def load_scheduler_remove_task(self):
-        self.scheduler_services.remove_complete_tasks()
+    async def start_scheduler(self):
+        await self.scheduler_services.start()
 
-# Экземпляр менеджера сервисов
 service_manager = ServicesManager()

@@ -1,5 +1,6 @@
 from aiogram import Bot, Dispatcher
 
+from bot.services.services_manager import ServicesManager
 from bot.routers.start_router import r as start_router
 from bot.routers.create_task_router import r as create_task_router
 from bot.routers.subscribe_router import r as subscribe_router
@@ -38,10 +39,14 @@ async def main():
         contracts_router,
         lite_task_router
     )
+    service_manager = ServicesManager()
+    await service_manager.load_scheduler_jobs()
+    await service_manager.start_scheduler()
     dp.message.outer_middleware(IsRegistrationCheckMiddleware())
     dp.message.outer_middleware(DefaultMiddleware())
     dp.callback_query.outer_middleware(DefaultMiddleware())
     await dp.start_polling(bot)
+
 
 
 if __name__ == '__main__':

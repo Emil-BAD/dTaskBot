@@ -21,6 +21,7 @@ class CreateTaskState(StatesGroup):
     number_of_reminders = State()
     lite_tags = State()
     confirm = State()
+    private_content = State()
 
 
 class CreateLiteTaskState(StatesGroup):

@@ -33,7 +33,7 @@ async def newhardtask_handler(msg, state):
     """
     await state.clear()
     await state.set_state(CreateTaskState.title)
-    await state.update_data(hard_task=True)
+    await state.update_data(is_hard=True)
     await msg.answer(
         'Дайте заголовок вашей задаче.'
     )
@@ -125,7 +125,7 @@ async def deadline_handler(msg, state):
     else:
         await state.update_data(deadline_days=int(msg.text))
         data = await state.get_data()
-        if data.get('hard_task'):
+        if data.get('is_hard'):
             await state.set_state(CreateTaskState.number_of_reminders)
             await msg.answer('Укажите количество напоминаний для задачи.')
         else:
@@ -140,8 +140,17 @@ async def reminder_handler(msg, state):
         return await msg.answer('Неправильный формат. Число должно быть ЦЕЛЫМ, БЕЗ ПРОБЕЛОВ.')
     else:
         await state.update_data(number_of_reminders=int(msg.text))
-        await confirm_task_sender(msg, state)
+        await state.set_state(CreateTaskState.private_content)
+        await msg.answer(
+            f'<b>Напиши ваш приватный контент, он будет виден исполнителю только после подписания контракта.</b>'
+        )
 
+
+@r.message(CreateTaskState.private_content)
+async def private_content_handler(msg, state):
+    private_content = msg.text
+    await state.update_data(private_content=private_content)
+    await confirm_task_sender(msg, state)
 
 async def confirm_task_sender(event, state):
     """
@@ -151,21 +160,23 @@ async def confirm_task_sender(event, state):
     budget = f'от {task_data["budget_from"]}₽ до {task_data["budget_to"]}₽' if task_data["budget_from"] else 'по договору'
 
     number_of_reminders = (
-        f'<b>Количество напоминаний</b>: {task_data["number_of_reminders"]}' if task_data.get('number_of_reminders') else ''
+        f'<b>Количество напоминаний</b>: {task_data["number_of_reminders"]}\n' if task_data.get('number_of_reminders') else ''
+    )
+
+    private_content = (
+        f'<b>Приватные данные:</b> {task_data["private_content"]}\n\n' if task_data.get('private_content') else ''
     )
     await state.set_state(CreateTaskState.confirm)
     await event.bot.send_message(
         event.chat.id,
-        f'Подтвердите данные вашего заказа перед его публикацией:\n\n'
-        f'<b>Заголовок:</b>\n'
-        f'{escape(task_data["title"])}\n\n'
-        f'<b>Описание:</b>\n'
-        f'{escape(task_data["description"])}\n\n'
+        f'<b>Подтвердите данные вашего заказа перед его публикацией:</b>\n\n'
+        f'<b>Заголовок:</b> {escape(task_data["title"])}\n\n'
+        f'<b>Описание:</b> {escape(task_data["description"])}\n\n'
         f'<b>Бюджет:</b> {budget}\n\n'
-        f'<b>Срок в днях:</b> {task_data["deadline_days"]}\n'
-        f'{number_of_reminders}\n'
-        f'<b>Теги:</b>\n'
-        f'{", ".join(task_data["tags"])}',
+        f'<b>Срок в днях:</b> {task_data["deadline_days"]}\n\n'
+        f'{number_of_reminders}'
+        f'{private_content}'
+        f'<b>Теги:</b> {", ".join(task_data["tags"])}\n\n',
         reply_markup=confirm_task()
     )
 
@@ -177,9 +188,6 @@ async def confirm_task_handler(cb, state, db_session, user):
     """
     if cb.data == 'confirm':
         state_data = await state.get_data()
-
-        if state_data.get('hard_task'):
-            state_data.pop('hard_task')
 
         task = Task(
             author_id=user.id,

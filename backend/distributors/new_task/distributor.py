@@ -55,7 +55,7 @@ async def send_new_task(task, session):
     subscriptions = await filter_by_relations(task, subscriptions, session)
     subscriptions = [sub for sub in subscriptions if NotificationType.NEWTASKS in sub.user.notification_types]
     # текст сообщения
-    formatted_text = f'<b>Количество уведомлений на весь срок задачи</b>: {task.number_of_reminders or "Не указано"}' if task.number_of_reminders and task.number_of_reminders > 0 else ''
+    formatted_text = f'<b>Количество уведомлений на весь срок задачи</b>: {task.number_of_reminders or "Не указано"}\n\n' if task.number_of_reminders and task.number_of_reminders > 0 else ''
     received = set()
     for sub in subscriptions:
         # ну и проходимся по получателям и отправляем сообщения

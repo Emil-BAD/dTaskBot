@@ -1,8 +1,8 @@
-import asyncio
-import uuid
-from functools import partial
+from datetime import datetime, timedelta
+from uuid import uuid4
 
-from apscheduler.schedulers.background import BackgroundScheduler
+import pytz
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from db.database import SessionLocal
 from db.models import SchedulerTask
 
@@ -13,67 +13,90 @@ class SchedulerServices:
     def __new__(cls, *args, **kwargs):
         if not cls._instance:
             cls._instance = super(SchedulerServices, cls).__new__(cls, *args, **kwargs)
-            cls._instance.scheduler = BackgroundScheduler()
-            cls._instance.scheduler.start()
+            cls._instance.scheduler = AsyncIOScheduler()
         return cls._instance
 
-    async def add_task(self, object_id: int, task_name: str, run_date, method):
+    async def add_job(self, object_id: int, task_name: str, run_date: datetime, method, method_name: str,
+                      interval = None,
+                      message_id = None
+                      ):
 
-        def async_wrapper():
-            asyncio.run(method(object_id))
-
-        random_id = uuid.uuid4().hex
-        job_id = f"{object_id}_{task_name}_{random_id}"
-        self.scheduler.add_job(
-            async_wrapper,
-            'date',
-            run_date=run_date,
-            id=job_id,
-        )
+        job_id = str(uuid4())
 
         with SessionLocal() as session:
             task = SchedulerTask(
                 object_id=object_id,
-                task_name=task_name,
                 job_id=job_id,
-                deadline_date=run_date
+                task_name=task_name,
+                deadline_date=run_date,
+                method_name=method_name,
+                interval_hours=interval,
+                last_message_id=message_id,
             )
             session.add(task)
             session.commit()
 
-    def remove_task(self, object_id: int, task_name: str):
-        job_id = f"{object_id}_{task_name}"
-        try:
-            self.scheduler.remove_job(job_id)
-        except Exception as e:
-            print(f"Ошибка при удалении задачи: {e}")
+        job = self.scheduler.add_job(
+            method,
+            trigger='date',
+            run_date=run_date,
+            id=job_id,
+            args=[object_id, job_id],
+        )
+
+        return job
+
+    async def remove_job(self, object_id: str):
+        with SessionLocal() as session:
+            job = session.query(SchedulerTask).filter(SchedulerTask.object_id == object_id).first()
+            session.query(SchedulerTask).filter_by(object_id=object_id).delete()
+            session.commit()
+            self.scheduler.remove_job(job_id=job.job_id)
 
 
-
-    def stop(self):
-        self.scheduler.shutdown()
-
-    def load_tasks_from_db(self, _method):
-        """
-        Загружает задачи из базы данных и добавляет их в шедулер.
-        """
+    async def load_jobs_from_db(self, methods_dict):
         with SessionLocal() as session:
             scheduler_tasks = session.query(SchedulerTask).filter_by(is_completed=False).all()
-            for scheduler_task in scheduler_tasks:
+            now = datetime.utcnow()
 
-                def async_wrapper():
-                    asyncio.run(_method(scheduler_task.object_id))
+            for scheduler_task in scheduler_tasks:
+                method_name = scheduler_task.method_name
+                method_to_call = methods_dict.get(method_name)
+
+                if not method_to_call:
+                    continue
+
+                if scheduler_task.deadline_date < now:
+
+                    # Логика обработки пропущенных задач
+                    new_run_date = now + timedelta(minutes=5)  # Переносим задачу на 5 минут вперёд
+                    self.scheduler.add_job(
+                        method_to_call,
+                        'date',
+                        run_date=new_run_date,
+                        id=scheduler_task.job_id,
+                        args=[scheduler_task.object_id, scheduler_task.job_id],
+                    )
+
+                    scheduler_task.deadline_date = new_run_date
+                    session.commit()
 
                 if not self.scheduler.get_job(scheduler_task.job_id):
                     self.scheduler.add_job(
-                        async_wrapper,
+                        method_to_call,
                         'date',
                         run_date=scheduler_task.deadline_date,
                         id=scheduler_task.job_id,
+                        args=[scheduler_task.object_id, scheduler_task.job_id],
                     )
 
-    @staticmethod
-    def remove_complete_tasks():
-        with SessionLocal() as session:
-            session.query(SchedulerTask).filter_by(is_completed=True).delete()
-            session.commit()
+        session.query(SchedulerTask).filter_by(is_completed=True).delete()
+        session.commit()
+
+    def shutdown(self):
+        """Остановить планировщик."""
+        self.scheduler.shutdown(wait=False)
+
+    async def start(self):
+        """Асинхронный запуск планировщика."""
+        self.scheduler.start()

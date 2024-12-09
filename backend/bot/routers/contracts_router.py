@@ -13,8 +13,8 @@ from bot.services.services_manager import service_manager
 
 r = Router()
 
-
 user_services = service_manager.get_user_services()
+scheduler_services = service_manager.get_scheduler_services()
 
 
 @r.message(Command('contracts'))
@@ -88,8 +88,20 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
             f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
             f"Согласованная сумма договора: {contract.budget} руб.",
         )
+
+
+        await cb.message.edit_text(
+            f"<b>Текущая задача</b>:  {contract.task.title}\n\n"
+            f"<b>Описание задачи</b>:  {contract.task.description}\n\n"
+            f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
+            f"Согласованная сумма договора: {contract.budget} руб.",
+        )
+
+        await scheduler_services.remove_job(object_id=contract_id)
+
         contract.status = ContractStatusType.CANCELLED
         contract.cancelled_by_freelancer = True
+
         db_session.commit()
 
 
@@ -104,13 +116,15 @@ async def customer_contract_callback(cb: types.CallbackQuery, state: FSMContext,
 
     # Если заказчик принял задачу, запускает стэйт оценки
     if status == "accept":
-        contract.status = ContractStatusType.COMPLETED
-        contract.work_stopped_at = datetime.now()
-
         await cb.message.delete()
         await state.update_data(contract_id=contract_id)
         await cb.message.answer('Оцените работу от 0 до 10')
         await state.set_state(ContractStates.work_evaluate)
+        await scheduler_services.remove_job(object_id=contract_id)
+        contract.status = ContractStatusType.COMPLETED
+        contract.work_stopped_at = datetime.now()
+        db_session.commit()
+
 
     # Если заказчик вернул задачу, переключает клавиатуру
     if status == 'return':

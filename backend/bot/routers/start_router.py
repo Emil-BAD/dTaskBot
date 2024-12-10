@@ -67,7 +67,7 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
                 task_id = int(msg.text.replace('/start task', ''))
                 task = db_session.query(Task).filter(Task.id == task_id).first()
                 if task:
-                    formatted_text = f'<b>Количество уведомлений на весь срок задачи</b>: {task.number_of_reminders or "Не указано"}' if task.number_of_reminders and task.number_of_reminders > 0 else ''
+                    formatted_text = f'<b>Количество уведомлений на весь срок задачи</b>: {task.number_of_reminders or "Не указано"}\n\n' if task.number_of_reminders and task.number_of_reminders > 0 else ''
                     message = await msg.answer(
                         f"<b>Задача</b>:  {task.title}\n\n"
                         f'<b>Разместил:</b> {task.author.full_name + (" @" + task.author.username if task.author.username else "")}\n\n'

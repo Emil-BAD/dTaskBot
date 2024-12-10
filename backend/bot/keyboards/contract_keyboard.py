@@ -9,7 +9,8 @@ def contract_executor_keyboard(contract) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text='Сдать задачу', callback_data=f'executor_contract_event:{contract.id}:pass')],
-            [InlineKeyboardButton(text='Отказаться от задачи', callback_data=f'executor_contract_event:{contract.id}:cancel')]
+            [InlineKeyboardButton(text='Отказаться от задачи', callback_data=f'executor_contract_event:{contract.id}:cancel')],
+            [InlineKeyboardButton(text='Добавить комментарий', callback_data=f'executor_contract_event:{contract.id}:comment')],
         ]
     )
 

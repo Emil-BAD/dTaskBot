@@ -73,7 +73,7 @@ async def send_new_task(task, session):
                 f'<b>Срок в днях:</b> {task.deadline_days if task.deadline_days else "По договору"}\n'
                 f'<b>Тип задачи: </b> {"Сложная задача, вам будут приходить уведомления о дедлайне." if task.is_hard else "Обычная задача"}\n'
                 f"{formatted_text}"
-                f'<b>Теги</b>: {", ".join(task.tags)}',
+                f'<b>Теги</b>: {", ".join(task.tags)}\n',
                 reply_markup=new_task(task, sub)
             )
         except TelegramForbiddenError:

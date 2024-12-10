@@ -40,14 +40,15 @@ async def active_contract(msg: types.Message, db_session: Session, user: User):
 
 
 @r.callback_query(F.data.startswith('executor_contract_event:'))
-async def executor_contract_callback(cb: types.CallbackQuery, db_session: Session, user: User):
+async def executor_contract_callback(cb: types.CallbackQuery, db_session: Session, user: User, state):
     """
     Коллбэк хэндлер исполнителя, сдать контракт заказчику или отказаться от контракта.
     """
     contract_id = int(cb.data.split(':')[1])
     status = cb.data.split(':')[2]
     contract = crud.get_contract_by_id(session=db_session, contract_id=contract_id)
-
+    await state.update_data(contract_id=contract_id)
+    data = await state.get_data()
     if status == "pass":
         await cb.message.edit_text(
             f"<b>Задача отправлена на проверку заказчику... Ожидайте</b>\n\n"
@@ -67,6 +68,8 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
                     f'Пожалуйста, не срывайте дедлайны на будущих задачах и берите в запас чуть больше времени при отклике.\n\n'
                     f'<b>До конца блокировки осталось: {block_time}</b>\nАпелляция: @natfullin'
                 )
+
+        formatted_text = f"Комментарий исполнителя: {data['comment_text']}" if data['comment_text'] else ""
         # Сообщение заказчику
         await cb.bot.send_message(
             contract.task.author.telegram_id,
@@ -75,7 +78,8 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
             f"<b>Описание задачи</b>:  {contract.task.description}\n\n"
             f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
             f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
-            f"Согласованная сумма договора: {contract.budget} руб.",
+            f"Согласованная сумма договора: {contract.budget} руб.\n"
+            f'{formatted_text}',
             reply_markup=contract_customer_keyboard(contract),
         )
     if status == "cancel":
@@ -103,6 +107,37 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
         contract.cancelled_by_freelancer = True
 
         db_session.commit()
+
+    if status == 'comment':
+        await state.set_state(ContractComment.comment)
+        msg = await cb.message.answer('<b>Напишите ваш комментарий заказчику.</b>')
+        await state.update_data(comment_msg_to_delete=msg.message_id)
+        await cb.message.delete()
+
+
+
+@r.message(ContractComment.comment)
+async def executor_contract_handle_comment(msg, state, db_session):
+
+    data = await state.get_data()
+
+    contract = crud.get_contract_by_id(session=db_session, contract_id=data['contract_id'])
+
+    comment_text = msg.text
+
+    await state.update_data(comment_text=comment_text)
+
+    await msg.bot.delete_message(chat_id=msg.chat.id, message_id=data['comment_msg_to_delete'])
+    await msg.bot.delete_message(chat_id=msg.chat.id, message_id=msg.message_id)
+    await msg.bot.send_message(
+        contract.freelancer.telegram_id,
+        f"<b>Текущая задача</b>: {contract.task.title}\n\n"
+        f"<b>Описание задачи</b>: {contract.task.description}\n\n"
+        f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
+        f"Согласованная сумма договора: {contract.budget} руб.\n\n"
+        f'{f"Ваш комментарий: {comment_text}" if comment_text else ""}',
+        reply_markup=contract_executor_keyboard(contract),
+    )
 
 
 @r.callback_query(F.data.startswith('customer_contract_event:'))

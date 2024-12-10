@@ -170,7 +170,7 @@ async def confirm_task_sender(event, state):
     await event.bot.send_message(
         event.chat.id,
         f'<b>Подтвердите данные вашего заказа перед его публикацией:</b>\n\n'
-        f'<b>Заголовок:</b> {escape(task_data["title"])}\n\n'
+        f'<b>Заголовок:</b> {escape(task_data.get("title"))}\n\n'
         f'<b>Описание:</b> {escape(task_data["description"])}\n\n'
         f'<b>Бюджет:</b> {budget}\n\n'
         f'<b>Срок в днях:</b> {task_data["deadline_days"]}\n\n'

@@ -17,6 +17,7 @@ r = Router()
 
 @r.callback_query(F.data.startswith('make_offer'))
 async def make_offer_handler(cb, state, db_session, user):
+    await state.clear()
 
     task_id = int(cb.data.replace('make_offer:', ''))
     offers = crud.get_offer_by_task_id(session=db_session, task_id=task_id)

@@ -252,7 +252,7 @@ async def apply_offer_handler(cb, db_session, user, bot):
             method_name='trigger_deadline_actions'
         )
 
-        if offer.task.number_of_reminders:
+        if offer.task.number_of_reminders and offer.task.number_of_reminders > 0:
             await deadline_services.set_deadline_notification(contract_id=contract.id, task_id= offer.task.id, task_name='notification', method_name='deadline_notification_message')
 
         if status == "fast":

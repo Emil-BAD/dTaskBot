@@ -268,7 +268,7 @@ async def get_notifications(cb, state, db_session, user):
 
             if RoleType.FREELANCER in user.roles:
                 await state.clear()
-                await set_subscription(cb, state)
+                await cb.bot.send_message(cb.from_user.id, 'Что бы в дальнейшем получать уведомления о новых заказах, вам нужно создать подписку. /sub')
             else:
                 await state.clear()
                 await cb.bot.send_message(

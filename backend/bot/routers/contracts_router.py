@@ -157,7 +157,11 @@ async def customer_contract_callback(cb: types.CallbackQuery, state: FSMContext,
         await state.update_data(contract_id=contract_id)
         await cb.message.answer('Оцените работу от 0 до 10')
         await state.set_state(ContractStates.work_evaluate)
-        await scheduler_services.remove_job(object_id=contract_id)
+        try:
+            await scheduler_services.remove_job(object_id=contract_id)
+        except Exception as e:
+            print(f'Что-то с джобом {e}')
+
         contract.status = ContractStatusType.COMPLETED
         contract.work_stopped_at = datetime.now()
         db_session.commit()

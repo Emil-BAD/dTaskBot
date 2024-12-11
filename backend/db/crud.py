@@ -114,6 +114,10 @@ class CommonCRUDOperations:
         return session.query(Contract).where(Contract.id == contract_id).first()
 
 
+    @staticmethod
+    def get_contract_by_task_id(session: Session, task_id: int) -> Type[Contract] | None:
+        return session.query(Contract).where(Contract.task_id == task_id).first()
+
     # Tasks GRUDs
     @staticmethod
     def get_task_by_id(session: Session, task_id) -> Type[Task] | None:

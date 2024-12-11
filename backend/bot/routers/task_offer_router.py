@@ -291,7 +291,7 @@ async def apply_offer_handler(cb, db_session, user, bot):
                 await bot.send_message(
                     offer.task.author.telegram_id,
                     f'<b>Договор подписан</b>: {offer.task.title}\n'
-                    f'<b>Исполнитель:</b> {user.full_name} @{user.username}'
+                    f'<b>Исполнитель:</b> {contract.freelancer.full_name} @{contract.freelancer.username}'
                 )
         else:
             if offer.task.is_hard:
@@ -320,5 +320,5 @@ async def apply_offer_handler(cb, db_session, user, bot):
             await bot.send_message(
                 offer.task.author.telegram_id,
                 f'<b>Договор подписан</b>: {offer.task.title}\n'
-                f'<b>Исполнитель:</b> {user.full_name} @{user.username}'
+                f'<b>Исполнитель:</b> {contract.freelancer.full_name} @{contract.freelancer.username}'
             )

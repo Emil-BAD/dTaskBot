@@ -31,7 +31,7 @@ async def active_contract(msg: types.Message, db_session: Session, user: User):
             contracts_active_flags = True
             await msg.answer(
                 f"<b>Текущая задача</b>:  {contract.task.title}\n\n"
-                f"<b>Описание задачи</b>:  {contract.task.description}\n\n"
+                f"<b>Описание задачи</b>:  {escape(contract.task.description) if contract.task.description else ''}\n\n"
                 f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
                 f"Согласованная сумма договора: {contract.budget} руб.",
                 reply_markup=contract_executor_keyboard(contract),
@@ -55,7 +55,7 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
         await cb.message.edit_text(
             f"<b>Задача отправлена на проверку заказчику... Ожидайте</b>\n\n"
             f"<b>Название задачи</b>:  {escape(contract.task.title)}\n\n"
-            f"<b>Описание задачи</b>:  {escape(contract.task.description)}\n\n"
+            f"<b>Описание задачи</b>:  {escape(contract.task.description) if contract.task.description else ''}\n\n"
             f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
             f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
             f"Согласованная сумма договора: {contract.budget} руб.",
@@ -77,7 +77,7 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
             contract.task.author.telegram_id,
             f"<b>Задача выполнена</b>.\n\n"
             f"<b>Название задачи</b>:  {escape(contract.task.title)}\n\n"
-            f"<b>Описание задачи</b>:  {escape(contract.task.description)}\n\n"
+            f"<b>Описание задачи</b>:  {escape(contract.task.description) if contract.task.description else ''}\n\n"
             f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
             f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
             f"Согласованная сумма договора: {contract.budget} руб.\n"
@@ -89,7 +89,7 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
             contract.task.author.telegram_id,
             f"<b>Исполнитель отклонил задачу</b>.\n\n"
             f"<b>Название задачи</b>:  {escape(contract.task.title)}\n"
-            f"<b>Описание задачи</b>:  {escape(contract.task.description)}\n\n"
+            f"<b>Описание задачи</b>:  {escape(contract.task.description) if contract.task.description else ''}\n\n"
             f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
             f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
             f"Согласованная сумма договора: {contract.budget} руб.",
@@ -98,7 +98,7 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
 
         await cb.message.edit_text(
             f"<b>Текущая задача</b>:  {escape(contract.task.title)}\n\n"
-            f"<b>Описание задачи</b>:  {escape(contract.task.description)}\n\n"
+            f"<b>Описание задачи</b>:  {escape(contract.task.description) if contract.task.description else ''}\n\n"
             f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
             f"Согласованная сумма договора: {contract.budget} руб.",
         )
@@ -134,7 +134,7 @@ async def executor_contract_handle_comment(msg, state, db_session):
     await msg.bot.send_message(
         contract.freelancer.telegram_id,
         f"<b>Текущая задача</b>: {escape(contract.task.title)}\n\n"
-        f"<b>Описание задачи</b>: {escape(contract.task.description)}\n\n"
+        f"<b>Описание задачи</b>: {escape(contract.task.description) if contract.task.description else ''}\n\n"
         f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
         f"Согласованная сумма договора: {contract.budget} руб.\n\n"
         f'{f"Ваш комментарий: {comment_text}" if comment_text else ""}',
@@ -168,7 +168,7 @@ async def customer_contract_callback(cb: types.CallbackQuery, state: FSMContext,
         await cb.message.edit_text(
             f"<b>Задача выполнена</b>.\n\n"
             f"<b>Название задачи</b>:  {escape(contract.task.title)}\n\n"
-            f"<b>Описание задачи</b>:  {escape(contract.task.description)}\n\n"
+            f"<b>Описание задачи</b>:  {escape(contract.task.description) if contract.task.description else ''}\n\n"
             f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
             f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
             f"Согласованная сумма договора: {contract.budget} руб.\n\n",
@@ -191,7 +191,7 @@ async def customer_contract_callback(cb: types.CallbackQuery, state: FSMContext,
             text=
             f"<b>Заказчик вернул задачу</b>.\n\n"
             f"<b>Название задачи</b>:  {escape(contract.task.title)}\n\n"
-            f"<b>Описание задачи</b>:  {escape(contract.task.description)}\n\n"
+            f"<b>Описание задачи</b>:  {escape(contract.task.description) if contract.task.description else ''}\n\n"
             f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
             f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
             f"Согласованная сумма договора: {contract.budget} руб.\n\n"
@@ -223,7 +223,7 @@ async def contract_work_evaluate(msg, state: FSMContext, db_session: Session):
         text=
         f"<b>Заказчик принял задачу</b>.\n\n"
         f"<b>Название задачи</b>:  {escape(contract.task.title)}\n\n"
-        f"<b>Описание задачи</b>:  {escape(contract.task.description)}\n\n"
+        f"<b>Описание задачи</b>:  {escape(contract.task.description) if contract.task.description else ''}\n\n"
         f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
         f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
         f"Согласованная сумма договора: {contract.budget} руб.",
@@ -254,7 +254,7 @@ async def contract_return_comment(msg: types.Message, state: FSMContext, db_sess
             text=
             f"<b>Заказчик вернул задачу</b>.\n\n"
             f"<b>Название задачи</b>:  {escape(contract.task.title)}\n"
-            f"<b>Описание задачи</b>:  {escape(contract.task.description)}\n\n"
+            f"<b>Описание задачи</b>:  {escape(contract.task.description) if contract.task.description else ''}\n\n"
             f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
             f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
             f"Согласованная сумма договора: {contract.budget} руб.\n\n"

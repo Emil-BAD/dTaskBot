@@ -1,11 +1,10 @@
 import asyncio
 from html import escape
 from loader import bot
-from db import crud
 from aiogram.exceptions import TelegramForbiddenError
 
 from bot.keyboards.contract_keyboard import contract_customer_keyboard
-
+from db.crud import CommonCRUDOperations as crud
 
 async def send_new_message(task, session):
         contract = crud.get_contract_by_id(session=session, contract_id=task.id)

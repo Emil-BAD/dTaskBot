@@ -115,6 +115,7 @@ async def set_subscription_command(msg, state):
     """
     Триггер на команду /sub, запускает форму для создания новой подписки.
     """
+    await state.clear()
     if msg.chat.type == 'private':
         await set_subscription(msg, state)
 

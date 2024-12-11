@@ -126,8 +126,8 @@ class DeadlineServices:
                 sent_message = await self.bot.send_message(
                     chat_id=contract.freelancer.telegram_id,
                     text=(
-                        f"<b>Текущая задача</b>: {contract.task.title}\n\n"
-                        f"<b>Описание задачи</b>: {contract.task.description}\n\n"
+                        f"<b>Текущая задача</b>: {escape(contract.task.title)}\n\n"
+                        f"<b>Описание задачи</b>: {escape(contract.task.description) if contract.task.description else ''}\n\n"
                         f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
                         f"Согласованная сумма договора: {contract.budget} руб.\n\n"
                         f"<b>На выполнение этой задачи осталось:</b> {deadline_time}"

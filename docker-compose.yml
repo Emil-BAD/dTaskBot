@@ -85,6 +85,10 @@ services:
     <<: *consumer
     command: python3.11 distributors/massive_messaging/main.py
 
+  freelancer_task_consumer:
+    <<: *consumer
+    command: python3.11 distributors/freelancer_massages/main.py
+
   search_task_consumer:
     <<: *consumer
     command: python3.11 distributors/search_tasks/main.py

@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from html import escape
 
 import loader
 from aiogram import Router, F, types, Bot
@@ -126,8 +127,8 @@ async def get_deadline(msg: types.Message, state, db_session, user):
         await msg.bot.send_message(
             offer.task.author.telegram_id,
             f'<b>У вас новый отклик на задачу!</b>\n\n'
-            f'<b>Название задачи</b>:  {offer.task.title}\n\n'
-            f'<b>Описание задачи</b>: {data["description"]}\n\n'
+            f'<b>Название задачи</b>:  {escape(offer.task.title)}\n\n'
+            f'<b>Описание задачи</b>: {escape(data["description"])}\n\n'
             f'<b>Исполнитель</b>: {user.full_name} @{user.username}\n'
             f'<b>Фото</b>: {"есть" if pfp else "нет"}\n'
             f'<b>Локация</b>: {location}\n'
@@ -189,9 +190,9 @@ async def get_budget(msg, state, db_session, bot):
     await bot.send_message(
         offer.author.telegram_id,
         "По вашему отклику:\n"
-        f"{offer.description}\n"
+        f"{escape(offer.description)}\n"
         f"На заказ:\n"
-        f"{offer.task.title}\n"
+        f"{escape(offer.task.title)}\n"
         f"От заказчика:\n"
         f"{offer.task.author.full_name}\n"
         f"Создан новый договор!\n\n"
@@ -265,9 +266,9 @@ async def apply_offer_handler(cb, db_session, user, bot):
                 if offer.task.is_hard:
                     await bot.send_message(
                         contract.freelancer.telegram_id,
-                        f"<b>Текущая задача</b>: {contract.task.title}\n\n"
-                        f"<b>Описание задачи</b>: {contract.task.description}\n\n"
-                        f"<b>Приватный контент</b>: {offer.task.private_content}\n"
+                        f"<b>Текущая задача</b>: {escape(contract.task.title)}\n\n"
+                        f"<b>Описание задачи</b>: {escape(contract.task.description)}\n\n"
+                        f"<b>Приватный контент</b>: {offer.task.private_content}\n\n"
                         f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
                         f"Согласованная сумма договора: {contract.budget} руб.",
                         reply_markup=contract_executor_keyboard(contract),
@@ -275,8 +276,8 @@ async def apply_offer_handler(cb, db_session, user, bot):
                 else:
                     await bot.send_message(
                         contract.freelancer.telegram_id,
-                        f"<b>Текущая задача</b>: {contract.task.title}\n\n"
-                        f"<b>Описание задачи</b>: {contract.task.description}\n\n"
+                        f"<b>Текущая задача</b>: {escape(contract.task.title)}\n\n"
+                        f"<b>Описание задачи</b>: {escape(contract.task.description)}\n\n"
                         f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
                         f"Согласованная сумма договора: {contract.budget} руб.",
                         reply_markup=contract_executor_keyboard(contract),
@@ -291,8 +292,8 @@ async def apply_offer_handler(cb, db_session, user, bot):
         else:
             if offer.task.is_hard:
                 await cb.message.edit_text(
-                    f"<b>Текущая задача</b>: {contract.task.title}\n\n"
-                    f"<b>Описание задачи</b>: {contract.task.description}\n\n"
+                    f"<b>Текущая задача</b>: {escape(contract.task.title)}\n\n"
+                    f"<b>Описание задачи</b>: {escape(contract.task.description)}\n\n"
                     f"<b>Приватный контент</b>: {offer.task.private_content}\n"
                     f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
                     f"Согласованная сумма договора: {contract.budget} руб.",
@@ -300,8 +301,8 @@ async def apply_offer_handler(cb, db_session, user, bot):
                 )
             else:
                 await cb.message.edit_text(
-                    f"<b>Текущая задача</b>: {contract.task.title}\n\n"
-                    f"<b>Описание задачи</b>: {contract.task.description}\n\n"
+                    f"<b>Текущая задача</b>: {escape(contract.task.title)}\n\n"
+                    f"<b>Описание задачи</b>: {escape(contract.task.description)}\n\n"
                     f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
                     f"Согласованная сумма договора: {contract.budget} руб.",
                     reply_markup=contract_executor_keyboard(contract),

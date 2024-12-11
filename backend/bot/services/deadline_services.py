@@ -51,7 +51,7 @@ class DeadlineServices:
             session.commit()
 
             if job.is_completed:
-                self.scheduler_services.remove_job(object_id=contract_id)
+                await self.scheduler_services.remove_job(object_id=contract_id)
 
     async def set_deadline_notification(self, contract_id: int, task_id: int, task_name: str, method_name: str):
         with SessionLocal() as session:
@@ -170,7 +170,7 @@ class DeadlineServices:
             session.commit()
 
             if job.is_completed:
-                self.scheduler_services.remove_job(object_id=contract_id)
+                await self.scheduler_services.remove_job(object_id=contract_id)
 
     async def set_deadline(self, contract_id: int, task_name: str, deadline_date: datetime, method_name: str):
         await self.scheduler_services.add_job(

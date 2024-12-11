@@ -103,10 +103,14 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
             f"Согласованная сумма договора: {contract.budget} руб.",
         )
 
-        await scheduler_services.remove_job(object_id=contract_id)
 
         contract.status = ContractStatusType.CANCELLED
         contract.cancelled_by_freelancer = True
+
+        try:
+            await scheduler_services.remove_job(object_id=contract_id)
+        except Exception as e:
+            print(f'Что-то с джобом {e}')
 
         db_session.commit()
 

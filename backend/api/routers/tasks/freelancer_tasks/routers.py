@@ -1,6 +1,6 @@
 import datetime
 from typing import Annotated
-
+import aio_pika
 import loader
 from api.routers.tasks.freelancer_tasks.dependencies import freelancer_task_parameter
 from api.routers.tasks.freelancer_tasks.schemas import MakeOfferSchema, MyOffersSchema, MyContractsSchema
@@ -173,6 +173,28 @@ async def submit_task(request: Request, token: str, task: Annotated[Task, Depend
         ))
         task.status = TaskStatusType.SUBMITTED
         request.state.session.commit()
+
+        await new_freelancer_message(task)
+
         return JSONResponse({'ok': 'Work submitted. Client will check and accept your work.'})
     else:
         return JSONResponse({'error': f'You can\'t submit this task. This task has status {task.status.name}'})
+
+
+
+async def new_freelancer_message(task):
+    """
+    Продюсер, отправляющий сообщение в консюмер для новых заказов
+    """
+    # устанавливаем соединение
+    connection = await aio_pika.connect_robust(host=loader.RABBIT_HOST, port=5672, timeout=10)
+    async with connection:
+        # название очереди, вроде как
+        routing_key = 'freelancer_messages'
+        # получаем канал
+        channel = await connection.channel()
+        # публикуем сообщение о новом заказе
+        await channel.default_exchange.publish(
+            aio_pika.Message(body=str(task.id).encode()),
+            routing_key=routing_key
+        )

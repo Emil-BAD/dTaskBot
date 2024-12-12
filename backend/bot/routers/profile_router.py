@@ -1,5 +1,6 @@
-from aiogram import Router, filters, F
-from operator import itemgetter
+from aiogram import Router, filters, F, types
+
+from sqlalchemy.orm import Session
 
 from bot.keyboards import profile_keyboards as kb
 from bot.keyboards.start_keyboards import send_phone_number_keyboard
@@ -10,6 +11,26 @@ from db.models import *
 import loader
 
 r = Router()
+
+
+@r.message(filters.Command('publictoken'))
+async def get_public_token(msg: types.Message, db_session: Session, user: User):
+    """
+    Создание или получение публичного токена
+    :param msg: сообщение
+    :param user: пользователь в БД
+    """
+    token = db_session.query(PublicToken).filter(and_(
+        PublicToken.owner == user,
+        PublicToken.status == TokenStatus.ACTIVE)).first()
+    if not token:
+        token = PublicToken(owner=user)
+        db_session.add(token)
+        db_session.commit()
+    await msg.answer("\n".join([
+        'Ваш публичный токен для передачи заказчикам:',
+        f'<code>{user.token}</code>'
+    ]))
 
 
 @r.message(filters.Command('token'))

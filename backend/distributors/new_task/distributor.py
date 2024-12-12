@@ -81,4 +81,8 @@ async def send_new_task(task, session):
             user.is_dead = True
             session.commit()
         await asyncio.sleep(1)
+    try:
+        await bot.send_message(task.author.telegram_id, "\n".join([f"Задача была разослана <b>{len(received)}</b> пользователям"]))
+    except TelegramForbiddenError:
+        print(f"Создатель задачи {task.author.full_name} ({task.author.telegram_id}) заблокировал бота.")
     session.close()

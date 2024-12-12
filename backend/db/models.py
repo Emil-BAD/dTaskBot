@@ -541,5 +541,6 @@ class PublicToken(Base):
     owner_id = mapped_column(ForeignKey('users.id'))
     owner = relationship('User', backref='my_tokens', foreign_keys=[owner_id])
     status: Mapped[TokenStatus] = mapped_column(default=TokenStatus.ACTIVE)
+    title: Mapped[Optional[str]] = mapped_column(String(100), default='Без названия')
     created_at: Mapped[datetime] = mapped_column(default=datetime.now)
     updated_at: Mapped[Optional[datetime]] = mapped_column(onupdate=datetime.now)

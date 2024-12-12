@@ -1,3 +1,5 @@
+from typing import Optional
+
 from sqlalchemy import (
     func,
     text,
@@ -17,7 +19,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.ext.mutable import Mutable
 from sqlalchemy.ext.hybrid import hybrid_property
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import relationship, mapped_column, Mapped
 from datetime import datetime
 
 from .database import *
@@ -152,6 +154,15 @@ class ContractStatusType(enum.StrEnum):
     ATWORK = 'ATWORK'
     COMPLETED = 'COMPLETED'
     CANCELLED = 'CANCELLED'
+
+
+class TokenStatus(enum.StrEnum):
+    """
+    ENUM с типами статусов публичного токена
+    """
+    ACTIVE = 'ACTIVE'
+    DISABLED = 'DISABLED'
+
 
 
 class MutableList(Mutable, list):
@@ -520,3 +531,15 @@ class SchedulerTask(Base):
     interval_hours = Column(Float, default=0.0)
     last_message_id = Column(Integer, nullable=True)
     created_at = Column(DateTime, default=datetime.now)
+
+
+class PublicToken(Base):
+    """ Модель для сохранения публичных токенов """
+    __tablename__ = 'public_token'
+
+    token: Mapped[uuid.UUID] = mapped_column(default=uuid.uuid4, primary_key=True)
+    owner_id = mapped_column(ForeignKey('users.id'))
+    owner = relationship('User', backref='my_tokens', foreign_keys=[owner_id])
+    status: Mapped[TokenStatus] = mapped_column(default=TokenStatus.ACTIVE)
+    created_at: Mapped[datetime] = mapped_column(default=datetime.now)
+    updated_at: Mapped[Optional[datetime]] = mapped_column(onupdate=datetime.now)

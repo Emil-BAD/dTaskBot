@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, time
 from functools import partial
 from html import escape
 
+from aiogram.exceptions import TelegramForbiddenError, TelegramBadRequest
 from db.database import SessionLocal
 from db.models import Contract, User, ContractStatusType, SchedulerTask
 
@@ -51,7 +52,10 @@ class DeadlineServices:
             session.commit()
 
             if job.is_completed:
-                await self.scheduler_services.remove_job(object_id=contract_id)
+                try:
+                    await self.scheduler_services.remove_job(object_id=contract_id)
+                except Exception as e:
+                    print(f'Не удалось удалить джоб {e}')
 
     async def set_deadline_notification(self, contract_id: int, task_id: int, task_name: str, method_name: str):
         with SessionLocal() as session:
@@ -123,17 +127,26 @@ class DeadlineServices:
                         pass
 
                 # Отправка нового сообщения
-                sent_message = await self.bot.send_message(
-                    chat_id=contract.freelancer.telegram_id,
-                    text=(
-                        f"<b>Текущая задача</b>: {escape(contract.task.title)}\n\n"
-                        f"<b>Описание задачи</b>: {escape(contract.task.description) if contract.task.description else ''}\n\n"
-                        f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
-                        f"Согласованная сумма договора: {contract.budget} руб.\n\n"
-                        f"<b>На выполнение этой задачи осталось:</b> {deadline_time}"
-                    ),
-                    reply_markup=contract_executor_keyboard(contract),
-                )
+                try:
+                    sent_message = await self.bot.send_message(
+                        chat_id=contract.freelancer.telegram_id,
+                        text=(
+                            f"<b>Текущая задача</b>: {escape(contract.task.title)}\n\n"
+                            f"<b>Описание задачи</b>: {escape(contract.task.description) if contract.task.description else ''}\n\n"
+                            f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
+                            f"Согласованная сумма договора: {contract.budget} руб.\n\n"
+                            f"<b>На выполнение этой задачи осталось:</b> {deadline_time}"
+                        ),
+                        reply_markup=contract_executor_keyboard(contract),
+                    )
+                except TelegramForbiddenError:
+                    # Если бот заблокирован пользователем
+                    contract.freelancer.is_dead = True
+                    session.commit()
+                except TelegramBadRequest as e:
+                    # Если есть проблемы с форматом сообщения (например, некорректная разметка)
+                    pass
+                    # При необходимости отправьте упрощенное сообщение без разметки
 
             else:
                 pass
@@ -170,7 +183,10 @@ class DeadlineServices:
             session.commit()
 
             if job.is_completed:
-                await self.scheduler_services.remove_job(object_id=contract_id)
+                try:
+                    await self.scheduler_services.remove_job(object_id=contract_id)
+                except Exception as e:
+                    print(f'Не удалось удалить джоб {e}')
 
     async def set_deadline(self, contract_id: int, task_name: str, deadline_date: datetime, method_name: str):
         await self.scheduler_services.add_job(

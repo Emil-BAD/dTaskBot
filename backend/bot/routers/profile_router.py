@@ -81,7 +81,7 @@ async def get_settings(msg, user: User):
             f'Роль: <b>{", ".join([role.value for role in user.roles])}</b>\n'
             f'Номер: <b>{user.phone}</b>\n'
             f'Из России: <b>{"да" if user.country == CountryType.RUSSIA else "нет"}</b>\n'
-            f'Юридический статус: <b>{user.juridical_type.value}</b>\n'
+            f'Юридический статус: <b>{user.juridical_type.value if user.juridical_type.value else "Отсутствует"}</b>\n'
             f'Проф. уровень: <b>{user.prof_level.value}</b>\n'
             f'Навыки: <b>{", ".join(user.skills)}</b>\n'
             f'О себе: <b>{user.bio}</b>',

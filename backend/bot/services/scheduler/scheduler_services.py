@@ -51,7 +51,10 @@ class SchedulerServices:
             job = session.query(SchedulerTask).filter(SchedulerTask.object_id == object_id).first()
             session.query(SchedulerTask).filter_by(object_id=object_id).delete()
             session.commit()
-            self.scheduler.remove_job(job_id=job.job_id)
+            try:
+                self.scheduler.remove_job(job_id=job.id)
+            except Exception as e:
+                print(f'Не удалось удалить джоб {e}')
 
 
     async def load_jobs_from_db(self, methods_dict):

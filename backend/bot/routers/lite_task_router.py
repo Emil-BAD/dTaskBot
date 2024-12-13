@@ -31,14 +31,17 @@ async def newlite_task(msg, bot, state):
     if msg.reply_to_message:
         bot_info = await bot.get_me()
         replied_message = msg.reply_to_message
-        if f'@{bot_info.username}' in msg.text:
-            text = replied_message.text
-            await state.update_data(title=text)
-            await bot.send_message(chat_id=msg.chat.id,
-                                       text=f'<b>Создаю задачу новую</b>: {text}\n\n'
-                                            f'Вы можете добавить теги к задаче?',
-                                            reply_markup=litetask_tags_keyboard()
-                                       )
+        try:
+            if f'@{bot_info.username}' in msg.text:
+                text = replied_message.text
+                await state.update_data(title=text)
+                await bot.send_message(chat_id=msg.chat.id,
+                                           text=f'<b>Создаю задачу новую</b>: {text}\n\n'
+                                                f'Вы можете добавить теги к задаче?',
+                                                reply_markup=litetask_tags_keyboard()
+                                           )
+        except Exception as e:
+            pass
 
 async def confirm_lite_task_sender(event, state, chat_id):
     """

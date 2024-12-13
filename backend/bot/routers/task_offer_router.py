@@ -12,6 +12,10 @@ from db.models import Message, MessageContextType, MessageSourceType, MessageTyp
 
 from bot.services.services_manager import service_manager
 
+from bot.functions.send_message_safely import send_message_safely
+
+from bot.functions.send_message_safely import edit_message_safely
+
 user_services = service_manager.get_user_services()
 deadline_services = service_manager.get_deadline_services()
 r = Router()
@@ -258,67 +262,104 @@ async def apply_offer_handler(cb, db_session, user, bot):
             await deadline_services.set_deadline_notification(contract_id=contract.id, task_id= offer.task.id, task_name='notification', method_name='deadline_notification_message')
 
         if status == "fast":
-                await bot.edit_message_reply_markup(
-                    chat_id=cb.message.chat.id,
-                    message_id=cb.message.message_id,
-                    reply_markup=None
-                )
-                if offer.task.is_hard:
-                    await bot.send_message(
-                        contract.freelancer.telegram_id,
-                        f"<b>Текущая задача</b>: {escape(contract.task.title)}\n\n"
-                        f"<b>Описание задачи</b>: {escape(contract.task.description)}\n\n"
-                        f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
-                        f"Согласованная сумма договора: {contract.budget} руб.",
-                        reply_markup=contract_executor_keyboard(contract),
-                    )
-                    await bot.send_message(
-                        contract.freelancer.telegram_id,
-                        f"<b>Приватный контент</b>: {offer.task.private_content}\n\n"
-                    )
-                else:
-                    await bot.send_message(
-                        contract.freelancer.telegram_id,
-                        f"<b>Текущая задача</b>: {escape(contract.task.title)}\n\n"
-                        f"<b>Описание задачи</b>: {escape(contract.task.description)}\n\n"
-                        f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
-                        f"Согласованная сумма договора: {contract.budget} руб.",
-                        reply_markup=contract_executor_keyboard(contract),
-                    )
-                await bot.send_message(
-                    contract.freelancer.telegram_id,
-                    "Ваш договор успешно подписан, приступайте к задаче, как сделаете задачу, нажмите по кнопке сдать работу. Ваша задача уже появилась в вашем windows-приложении как новая задача. Нажмите на запуск в приложении, когда начнете делать задачу.")
-                await bot.send_message(
-                    offer.task.author.telegram_id,
-                    f'<b>Договор подписан</b>: {offer.task.title}\n'
-                    f'<b>Исполнитель:</b> {contract.freelancer.full_name} @{contract.freelancer.username}'
-                )
-        else:
+            await bot.edit_message_reply_markup(
+                chat_id=cb.message.chat.id,
+                message_id=cb.message.message_id,
+                reply_markup=None
+            )
+
             if offer.task.is_hard:
-                await cb.message.edit_text(
-                    f"<b>Текущая задача</b>: {escape(contract.task.title)}\n\n"
-                    f"<b>Описание задачи</b>: {escape(contract.task.description)}\n\n"
-                    f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
-                    f"Согласованная сумма договора: {contract.budget} руб.",
+                await send_message_safely(
+                    bot,
+                    chat_id=contract.freelancer.telegram_id,
+                    text=(
+                        f"<b>Текущая задача</b>: {escape(contract.task.title)}\n\n"
+                        f"<b>Описание задачи</b>: {escape(contract.task.description)}\n\n"
+                        f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
+                        f"Согласованная сумма договора: {contract.budget} руб."
+                    ),
                     reply_markup=contract_executor_keyboard(contract),
                 )
-                await bot.send_message(
-                    contract.freelancer.telegram_id,
-                    f"<b>Приватный контент</b>: {offer.task.private_content}\n\n"
+                await send_message_safely(
+                    bot,
+                    chat_id=contract.freelancer.telegram_id,
+                    text=f"<b>Приватный контент</b>: {offer.task.private_content}\n\n"
                 )
             else:
-                await cb.message.edit_text(
-                    f"<b>Текущая задача</b>: {escape(contract.task.title)}\n\n"
-                    f"<b>Описание задачи</b>: {escape(contract.task.description)}\n\n"
-                    f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
-                    f"Согласованная сумма договора: {contract.budget} руб.",
+                await send_message_safely(
+                    bot,
+                    chat_id=contract.freelancer.telegram_id,
+                    text=(
+                        f"<b>Текущая задача</b>: {escape(contract.task.title)}\n\n"
+                        f"<b>Описание задачи</b>: {escape(contract.task.description)}\n\n"
+                        f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
+                        f"Согласованная сумма договора: {contract.budget} руб."
+                    ),
+                    reply_markup=contract_executor_keyboard(contract),
+                )
+
+            await send_message_safely(
+                bot,
+                chat_id=contract.freelancer.telegram_id,
+                text=(
+                    "Ваш договор успешно подписан, приступайте к задаче, как сделаете задачу, "
+                    "нажмите по кнопке сдать работу. Ваша задача уже появилась в вашем "
+                    "windows-приложении как новая задача. Нажмите на запуск в приложении, "
+                    "когда начнете делать задачу."
+                )
+            )
+            await send_message_safely(
+                bot,
+                chat_id=offer.task.author.telegram_id,
+                text=(
+                    f"<b>Договор подписан</b>: {offer.task.title}\n"
+                    f"<b>Исполнитель:</b> {contract.freelancer.full_name} @{contract.freelancer.username}"
+                )
+            )
+
+            if offer.task.is_hard:
+                await edit_message_safely(
+                    bot,
+                    chat_id=cb.message.chat.id,
+                    message_id=cb.message.message_id,
+                    text=(
+                        f"<b>Текущая задача</b>: {escape(contract.task.title)}\n\n"
+                        f"<b>Описание задачи</b>: {escape(contract.task.description)}\n\n"
+                        f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
+                        f"Согласованная сумма договора: {contract.budget} руб."
+                    ),
+                    reply_markup=contract_executor_keyboard(contract),
+                )
+                await send_message_safely(
+                    bot,
+                    chat_id=contract.freelancer.telegram_id,
+                    text=f"<b>Приватный контент</b>: {offer.task.private_content}\n\n"
+                )
+            else:
+                await edit_message_safely(
+                    bot,
+                    chat_id=cb.message.chat.id,
+                    message_id=cb.message.message_id,
+                    text=(
+                        f"<b>Текущая задача</b>: {escape(contract.task.title)}\n\n"
+                        f"<b>Описание задачи</b>: {escape(contract.task.description)}\n\n"
+                        f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
+                        f"Согласованная сумма договора: {contract.budget} руб."
+                    ),
                     reply_markup=contract_executor_keyboard(contract),
                 )
 
             await cb.message.answer(
-                "Ваш договор успешно подписан, приступайте к задаче, как сделаете задачу, нажмите по кнопке сдать работу. Ваша задача уже появилась в вашем windows-приложении как новая задача. Нажмите на запуск в приложении, когда начнете делать задачу.")
-            await bot.send_message(
-                offer.task.author.telegram_id,
-                f'<b>Договор подписан</b>: {offer.task.title}\n'
-                f'<b>Исполнитель:</b> {contract.freelancer.full_name} @{contract.freelancer.username}'
+                "Ваш договор успешно подписан, приступайте к задаче, как сделаете задачу, "
+                "нажмите по кнопке сдать работу. Ваша задача уже появилась в вашем "
+                "windows-приложении как новая задача. Нажмите на запуск в приложении, "
+                "когда начнете делать задачу."
+            )
+            await send_message_safely(
+                bot,
+                chat_id=offer.task.author.telegram_id,
+                text=(
+                    f"<b>Договор подписан</b>: {offer.task.title}\n"
+                    f"<b>Исполнитель:</b> {contract.freelancer.full_name} @{contract.freelancer.username}"
+                )
             )

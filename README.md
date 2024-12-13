@@ -61,30 +61,38 @@ https://classic.yarnpkg.com/lang/en/docs/install/#debian-stable
     }}
 
 #### Backend
-Создать .env файл в директория dtaskbot
+Создать .env файл в директории dtaskbot
 
-    ADMINS=Смотреть GitLab, Settings > CI/CD > Variables
-    BOT_ADDRESS=Адрес твоего бота https://t.me/your_bot
-    TOKEN=Токен твоего бота для тестов
-    DB_HOST=Смотреть GitLab, Settings > CI/CD > Variables
-    DB_NAME=Смотреть GitLab, Settings > CI/CD > Variables
-    DB_PASSWORD=Смотреть GitLab, Settings > CI/CD > Variables
+    ADMINS='[673251511, 5694678303]'
+
+
+    BOT_ADDRESS=Ссылка на твоего тестового бота - пример(https://t.me/pvemole_bot) (@BotFather)
+    TOKEN=Токен твоего тестового бота
+
+    DB_HOST=db
+    DB_NAME=bot
+    DB_PASSWORD=oV£m2rM>03!0
     DB_PORT=5432
-    DB_USER=Смотреть GitLab, Settings > CI/CD > Variables
+    DB_USER=postgres
+
     URL=localhost
     RABBIT_HOST=rabbitmq
 
 В директории dtaskbot выпонлить
 
     docker compose build
-    docker compose up -d --force-recreate
+    docker compose up -d
+
+
+Если возникают ошибки - проверьте своё окружение на наличее переменных (логи можно посмотреть через `docker compose logs`)
 
 
 ####  Frontend 
 В папке frontend выполнить
 
-    yarn install
-    REACT_APP_DTASKBOT_API_URL=/api/v1 yarn build
+    sudo npm install --global yarn
+    sudo yarn install
+    sudo REACT_APP_DTASKBOT_API_URL=/api/v1 yarn build
 
 Создать папку deadlinetaskbot в /var/www и копировать содрежимое build
 
@@ -93,6 +101,7 @@ https://classic.yarnpkg.com/lang/en/docs/install/#debian-stable
     
 Выполнить перезагрузку nginx
 
+    sudo nginx -t
     sudo systemctl reload nginx
 
 

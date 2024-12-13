@@ -1,8 +1,13 @@
-from aiogram import Router, filters, F
-from operator import itemgetter
+from aiogram import Router, filters, F, types
+from aiogram.filters import StateFilter
+from aiogram.fsm.context import FSMContext
+
+
+from sqlalchemy.orm import Session
 
 from bot.keyboards import profile_keyboards as kb
 from bot.keyboards.start_keyboards import send_phone_number_keyboard
+from bot.states.profile_states import TokenStates
 from bot.states.start_states import Registration
 
 from db.models import *
@@ -10,6 +15,42 @@ from db.models import *
 import loader
 
 r = Router()
+
+
+@r.message(filters.Command('publictoken'), StateFilter(None))
+async def get_public_token(msg: types.Message, state: FSMContext,  db_session: Session, user: User):
+    """
+    Создание или получение публичного токена
+    :param msg: сообщение
+    :param user: пользователь в БД
+    """
+    token: Optional[PublicToken] = db_session.query(PublicToken).filter(and_(
+        PublicToken.owner == user,
+        PublicToken.status == TokenStatus.ACTIVE)).first()
+    if not token:
+        await state.set_state(TokenStates.title)
+        return await msg.answer('Введите название(описание) публичного токена:')
+
+    await msg.answer("\n".join([
+        'Ваш публичный токен для передачи заказчикам:',
+        f'Название: "{token.title}"',
+        f'Токен: <code>{token.token}</code>'
+    ]))
+
+
+@r.message(TokenStates.title)
+async def set_public_token(msg: types.Message, state: FSMContext,  db_session: Session, user: User):
+    title = msg.text[:50]
+    token = PublicToken(owner=user, title=title)
+    db_session.add(token)
+    db_session.commit()
+    await state.clear()
+
+    await msg.answer("\n".join([
+        'Ваш публичный токен для передачи заказчикам:',
+        f'Название: "{token.title}"',
+        f'Токен: <code>{token.token}</code>'
+    ]))
 
 
 @r.message(filters.Command('token'))

@@ -41,19 +41,14 @@ class DeadlineServices:
             if contract.status == ContractStatusType.ATWORK:
                 await self.user_services.auto_block_user(contract.freelancer_id)
 
-            job = session.query(SchedulerTask).filter(
-                and_(
-                    SchedulerTask.job_id == job_id,
-                    SchedulerTask.task_name == 'contract'  # Дополнительный критерий
-                )
-            ).first()
+            job = session.query(SchedulerTask).filter(and_(SchedulerTask.job_id == job_id)).first()
 
             job.is_completed = True
             session.commit()
-
             if job.is_completed:
                 try:
-                    await self.scheduler_services.remove_job(object_id=contract_id)
+                    session.query(SchedulerTask).filter(SchedulerTask.job_id == job_id).delete()
+                    session.commit()
                 except Exception as e:
                     print(f'Не удалось удалить джоб {e}')
 
@@ -181,10 +176,10 @@ class DeadlineServices:
             )
             job.is_completed = True
             session.commit()
-
             if job.is_completed:
                 try:
-                    await self.scheduler_services.remove_job(object_id=contract_id)
+                    session.query(SchedulerTask).filter(SchedulerTask.job_id == job_id).delete()
+                    session.commit()
                 except Exception as e:
                     print(f'Не удалось удалить джоб {e}')
 

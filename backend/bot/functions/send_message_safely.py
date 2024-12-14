@@ -1,5 +1,7 @@
 import logging
 from aiogram.exceptions import TelegramForbiddenError, TelegramBadRequest
+from html import escape
+from aiogram import Bot
 
 # Настройка логгера
 logger = logging.getLogger("bot_logger")
@@ -46,3 +48,21 @@ async def edit_message_safely(bot, chat_id, message_id, text, reply_markup=None)
         logger.error(f"Ошибка при редактировании сообщения: {e}")
     except Exception as e:
         logger.error(f"Неожиданная ошибка при редактировании сообщения: {e}")
+
+class SafeBot(Bot):
+    async def send_message(self, chat_id, text, *args, **kwargs):
+        # Проверяем, является ли текст строкой
+        if isinstance(text, str):
+            # Экранируем только пользовательские данные
+            safe_text = text.format_map(DefaultEscapeMap())
+        else:
+            safe_text = text  # Если это не строка, оставляем текст как есть
+        return await super().send_message(chat_id, safe_text, *args, **kwargs)
+
+
+class DefaultEscapeMap(dict):
+    def __missing__(self, key):
+        return "{" + key + "}"  # Оставляем маркеры формата нетронутыми
+
+    def __getitem__(self, key):
+        return escape(super().__getitem__(key)) if key in self else "{" + key + "}"

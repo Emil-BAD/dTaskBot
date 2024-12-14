@@ -5,6 +5,7 @@ import pytz
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from db.database import SessionLocal
 from db.models import SchedulerTask
+from sqlalchemy import and_
 
 
 class SchedulerServices:
@@ -20,6 +21,16 @@ class SchedulerServices:
                       interval = None,
                       message_id = None
                       ):
+        """
+        Метод добавления задач на выполнение в определенную дату
+        :param object_id: Это может быть айди любого нужного объекта из базы, например Task, Contract, User
+        :param task_name: Это название самой задачи в базе
+        :param run_date: Дата выполнения
+        :param method: Метод который нужно выполнить
+        :param method_name: Название метода для выполнения
+        :param message_id: Если нужно сохранить айди сообщения в тг
+        :param interval: Если нужно хранить высчитанный интервал
+        """
 
         job_id = str(uuid4())
 
@@ -46,13 +57,14 @@ class SchedulerServices:
 
         return job
 
-    async def remove_job(self, object_id: str):
+    async def remove_job(self, contract_id: str):
         with SessionLocal() as session:
-            job = session.query(SchedulerTask).filter(SchedulerTask.object_id == object_id).first()
-            session.query(SchedulerTask).filter_by(object_id=object_id).delete()
-            session.commit()
             try:
-                self.scheduler.remove_job(job_id=job.id)
+                jobs = session.query(SchedulerTask).filter(and_(SchedulerTask.object_id == contract_id)).all()
+                for job in jobs:
+                    self.scheduler.remove_job(job_id=job.job_id)
+                    session.query(SchedulerTask).filter(and_(SchedulerTask.job_id == job.job_id)).delete()
+                    session.commit()
             except Exception as e:
                 print(f'Не удалось удалить джоб {e}')
 

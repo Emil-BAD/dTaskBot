@@ -457,6 +457,23 @@ class Task(Base):
     def pending_offers_count(self):
         return len([o for o in self.offers if o.status == OfferStatusType.PENDING])
 
+    @property
+    def emoji_status(self):
+        """Returns an emoji-based status string showing task statistics"""
+        working = len([c for c in self.contracts if c.status == ContractStatusType.ATWORK])
+        rejected = len([o for o in self.offers if o.status == OfferStatusType.REJECTED])
+        completed = len([c for c in self.contracts if c.status == ContractStatusType.COMPLETED])
+        
+        status = []
+        if working > 0:
+            status.append(f"В работе👨‍💻 {working}")
+        if rejected > 0:
+            status.append(f"Отказались❌ {rejected}")
+        if completed > 0:
+            status.append(f"Выполнили✅ {completed}")
+            
+        return " ".join(status) if status else "🆕"
+
 
 class MessageFile(Base):
     __tablename__ = 'message_files'

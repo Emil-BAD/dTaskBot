@@ -30,9 +30,9 @@ async def active_contract(msg: types.Message, db_session: Session, user: User):
         if contract.status == ContractStatusType.ATWORK:
             contracts_active_flags = True
             await msg.answer(
-                f"<b>Текущая задача</b>:  {contract.task.title}\n\n"
+                f"<b>Текущая задача</b>:  {escape(contract.task.title)}\n\n"
                 f"<b>Описание задачи</b>:  {escape(contract.task.description) if contract.task.description else ''}\n\n"
-                f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
+                f"Заказчик: {escape(contract.task.author.full_name)} @{escape(contract.task.author.username)}\n\n"
                 f"Согласованная сумма договора: {contract.budget} руб.",
                 reply_markup=contract_executor_keyboard(contract),
             )
@@ -108,7 +108,7 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
         contract.cancelled_by_freelancer = True
 
         try:
-            await scheduler_services.remove_job(object_id=contract_id)
+            await scheduler_services.remove_job(contract_id=contract_id)
         except Exception as e:
             print(f'Не удалось удалить джоб {e}')
 
@@ -167,7 +167,7 @@ async def customer_contract_callback(cb: types.CallbackQuery, state: FSMContext,
         contract.work_stopped_at = datetime.now()
 
         try:
-            await scheduler_services.remove_job(object_id=contract_id)
+            await scheduler_services.remove_job(contract_id=contract_id)
         except Exception as e:
             print(f'Не удалось удалить джоб {e}')
 

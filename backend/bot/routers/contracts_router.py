@@ -9,7 +9,7 @@ from bot.keyboards.contract_keyboard import contract_executor_keyboard, contract
     contract_customer_comment_keyboard
 from bot.states.contract_states import *
 from db.crud import CommonCRUDOperations as crud
-from db.models import User, ContractStatusType
+from db.models import User, ContractStatusType, TaskStatusType
 from sqlalchemy.orm import Session
 
 from bot.services.services_manager import service_manager
@@ -186,6 +186,7 @@ async def customer_contract_callback(cb: types.CallbackQuery, state: FSMContext,
 
 
         contract.status = ContractStatusType.COMPLETED
+        contract.task.status = TaskStatusType.COMPLETED
         contract.work_stopped_at = datetime.now()
 
         try:

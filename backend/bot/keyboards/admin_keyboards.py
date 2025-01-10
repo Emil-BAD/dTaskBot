@@ -38,3 +38,16 @@ def confirm():
             [InlineKeyboardButton(text='Отменить', callback_data='cancel')]
         ]
     )
+
+
+def user_sorting_options():
+    """
+    Клавиатура для выбора способа сортировки пользователей
+    :return: клавиатура с вариантами сортировки
+    """
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="По дате", callback_data='sort_by__date')],
+            [InlineKeyboardButton(text="По количеству задач", callback_data='sort_by__tasks')]
+        ]
+    )

@@ -130,7 +130,7 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
         contract.cancelled_by_freelancer = True
 
         try:
-            await scheduler_services.remove_job(object_id=contract_id)
+            await scheduler_services.remove_job(contract_id=contract_id)
         except Exception as e:
             print(f'Не удалось удалить джоб {e}')
 
@@ -179,8 +179,18 @@ async def customer_contract_callback(cb: types.CallbackQuery, state: FSMContext,
 
     # Если заказчик принял задачу, запускает стэйт оценки
     if status == "accept":
+        time_for_work = datetime.now() - contract.work_started_at
         await cb.message.delete()
         await state.update_data(contract_id=contract_id)
+        await cb.message.answer(
+            f"Название задачи: {escape(contract.task.title)}\n"
+            f"Вы приняли работу у: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
+            f"ID задачи: {contract.task.id}\n"
+            f"Время на реализацию задачи (план): {contract.deadline_days} д.\n"
+            f"Время на реализацию задачи (факт): {time_for_work.days*24 + time_for_work.seconds//3600} ч., "
+            f"{time_for_work.seconds%3600//60} м.\n"
+            f"Сорван дедлайн: {'Да' if contract.deadline_at<str(datetime.now()) else 'Нет'}"
+        )
         await cb.message.answer('Оцените работу от 0 до 10')
         await state.set_state(ContractStates.work_evaluate)
 
@@ -190,7 +200,7 @@ async def customer_contract_callback(cb: types.CallbackQuery, state: FSMContext,
         contract.work_stopped_at = datetime.now()
 
         try:
-            await scheduler_services.remove_job(object_id=contract_id)
+            await scheduler_services.remove_job(contract_id=contract_id)
         except Exception as e:
             print(f'Не удалось удалить джоб {e}')
 

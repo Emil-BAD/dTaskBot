@@ -1,5 +1,8 @@
+from xml.sax.saxutils import escape
+
 from aiogram import Bot, Dispatcher
 
+from bot.functions.send_message_safely import SafeBot
 from bot.services.services_manager import ServicesManager
 from bot.routers.start_router import r as start_router
 from bot.routers.create_task_router import r as create_task_router
@@ -18,7 +21,7 @@ import asyncio
 
 
 # Инициализация бота и диспетчера
-bot = Bot(loader.TOKEN, parse_mode='HTML')
+bot = SafeBot(loader.TOKEN, parse_mode='HTML')
 dp = Dispatcher()
 
 

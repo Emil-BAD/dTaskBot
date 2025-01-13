@@ -1,5 +1,6 @@
 from html import escape
 
+import pytz
 from aiogram import Router, F, types
 from aiogram.filters import Command
 from datetime import datetime
@@ -8,7 +9,7 @@ from bot.keyboards.contract_keyboard import contract_executor_keyboard, contract
     contract_customer_comment_keyboard
 from bot.states.contract_states import *
 from db.crud import CommonCRUDOperations as crud
-from db.models import User, ContractStatusType
+from db.models import User, ContractStatusType, TaskStatusType
 from sqlalchemy.orm import Session
 
 from bot.services.services_manager import service_manager
@@ -26,14 +27,35 @@ async def active_contract(msg: types.Message, db_session: Session, user: User):
     """
     contracts = crud.get_contracts_by_user_id(session=db_session, user_id=user.id)
     contracts_active_flags = False
+
+    # Текущее время в Москве
+    use_tz = pytz.timezone("Europe/Moscow")
+    now = datetime.now(pytz.utc).astimezone(use_tz)
+
     for contract in contracts:
         if contract.status == ContractStatusType.ATWORK:
             contracts_active_flags = True
-            await msg.answer(
-                f"<b>Текущая задача</b>:  {escape(contract.task.title)}\n\n"
-                f"<b>Описание задачи</b>:  {escape(contract.task.description) if contract.task.description else ''}\n\n"
-                f"Заказчик: {escape(contract.task.author.full_name)} @{escape(contract.task.author.username)}\n\n"
-                f"Согласованная сумма договора: {contract.budget} руб.",
+
+            time_left = datetime.strptime(str(contract.deadline_at), "%Y-%m-%d %H:%M:%S.%f").astimezone(tz=use_tz) - now
+
+            days_left = time_left.days
+            hours_left, remain_min = divmod(time_left.seconds, 3600)
+            minutes_left, seconds_left = divmod(remain_min, 60)
+
+            time_out = ".".join([
+                f"{days_left}дн" if days_left else "",
+                f"{hours_left:02}ч" if hours_left else "",
+                f"{minutes_left:02}м" if minutes_left else "00м",
+                f"{seconds_left:02}с" if seconds_left else "00с"
+            ])
+
+            await msg.answer("\n".join([
+                f"<b>Текущая задача</b>:  {contract.task.title}\n",
+                f"<b>Описание задачи</b>:  {escape(contract.task.description) if contract.task.description else ''}\n",
+                f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n",
+                f"Согласованная сумма договора: {contract.budget} руб.\n",
+                f"Осталось: {time_out}."
+            ]),
                 reply_markup=contract_executor_keyboard(contract),
             )
 
@@ -174,6 +196,7 @@ async def customer_contract_callback(cb: types.CallbackQuery, state: FSMContext,
 
 
         contract.status = ContractStatusType.COMPLETED
+        contract.task.status = TaskStatusType.COMPLETED
         contract.work_stopped_at = datetime.now()
 
         try:

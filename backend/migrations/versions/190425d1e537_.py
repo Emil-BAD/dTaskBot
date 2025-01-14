@@ -33,7 +33,7 @@ def upgrade() -> None:
     sa.PrimaryKeyConstraint('id')
     )
     op.add_column('tasks', sa.Column('all_auto_responses', sa.Boolean(), nullable=True))
-    op.drop_column('tasks', 'required_comments')
+    # op.drop_column('tasks', 'required_comments')
     # ### end Alembic commands ###
 
 

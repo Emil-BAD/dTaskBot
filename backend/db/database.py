@@ -6,7 +6,7 @@ import loader
 
 # Инициализируем engine для доступа к БД и создаем экземпляр sessionmaker,
 # чтобы быстро создавать и закрывать сессии при запросах
-engine = create_engine(loader.DATABASE_URL, pool_size=10, max_overflow=20, pool_timeout=30)
+engine = create_engine(loader.DATABASE_URL, pool_size=50, max_overflow=100, pool_timeout=30)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine, expire_on_commit=False)
 
 # Класс для регистрации моделей и мигрирования

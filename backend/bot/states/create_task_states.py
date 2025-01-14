@@ -8,6 +8,7 @@ class CreateTaskState(StatesGroup):
         title (State): заголовок заказа
         description (State): описание заказа
         tags (State): теги заказа
+        auto_responses (State): автоматический прием откликов
         price (State): бюджет заказа
         deadline (State): срок заказа
         confirm (State): подтверждение заказа
@@ -26,4 +27,21 @@ class CreateTaskState(StatesGroup):
 
 class CreateLiteTaskState(StatesGroup):
     lite_tags = State()
+    confirm = State()
+
+class AutoResponseState(StatesGroup):
+    """
+    Состояния для формы Автоматического приема откликов
+    Attributes:
+        select (State): выбор автоматического приема откликов
+        budget (State): бюджет заказа
+        deadline_days (State): срок заказа
+        qty_freelancers (State): количество исполнителей
+        confirm (State): подтверждение данных
+
+    """
+    select = State()
+    budget = State()
+    deadline_days = State()
+    qty_freelancers = State()
     confirm = State()

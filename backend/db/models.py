@@ -403,6 +403,7 @@ class Task(Base):
     :param author: пользователь, разместивший заказ
     :param title: короткое название проекта\n
     :param description: описание задачи
+    :param all_auto_responses: определяет, нужно ли автоматически принимать отклики абсолютно всех фрилансеров
     :param budget: бюджет проекта, если указан заказчиком. Если нет, оплата по договору\n
     :param budget_from: минимум бюджета размещенной задачи
     :param budget_to: максимум бюджета размещенной задачи
@@ -424,6 +425,7 @@ class Task(Base):
     author = relationship('User', backref='my_tasks', foreign_keys=[author_id])
     title = Column(String(100))
     description = Column(String(5000))
+    all_auto_responses = Column(Boolean, default=False)
     budget_from = Column(Integer, nullable=True)
     budget_to = Column(Integer, nullable=True)
     deadline_days = Column(Integer, nullable=True)
@@ -564,3 +566,30 @@ class PublicToken(Base):
     title: Mapped[Optional[str]] = mapped_column(String(100), default='Без названия')
     created_at: Mapped[datetime] = mapped_column(default=datetime.now)
     updated_at: Mapped[Optional[datetime]] = mapped_column(onupdate=datetime.now)
+
+
+class TaskAutoResponse(Base):
+    """
+    Модель для данных автоматического приема откликов.
+
+    :param budget_from: минимум бюджета размещенной задачи, default=0
+    :param budget_to: максимум бюджета размещенной задачи, default=100000
+    :param deadline_days: максимальный срок выполнения проекта в днях, default=100
+    :param qty_freelancers: количество исполнителей, default=1
+    :param created_at: дата создния в базе
+    """
+    __tablename__ = 'auto_responses'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    task_id = Column(Integer, ForeignKey('tasks.id'))
+    task = relationship('Task', backref='auto_responses', foreign_keys=[task_id])
+    budget_from = Column(Integer, default=0)
+    budget_to = Column(Integer, default=100000)
+    deadline_days = Column(Integer, default=100)
+    qty_freelancers = Column(Integer, default=1)
+    created_at = Column(DateTime, default=datetime.now)
+    updated_at = Column(DateTime, onupdate=datetime.now)
+
+    def __repr__(self):
+        return (f'<TaskAutoResponse(task_id={self.task_id}, budget_from={self.budget_from}, budget_to={self.budget_to}, '
+                f'deadline_days={self.deadline_days}, qty_freelancers={self.qty_freelancers})>')

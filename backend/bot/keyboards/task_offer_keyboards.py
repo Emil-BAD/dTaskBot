@@ -18,3 +18,12 @@ def task_offer_apply(offer):
             [InlineKeyboardButton(text='Отклонить оффер', callback_data=f'finish_apply_offer:{offer.id}:cancel')]
         ]
     )
+
+
+def task_offer_keyboard_for_freelancer(offer):
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text='✅ Подписать договор', callback_data=f'finish_apply_offer:{offer.id}:fast')],
+            [InlineKeyboardButton(text='❌ Сбросить отклик', callback_data=f'apply_offer:{offer.id}:cancel')]
+        ]
+    )

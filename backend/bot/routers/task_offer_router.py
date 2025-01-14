@@ -3,7 +3,7 @@ from html import escape
 
 import loader
 from aiogram import Router, F, types, Bot
-from bot.keyboards.task_offer_keyboards import task_offer_keyboard_for_author, task_offer_apply
+from bot.keyboards.task_offer_keyboards import task_offer_keyboard_for_author, task_offer_apply, task_offer_keyboard_for_freelancer
 from bot.keyboards.contract_keyboard import contract_executor_keyboard
 from bot.states.task_offer_states import *
 from db.crud import CommonCRUDOperations as crud
@@ -74,7 +74,7 @@ async def get_budget(msg, state):
 
 @r.message(MakeOfferState.deadline)
 async def get_deadline(msg: types.Message, state, db_session, user):
-
+    
     try:
         await state.update_data(deadline_days=int(msg.text))
     except ValueError:
@@ -84,6 +84,28 @@ async def get_deadline(msg: types.Message, state, db_session, user):
 
         data = await state.get_data()
         offer = crud.create_offer(db_session, author_id=user.id, **data)
+
+        # проверяем на автоприем откликов
+        if offer.task.all_auto_responses:
+            await state.clear()
+            return await msg.answer('Ваш отклик будет принят автоматически.',
+                             reply_markup=task_offer_keyboard_for_freelancer(offer))
+
+
+        if offer.task.auto_responses:
+            auto_resp = offer.task.auto_responses[0]
+            count_contracts = len([c for c in offer.task.contracts])
+            if count_contracts < auto_resp.qty_freelancers \
+                and auto_resp.budget_from <= offer.budget <= auto_resp.budget_to \
+                and auto_resp.deadline_days >= offer.deadline_days:
+                await state.clear()
+                return await msg.answer('Ваш отклик будет принят автоматически.',
+                                 reply_markup=task_offer_keyboard_for_freelancer(offer))
+
+            else:
+                await state.clear()
+                return await msg.answer('Ваш отклик не подходит под условия задачи.')
+
 
         pfp = await msg.from_user.get_profile_photos(limit=1)
 

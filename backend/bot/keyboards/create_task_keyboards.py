@@ -36,3 +36,16 @@ def litetask_tags_keyboard():
              InlineKeyboardButton(text='Пропустить', callback_data='pass_tags')]
         ]
     )
+
+def choose_auto_response():
+    """
+    Создает клавиатуру для выбора автоматического приема откликов
+    :return: Клавиатура с вариантами выбора: Всех, по правилам, пропустить
+    """
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text='Абсолютно всех', callback_data='all'),
+             InlineKeyboardButton(text='По правилам', callback_data='rules')],
+            [InlineKeyboardButton(text='Пропустить', callback_data='pass')]
+        ]
+    )

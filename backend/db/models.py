@@ -266,9 +266,12 @@ class User(Base):
     @completed_tasks_count.expression
     def completed_tasks_count(cls):
         return (
-            select([func.count(Task.id)]).where(and_(
-                Task.freelancer_id == cls.id, Task.status == TaskStatusType.COMPLETED)).label(
-                'completed_tasks_count')
+            select(func.count(Task.id)).where(
+                and_(
+                    Task.freelancer_id == cls.id,
+                    Task.status == TaskStatusType.COMPLETED
+                )
+            ).label('completed_tasks_count')
         )
 
     @hybrid_property

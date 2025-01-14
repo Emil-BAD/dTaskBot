@@ -1,4 +1,4 @@
-from aiogram import Router, filters, types
+from aiogram import Router, F, filters, types
 from sqlalchemy import and_
 
 from bot.middlewares.admin_middleware import AdminMiddleware
@@ -182,3 +182,46 @@ async def get_confirmation(cb, state, db_session):
         )
     await state.clear()
     await cb.message.delete()
+
+
+@r.message(filters.Command('myusers'))
+async def myusers_handler(msg: types.Message, db_session):
+    """
+    Обрабатывает команду /myusers, возвращает список пользователей с кнопками для сортировки
+    :param msg: объект сообщения
+    :param db_session: сессия БД
+    """
+    users = db_session.query(User).order_by(User.created_at.desc()).limit(30).all()
+    users_text = "\n".join(
+        [f"{user.full_name or 'N/A'} / @{user.username or 'N/A'} / "
+         f"{user.phone or 'N/A'} / {user.completed_tasks_count} / {user.days_in_service} дней"
+         for user in users])
+
+    await msg.answer(
+        f"Последние пользователи:\n{users_text}",
+        reply_markup=kb.user_sorting_options()
+    )
+
+
+@r.callback_query(F.data.startswith('sort_by'))
+async def sort_users_handler(cb: types.CallbackQuery, db_session):
+    """
+    Обрабатывает колбэки сортировки пользователей
+    :param cb: объект колбэка
+    :param db_session: сессия БД
+    """
+    sort_type = cb.data.split('__')[1]
+    if sort_type == 'date':
+        users = db_session.query(User).order_by(User.created_at.desc()).limit(30).all()
+    else:  # sort_type == 'tasks'
+        users = db_session.query(User).order_by(User.completed_tasks_count.desc()).limit(30).all()
+
+    users_text = "\n".join(
+        [f"{user.full_name or 'N/A'} / @{user.username or 'N/A'} / {user.phone or 'N/A'} / {user.completed_tasks_count} / {user.days_in_service} дней"
+         for user in users])
+
+    await cb.message.edit_text(
+        f"Сортировка по {'дате' if sort_type == 'date' else 'количеству задач'}:\n{users_text}",
+        reply_markup=kb.user_sorting_options()
+    )
+    await cb.answer()

@@ -11,8 +11,8 @@ from db.crud import CommonCRUDOperations as crud
 import aio_pika
 import loader
 
-from backend.bot.states.create_task_states import AutoResponseState
-from backend.db.models import TaskAutoResponse
+from bot.states.create_task_states import AutoResponseState
+from db.models import TaskAutoResponse
 
 r = Router(name='create_task_router')
 

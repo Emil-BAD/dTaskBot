@@ -1,14 +1,17 @@
 from html import escape
 
 from aiogram import Router, F, types
+from aiogram.filters.command import Command
 from aiogram.fsm.context import FSMContext
 from sqlalchemy.orm.session import Session
-from datetime import timedelta
+from datetime import datetime, timedelta
 from db.crud import CommonCRUDOperations as crud
 from bot.keyboards.start_keyboards import *
 from bot.states.start_states import *
 from bot.routers.subscribe_router import set_subscription
 from db.models import *
+from aiogram.fsm.context import FSMContext
+from aiogram.exceptions import TelegramBadRequest
 
 r = Router(name='start_router')
 
@@ -301,3 +304,160 @@ async def handle_unselected_message(msg: types.Message, state: FSMContext):
     if last_message:
         await msg.answer('Пожалуйста, выберите вариант из предложенных кнопок.')
         await msg.answer(last_message['text'], reply_markup=last_message['reply_markup'])
+
+@r.message(Command("myusers"))
+async def show_users(message: types.Message, state: FSMContext, db_session: Session, user: User):
+    """
+    Команда для отображения списка последних 30 исполнителей пользователя
+    с возможностью сортировки по разным параметрам
+    """
+    # Получаем контракты, где текущий пользователь является заказчиком
+    contracts = db_session.query(Contract).filter(
+        Contract.client_id == user.id,
+        Contract.status.in_([ContractStatusType.COMPLETED, ContractStatusType.ATWORK])
+    ).order_by(Contract.created_at.desc()).all()
+
+    if not contracts:
+        await message.answer("У вас пока нет исполнителей.")
+        return
+
+    # Собираем уникальных исполнителей
+    performers = {}
+    for contract in contracts:
+        if contract.freelancer_id not in performers:
+            freelancer = contract.freelancer
+            
+            # Подсчитываем статистику для этого исполнителя
+            completed_tasks = db_session.query(Contract).filter(
+                Contract.freelancer_id == freelancer.id,
+                Contract.client_id == user.id,
+                Contract.status == ContractStatusType.COMPLETED
+            ).all()
+            
+            active_tasks = db_session.query(Contract).filter(
+                Contract.freelancer_id == freelancer.id,
+                Contract.client_id == user.id,
+                Contract.status == ContractStatusType.ATWORK
+            ).all()
+
+            completed_sum = sum(c.budget for c in completed_tasks if c.budget)
+            active_sum = sum(c.budget for c in active_tasks if c.budget)
+
+            performers[contract.freelancer_id] = {
+                "user": freelancer,
+                "completed_count": len(completed_tasks),
+                "completed_sum": completed_sum,
+                "active_count": len(active_tasks),
+                "active_sum": active_sum,
+                "last_completed": max([c.created_at for c in completed_tasks]) if completed_tasks else None
+            }
+
+    # Берем только последних 30 исполнителей
+    performers_list = list(performers.values())[:30]
+
+    # Формируем сообщение
+    message_text = "Ваши исполнители:\n\n"
+    for p in performers_list:
+        freelancer = p["user"]
+        message_text += (
+            f"👤 {freelancer.full_name}" + (f" (@{freelancer.username})" if freelancer.username else "") + "\n"
+            f"📱 {freelancer.phone if freelancer.phone else 'Телефон не указан'}\n"
+            f"✅ Сдано задач: {p['completed_count']} на сумму {p['completed_sum']}₽\n"
+            f"⚡️ В работе: {p['active_count']} на сумму {p['active_sum']}₽\n"
+            "➖➖➖➖➖➖➖➖➖➖\n"
+        )
+
+    # Сохраняем список исполнителей в состояние пользователя
+    await state.update_data(performers=performers_list)
+
+    # Отправляем сообщение с кнопками для сортировки
+    await message.answer(
+        message_text,
+        reply_markup=types.InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    types.InlineKeyboardButton(
+                        text="По дате последних сданных задач",
+                        callback_data="sort_performers:date"
+                    )
+                ],
+                [
+                    types.InlineKeyboardButton(
+                        text="По количеству сданных задач",
+                        callback_data="sort_performers:count"
+                    )
+                ]
+            ]
+        )
+    )
+
+@r.callback_query(F.data.startswith("sort_performers:"))
+async def sort_performers(callback: types.CallbackQuery, state: FSMContext):
+    """
+    Обработчик кнопок сортировки списка исполнителей
+    """
+    sort_type = callback.data.split(":")[1]
+    
+    # Получаем сохраненный список исполнителей
+    data = await state.get_data()
+    performers_list = data.get("performers", [])
+    
+    if not performers_list:
+        await callback.answer("Список исполнителей пуст")
+        return
+
+    # Сортируем список исполнителей
+    if sort_type == "date":
+        performers_list.sort(
+            key=lambda x: x["last_completed"] if x["last_completed"] else datetime.min,
+            reverse=True
+        )
+    else:  # sort_type == "count"
+        performers_list.sort(
+            key=lambda x: x["completed_count"],
+            reverse=True
+        )
+
+    # Формируем новое сообщение
+    new_message_text = "Ваши исполнители:\n\n"
+    for p in performers_list:
+        freelancer = p["user"]
+        new_message_text += (
+            f"👤 {freelancer.full_name}" + (f" (@{freelancer.username})" if freelancer.username else "") + "\n"
+            f"📱 {freelancer.phone if freelancer.phone else 'Телефон не указан'}\n"
+            f"✅ Сдано задач: {p['completed_count']} на сумму {p['completed_sum']}₽\n"
+            f"⚡️ В работе: {p['active_count']} на сумму {p['active_sum']}₽\n"
+            "➖➖➖➖➖➖➖➖➖➖\n"
+        )
+
+    # Проверяем, изменился ли текст сообщения
+    if callback.message.text == new_message_text:
+        await callback.answer("Список уже отсортирован таким образом")
+        return
+
+    # Обновляем сообщение только если текст изменился
+    try:
+        await callback.message.edit_text(
+            new_message_text,
+            reply_markup=types.InlineKeyboardMarkup(
+                inline_keyboard=[
+                    [
+                        types.InlineKeyboardButton(
+                            text="По дате последних сданных задач",
+                            callback_data="sort_performers:date"
+                        )
+                    ],
+                    [
+                        types.InlineKeyboardButton(
+                            text="По количеству сданных задач",
+                            callback_data="sort_performers:count"
+                        )
+                    ]
+                ]
+            )
+        )
+    except TelegramBadRequest as e:
+        if "message is not modified" not in str(e):
+            raise
+
+    await callback.answer()

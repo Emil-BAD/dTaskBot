@@ -516,6 +516,28 @@ class Message(Base):
 
 
 class Contract(Base):
+    """
+    Модель для договоров.
+
+    :param freelancer_id: foreign key фрилансера, работающего над заказом
+    :param freelancer: фрилансер, работающий над заказом
+    :param client_id: foreign key заказчика, работающего над заказом
+    :param client: заказчик, работающий над заказом
+    :param offer_id: foreign key отклика
+    :param offer: отклик
+    :param task_id: foreign key задачи
+    :param task: задача
+    :param budget: бюджет договора
+    :param evaluate: оценка исполнителя
+    :param comment_freelancer: комментарий фрилансера в договоре
+    :param deadline_days: срок договора в днях
+    :param deadline_at: дата окончания договора
+    :param miss_deadline: флаг пропуска срока договора
+    :param status: статус договора
+    :param work_started_at: дата начала работ по договору
+    :param work_stopped_at: дата завершения договора
+    :param cancelled_by_freelancer: флаг отменены договора фрилансером
+    """
     __tablename__ = 'contracts'
 
     id = Column(Integer, primary_key=True, autoincrement=True)
@@ -529,6 +551,7 @@ class Contract(Base):
     task = relationship('Task', backref='contracts', foreign_keys=[task_id])
     budget = Column(Integer)
     evaluate = Column(Integer, nullable=True)
+    comment_freelancer = Column(String(5000), default=False)
     deadline_days = Column(Integer, nullable=True)
     deadline_at = Column(String(128))
     miss_deadline = Column(Boolean, default=False)

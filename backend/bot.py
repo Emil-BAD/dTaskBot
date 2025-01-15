@@ -44,6 +44,7 @@ async def main():
     )
     service_manager = ServicesManager()
     await service_manager.load_scheduler_jobs()
+    await service_manager.load_cron_jobs()
     await service_manager.start_scheduler()
     dp.message.outer_middleware(IsRegistrationCheckMiddleware())
     dp.message.outer_middleware(DefaultMiddleware())

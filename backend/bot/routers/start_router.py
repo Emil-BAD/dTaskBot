@@ -6,12 +6,14 @@ from aiogram.fsm.context import FSMContext
 from sqlalchemy.orm.session import Session
 from datetime import datetime, timedelta
 from db.crud import CommonCRUDOperations as crud
+from bot.constants.rating import *
 from bot.keyboards.start_keyboards import *
 from bot.states.start_states import *
 from bot.routers.subscribe_router import set_subscription
 from db.models import *
 from aiogram.fsm.context import FSMContext
 from aiogram.exceptions import TelegramBadRequest
+
 
 r = Router(name='start_router')
 
@@ -257,6 +259,19 @@ async def get_notifications(cb, state, db_session, user):
             # если новичок, отмечаем что уже зареган
             user.is_registered = True
             user.registered_at = datetime.now()
+            rating = Rating(
+                user_id=user.id,
+                score=REGISRATION_RATING_INCREASE,
+
+            )
+            db_session.add(rating)
+            rating_history = RatingHistory(
+                user_id=user.id,
+                change_direction=RaitingChangeDirection.PLUS,
+                score=REGISRATION_RATING_INCREASE,
+                comment=REGISRATION_RATING_INCREASE_COMMENT
+            )
+            db_session.add(rating_history)
             db_session.commit()
             data = await state.get_data()
             if data['open_task']:

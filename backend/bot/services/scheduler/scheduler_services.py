@@ -7,6 +7,8 @@ from db.database import SessionLocal
 from db.models import SchedulerTask
 from sqlalchemy import and_
 
+from bot.services.scheduler.cron_jobs import rating_weekly_update
+
 
 class SchedulerServices:
     _instance = None
@@ -115,3 +117,9 @@ class SchedulerServices:
     async def start(self):
         """Асинхронный запуск планировщика."""
         self.scheduler.start()
+
+
+    async def load_cron_jobs(self):
+        self.scheduler.add_job(**rating_weekly_update)
+
+

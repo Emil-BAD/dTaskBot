@@ -1,0 +1,2 @@
+REGISRATION_RATING_INCREASE = 10
+REGISRATION_RATING_INCREASE_COMMENT = "Увеличение рейтинга за регистрацию."

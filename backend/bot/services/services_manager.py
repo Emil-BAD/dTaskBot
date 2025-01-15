@@ -6,6 +6,7 @@ from bot.services.deadline_services import DeadlineServices
 from bot.services.scheduler.scheduler_services import SchedulerServices
 
 from bot.services.utils_services import UtilsServices
+from bot.services.rating_services import RatingService
 
 
 class ServicesManager:
@@ -23,6 +24,7 @@ class ServicesManager:
             utils_services=self.utils_services
 
         )
+        self.rating_services = RatingService()
 
     def get_user_services(self) -> UserServices:
         """Получить экземпляр UserServices."""
@@ -42,6 +44,9 @@ class ServicesManager:
             'deadline_notification_message': self.deadline_services.deadline_notification_message,
         }
         await self.scheduler_services.load_jobs_from_db(methods_dict)
+
+    async def load_cron_jobs(self):
+        await self.scheduler_services.load_cron_jobs()
 
     async def start_scheduler(self):
         await self.scheduler_services.start()

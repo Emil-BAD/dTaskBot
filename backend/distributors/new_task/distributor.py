@@ -56,12 +56,13 @@ async def send_new_task(task, session):
     subscriptions = [sub for sub in subscriptions if NotificationType.NEWTASKS in sub.user.notification_types]
     # текст сообщения
     formatted_text = f'<b>Количество уведомлений на весь срок задачи</b>: {task.number_of_reminders or "Не указано"}\n\n' if task.number_of_reminders and task.number_of_reminders > 0 else ''
+    sent = set()
     received = set()
     for sub in subscriptions:
         # ну и проходимся по получателям и отправляем сообщения
-        if sub.user.id in received:
+        if sub.user.id in sent:
             continue
-        received.add(sub.user.id)
+        sent.add(sub.user.id)
         try:
             await bot.send_message(
                 sub.user.telegram_id,
@@ -76,6 +77,7 @@ async def send_new_task(task, session):
                 f'<b>Теги</b>: {", ".join(task.tags)}\n',
                 reply_markup=new_task(task, sub)
             )
+            received.add(sub.user.id)
         except TelegramForbiddenError:
             user = session.query(User).filter(User.id == sub.user.id).first()
             user.is_dead = True
@@ -85,7 +87,9 @@ async def send_new_task(task, session):
 
         await asyncio.sleep(1)
     try:
-        await bot.send_message(task.author.telegram_id, "\n".join([f"Задача была разослана <b>{len(received)}</b> пользователям"]))
+        await bot.send_message(task.author.telegram_id, "\n".join([
+            f"Задача была поставлена на рассылку для {len(sent)} подписчиков.",
+            f"Успешно удалось отправить рассылку <b>{len(received)}</b> пользователям."]))
     except (TelegramForbiddenError, TelegramBadRequest) as e:
         print(f"Создатель задачи {task.author.full_name} ({task.author.telegram_id}) заблокировал бота или чат не найден!\n{e}")
     session.close()

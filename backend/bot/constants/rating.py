@@ -1,2 +1,7 @@
 REGISRATION_RATING_INCREASE = 10
 REGISRATION_RATING_INCREASE_COMMENT = "Увеличение рейтинга за регистрацию."
+WEEKLY_RATING_DECREASE = 1
+WEEKLY_RATING_DECREASE_COMMENT = "Еженедельное уменьшение рейтинга за бездействие."
+WORKING_HOURS = (9, 22)
+MONTHLY_RATING_BONUS = 1
+MONTHLY_RATING_BONUS_COMMENT = "Получение ежемесячного бонуса"

@@ -6,7 +6,7 @@ from bot.keyboards.new_task_keyboards import new_task
 from distributors.common_filters import filter_task_notif_by_relations
 
 from sqlalchemy import and_, or_
-from aiogram.exceptions import TelegramForbiddenError
+from aiogram.exceptions import TelegramForbiddenError, TelegramBadRequest
 
 import asyncio
 
@@ -80,9 +80,12 @@ async def send_new_task(task, session):
             user = session.query(User).filter(User.id == sub.user.id).first()
             user.is_dead = True
             session.commit()
+        except TelegramBadRequest as e:
+            print(f"[{sub.user.telegram_id}]: {e}")
+
         await asyncio.sleep(1)
     try:
         await bot.send_message(task.author.telegram_id, "\n".join([f"Задача была разослана <b>{len(received)}</b> пользователям"]))
-    except TelegramForbiddenError:
-        print(f"Создатель задачи {task.author.full_name} ({task.author.telegram_id}) заблокировал бота.")
+    except (TelegramForbiddenError, TelegramBadRequest) as e:
+        print(f"Создатель задачи {task.author.full_name} ({task.author.telegram_id}) заблокировал бота или чат не найден!\n{e}")
     session.close()

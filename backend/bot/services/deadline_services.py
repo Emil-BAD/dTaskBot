@@ -4,11 +4,13 @@ from functools import partial
 from html import escape
 
 from aiogram.exceptions import TelegramForbiddenError, TelegramBadRequest
+
 from db.database import SessionLocal
-from db.models import Contract, User, ContractStatusType, SchedulerTask
+from db.models import Contract, User, ContractStatusType, RaitingChangeDirection, SchedulerTask
 
 from db.crud import CommonCRUDOperations
 
+from bot.constants.rating import DEADLINE_RATING_DECREASE, DEADLINE_RATING_DECREASE_COMMENT
 from bot.services.scheduler.scheduler_services import SchedulerServices
 from bot.services.user_services import UserServices
 import pytz
@@ -16,7 +18,7 @@ import pytz
 import loader
 
 from bot.keyboards.contract_keyboard import contract_executor_keyboard
-
+from bot.services.rating_services import RatingService
 from bot.services.utils_services import UtilsServices
 from sqlalchemy import and_
 
@@ -39,6 +41,13 @@ class DeadlineServices:
         with SessionLocal() as session:
             contract = self.crud.get_contract_by_id(session, contract_id)
             if contract.status == ContractStatusType.ATWORK:
+                await RatingService.trigger_rating_action(
+                    session,
+                    contract.freelancer_id,
+                    RaitingChangeDirection.MINUS,
+                    DEADLINE_RATING_DECREASE,
+                    DEADLINE_RATING_DECREASE_COMMENT
+                )
                 await self.user_services.auto_block_user(contract.freelancer_id)
 
             job = session.query(SchedulerTask).filter(and_(SchedulerTask.job_id == job_id)).first()

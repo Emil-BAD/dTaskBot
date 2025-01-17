@@ -14,9 +14,11 @@ from bot.routers.profile_router import r as profile_router
 from bot.routers.contracts_router import r as contracts_router
 from bot.routers.rating_router import r as rating_router
 from bot.routers.lite_task_router import r as lite_task_router
+from bot.routers.error_handlers import r as error_handlers
 
 from bot.middlewares.default_middleware import DefaultMiddleware
 from bot.middlewares.is_registration_check_middleware import IsRegistrationCheckMiddleware
+from bot.middlewares.rating_middleware_block_handlers import RatingCheckMiddleware
 import loader
 import asyncio
 
@@ -33,6 +35,7 @@ async def main():
     """
     print((await bot.get_me()))
     dp.include_routers(
+        error_handlers,
         rating_router,
         start_router,
         create_task_router,
@@ -42,7 +45,8 @@ async def main():
         admin_router,
         profile_router,
         contracts_router,
-        lite_task_router
+        lite_task_router,
+
     )
     service_manager = ServicesManager()
     await service_manager.load_scheduler_jobs()
@@ -51,6 +55,8 @@ async def main():
     dp.message.outer_middleware(IsRegistrationCheckMiddleware())
     dp.message.outer_middleware(DefaultMiddleware())
     dp.callback_query.outer_middleware(DefaultMiddleware())
+    dp.message.outer_middleware(RatingCheckMiddleware())
+    dp.callback_query.outer_middleware(RatingCheckMiddleware())
     print(service_manager.scheduler_services.scheduler.get_jobs())
     await dp.start_polling(bot)
 

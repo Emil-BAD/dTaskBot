@@ -11,7 +11,7 @@ from bot.states.start_states import *
 from bot.routers.subscribe_router import set_subscription
 from db.models import *
 from aiogram.fsm.context import FSMContext
-from aiogram.exceptions import TelegramBadRequest, TelegramForbiddenError
+from aiogram.exceptions import TelegramBadRequest
 
 r = Router(name='start_router')
 
@@ -56,20 +56,12 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
                 pass
         # добавляем минимальные данные юзера в базу
         db_session.commit()
-
-        # ранее было состояние в ожидании номера
-        # await state.set_state(Registration.phone)
-        # message = await msg.answer(
-        #     'Добро пожаловать в Deadline bot! Для продолжения вам нужно зарегистрироваться.\n'
-        #     'Для регистрации отправьте ваш номер телефона.',
-        #     reply_markup=send_phone_number_keyboard()
-        # )
-
-        # мы пропускаем этот шаг и прыгаем сразу на выбор роли:
-        await state.set_state(Registration.role)
+        # состояние в ожидании номера
+        await state.set_state(Registration.phone)
         message = await msg.answer(
-            'Вы успешно зарегистрированы. Пожалуйста, выберите базовую информацию о себе:',
-            reply_markup=choose_role_keyboard(user.roles)
+            'Добро пожаловать в Deadline bot! Для продолжения вам нужно зарегистрироваться.\n'
+            'Для регистрации отправьте ваш номер телефона.',
+            reply_markup=send_phone_number_keyboard()
         )
         await state.update_data(last_message={'text': message.text, 'reply_markup': message.reply_markup})
     else:
@@ -99,7 +91,7 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
             await msg.answer('Главное меню')
 
 
-@r.message(Registration.phone, F.contact)   # Этот обработчик больше не используется из-за отказа от получения номера
+@r.message(Registration.phone, F.contact)
 async def get_phone(msg: types.Message, state: FSMContext, db_session: Session, user: User):
     """Получение номера телефона и переход к выбору роли"""
     user.phone = msg.contact.phone_number
@@ -114,7 +106,7 @@ async def get_phone(msg: types.Message, state: FSMContext, db_session: Session, 
     await state.update_data(last_message={'text': message.text, 'reply_markup': message.reply_markup})
 
 
-@r.message(Registration.phone,) # Этот обработчик больше не используется из-за отказа от получения номера
+@r.message(Registration.phone,)
 async def handle_unselected_phone(msg: types.Message, state: FSMContext):
     """
     Обработчик сообщений, который отвечает пользователю сообщением о необходимости выбора варианта из предложенных кнопок,
@@ -239,17 +231,14 @@ async def new_user_notification(bot, user):
     :param user: пользователь
     """
     for admin in loader.ADMINS:
-        try:
-            await bot.send_message(
-                admin,
-                f'Новый пользователь в базе: <b>{user.full_name}</b>\n'
-                f'Адрес: <b>{user.username}</b>\n'
-                f'ID Telegram: <b>{user.telegram_id}</b>\n'
-                f'ID в базе: <b>{user.id}</b>\n'
-                f'Краткое описание: <i>{user.bio}</i>'
-            )
-        except (TelegramBadRequest, TelegramForbiddenError) as e:
-            print(f"Не удалось отправить оповещение админу {admin}\n{e}")
+        await bot.send_message(
+            admin,
+            f'Новый пользователь в базе: <b>{user.full_name}</b>\n'
+            f'Адрес: <b>{user.username}</b>\n'
+            f'ID Telegram: <b>{user.telegram_id}</b>\n'
+            f'ID в базе: <b>{user.id}</b>\n'
+            f'Краткое описание: <i>{user.bio}</i>'
+        )
 
 
 @r.callback_query(Registration.notifications)
@@ -264,7 +253,6 @@ async def get_notifications(cb, state, db_session, user):
         if user.is_registered:
             # если пользователь не новичок а просто перезаполняет профиль
             await cb.bot.send_message(cb.from_user.id, 'Ваш профиль успешно заполнен.')
-            await state.clear()
         else:
             # если новичок, отмечаем что уже зареган
             user.is_registered = True

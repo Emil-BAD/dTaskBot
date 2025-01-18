@@ -1,17 +1,17 @@
 rating_weekly_update = {
     "func": "rating_weekly_update",
     "trigger": "cron",
-    "day_of_week": "thu",
-    "hour": "19",
-    "minute": "25",
+    "day_of_week": "mon",
+    "hour": "01",
+    "minute": "00",
     "timezone": "Europe/Moscow",
 }
 
 monthly_rating_bonus = {
     "func": "monthly_rating_bonus",
     "trigger": "cron",
-    "day": "16",
-    "hour": "19",
-    "minute": "29",
+    "day": "1",
+    "hour": "01",
+    "minute": "10",
     "timezone": "Europe/Moscow",
 }

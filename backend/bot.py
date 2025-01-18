@@ -57,7 +57,6 @@ async def main():
     dp.callback_query.outer_middleware(DefaultMiddleware())
     dp.message.outer_middleware(RatingCheckMiddleware())
     dp.callback_query.outer_middleware(RatingCheckMiddleware())
-    print(service_manager.scheduler_services.scheduler.get_jobs())
     await dp.start_polling(bot)
 
 

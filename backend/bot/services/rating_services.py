@@ -1,6 +1,8 @@
 import calendar
 from datetime import timedelta, datetime
+from decimal import Decimal
 from random import randint
+from typing import List
 
 from db.crud import CommonCRUDOperations
 from db.database import SessionLocal
@@ -23,7 +25,7 @@ class RatingService:
         self.scheduler_services = scheduler_services
 
     @staticmethod
-    async def user_rating_change(session: SessionLocal, user_id: int,
+    async def user_rating_change(session: SessionLocal, users_id: int | List[int],
                                  change_direction: str, score: int,
                                  comment: str) -> None:
         """
@@ -34,26 +36,32 @@ class RatingService:
         :score: на сколько должен быть инменен рейтинг
         :comment: комментарий к изменению для истории ризменения
         """
+        if isinstance(users_id, List):
+            for user_id in users_id:
+                await RatingService.user_rating_change(session, user_id, change_direction, score, comment)
+            return
         user_rating = session.query(Rating).where(
-            Rating.user_id == user_id).one_or_none()
+            Rating.user_id == users_id).one_or_none()
+        if not user_rating:
+            return
         if user_rating.score > 0 and change_direction == RaitingChangeDirection.MINUS:
             user_rating.score = (
                         user_rating.score - score) if user_rating.score > score else 0
         elif change_direction == RaitingChangeDirection.PLUS:
-            user_rating.score += score
+            user_rating.score += Decimal(score)
         session.add(RatingHistory(
-            user_id=user_id,
+            user_id=users_id,
             change_direction=change_direction,
             score=score,
             comment=comment
         ))
         session.commit()
-        user = session.query(User).where(User.id == user_id).one_or_none()
+        user = session.query(User).where(User.id == users_id).one_or_none()
         await loader.bot.send_message(
             user.telegram_id,
             f"Ваш рейтинг изменен.\n"
             f"{change_direction} {score} - {comment}\n"
-            f"Рейтинг - {user_rating.score}"
+            f"Рейтинг - {round(user_rating.score, 2)}"
 
         )
 

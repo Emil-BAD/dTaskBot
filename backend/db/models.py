@@ -14,7 +14,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     and_,
-    case
+    case, DECIMAL, Numeric
 )
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.ext.mutable import Mutable
@@ -583,7 +583,7 @@ class Rating(Base):
     id = Column(Integer, primary_key=True)
     user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), unique=True)
     user = relationship('User', back_populates='rating')
-    score = Column(Integer, nullable=False)
+    score = Column(Numeric(10, 1), nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, onupdate=datetime.utcnow)
 
@@ -617,7 +617,7 @@ class RatingHistory(Base):
     user = relationship('User', back_populates='rating_history')
 
     change_direction = Column(Enum(RaitingChangeDirection), default=RaitingChangeDirection.PLUS)
-    score = Column(Integer, nullable=False)
+    score = Column(Numeric(10, 1), nullable=False)
     comment = Column(String, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
 

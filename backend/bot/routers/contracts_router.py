@@ -9,9 +9,11 @@ from bot.keyboards.contract_keyboard import contract_executor_keyboard, contract
     contract_customer_comment_keyboard
 from bot.states.contract_states import *
 from db.crud import CommonCRUDOperations as crud
-from db.models import User, ContractStatusType, TaskStatusType
+from db.models import User, ContractStatusType, RaitingChangeDirection, TaskStatusType
 from sqlalchemy.orm import Session
 
+from bot.constants.rating import FINISH_WORK_RATING_INCREASE, FINISH_WORK_RATING_INCREASE_COMMENT
+from bot.services.rating_services import RatingService
 from bot.services.services_manager import service_manager
 
 r = Router()
@@ -191,6 +193,14 @@ async def customer_contract_callback(cb: types.CallbackQuery, state: FSMContext,
             f"{time_for_work.seconds%3600//60} м.\n"
             f"Сорван дедлайн: {'Да' if contract.deadline_at<str(datetime.now()) else 'Нет'}"
         )
+        await RatingService.user_rating_change(
+            session=db_session,
+            users_id=contract.client_id,
+            change_direction=RaitingChangeDirection.PLUS,
+            score=FINISH_WORK_RATING_INCREASE,
+            comment=FINISH_WORK_RATING_INCREASE_COMMENT
+
+        )
         await cb.message.answer('Оцените работу от 0 до 10')
         await state.set_state(ContractStates.work_evaluate)
 
@@ -271,6 +281,14 @@ async def contract_work_evaluate(msg, state: FSMContext, db_session: Session):
         f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
         f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
         f"Согласованная сумма договора: {contract.budget} руб.",
+    )
+    await RatingService.user_rating_change(
+        session=db_session,
+        users_id=contract.freelancer_id,
+        change_direction=RaitingChangeDirection.PLUS,
+        score=FINISH_WORK_RATING_INCREASE,
+        comment=FINISH_WORK_RATING_INCREASE_COMMENT
+
     )
 
 

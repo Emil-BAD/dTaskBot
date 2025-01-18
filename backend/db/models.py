@@ -405,6 +405,7 @@ class Task(Base):
     :param author: пользователь, разместивший заказ
     :param title: короткое название проекта\n
     :param description: описание задачи
+    :param all_auto_responses: определяет, нужно ли автоматически принимать отклики абсолютно всех фрилансеров
     :param budget: бюджет проекта, если указан заказчиком. Если нет, оплата по договору\n
     :param budget_from: минимум бюджета размещенной задачи
     :param budget_to: максимум бюджета размещенной задачи
@@ -426,6 +427,7 @@ class Task(Base):
     author = relationship('User', backref='my_tasks', foreign_keys=[author_id])
     title = Column(String(100))
     description = Column(String(5000))
+    all_auto_responses = Column(Boolean, default=False)
     budget_from = Column(Integer, nullable=True)
     budget_to = Column(Integer, nullable=True)
     deadline_days = Column(Integer, nullable=True)
@@ -516,6 +518,28 @@ class Message(Base):
 
 
 class Contract(Base):
+    """
+    Модель для договоров.
+
+    :param freelancer_id: foreign key фрилансера, работающего над заказом
+    :param freelancer: фрилансер, работающий над заказом
+    :param client_id: foreign key заказчика, работающего над заказом
+    :param client: заказчик, работающий над заказом
+    :param offer_id: foreign key отклика
+    :param offer: отклик
+    :param task_id: foreign key задачи
+    :param task: задача
+    :param budget: бюджет договора
+    :param evaluate: оценка исполнителя
+    :param comment_freelancer: комментарий фрилансера в договоре
+    :param deadline_days: срок договора в днях
+    :param deadline_at: дата окончания договора
+    :param miss_deadline: флаг пропуска срока договора
+    :param status: статус договора
+    :param work_started_at: дата начала работ по договору
+    :param work_stopped_at: дата завершения договора
+    :param cancelled_by_freelancer: флаг отменены договора фрилансером
+    """
     __tablename__ = 'contracts'
 
     id = Column(Integer, primary_key=True, autoincrement=True)
@@ -529,6 +553,7 @@ class Contract(Base):
     task = relationship('Task', backref='contracts', foreign_keys=[task_id])
     budget = Column(Integer)
     evaluate = Column(Integer, nullable=True)
+    comment_freelancer = Column(String(5000), default=False)
     deadline_days = Column(Integer, nullable=True)
     deadline_at = Column(String(128))
     miss_deadline = Column(Boolean, default=False)
@@ -626,4 +651,31 @@ class RatingHistory(Base):
         if score < 0:
             return ValueError("Score must be positive")
         return score
+
+
+class TaskAutoResponse(Base):
+    """
+    Модель для данных автоматического приема откликов.
+
+    :param budget_from: минимум бюджета размещенной задачи, default=0
+    :param budget_to: максимум бюджета размещенной задачи, default=100000
+    :param deadline_days: максимальный срок выполнения проекта в днях, default=100
+    :param qty_freelancers: количество исполнителей, default=1
+    :param created_at: дата создния в базе
+    """
+    __tablename__ = 'auto_responses'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    task_id = Column(Integer, ForeignKey('tasks.id'))
+    task = relationship('Task', backref='auto_responses', foreign_keys=[task_id])
+    budget_from = Column(Integer, default=0)
+    budget_to = Column(Integer, default=100000)
+    deadline_days = Column(Integer, default=100)
+    qty_freelancers = Column(Integer, default=1)
+    created_at = Column(DateTime, default=datetime.now)
+    updated_at = Column(DateTime, onupdate=datetime.now)
+
+    def __repr__(self):
+        return (f'<TaskAutoResponse(task_id={self.task_id}, budget_from={self.budget_from}, budget_to={self.budget_to}, '
+                f'deadline_days={self.deadline_days}, qty_freelancers={self.qty_freelancers})>')
 

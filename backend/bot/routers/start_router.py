@@ -263,18 +263,19 @@ async def get_notifications(cb, state, db_session, user):
             user.registered_at = datetime.now()
             rating = Rating(
                 user_id=user.id,
-                score=REGISRATION_RATING_INCREASE,
+                score=0,
 
             )
             db_session.add(rating)
-            rating_history = RatingHistory(
-                user_id=user.id,
+            db_session.commit()
+            await RatingService.user_rating_change(
+                session=db_session,
+                users_id=user.id,
                 change_direction=RaitingChangeDirection.PLUS,
                 score=REGISRATION_RATING_INCREASE,
                 comment=REGISRATION_RATING_INCREASE_COMMENT
+
             )
-            db_session.add(rating_history)
-            db_session.commit()
             if user.reff_telegram_id:
                 ref = db_session.query(User).where(User.telegram_id == user.reff_telegram_id).first()
                 if ref:
@@ -282,8 +283,8 @@ async def get_notifications(cb, state, db_session, user):
                         session=db_session,
                         users_id=ref.id,
                         change_direction=RaitingChangeDirection.PLUS,
-                        score=FINISH_WORK_RATING_INCREASE,
-                        comment=FINISH_WORK_RATING_INCREASE_COMMENT
+                        score=USERS_INVOLVEMENT_RATING_INCREASE,
+                        comment=USERS_INVOLVEMENT_RATING_INCREASE_COMMENT
 
                     )
             data = await state.get_data()

@@ -16,7 +16,7 @@ from bot.constants.rating import *
 
 # revision identifiers, used by Alembic.
 revision: str = '5ccb00d2eb87'
-down_revision: Union[str, None] = '2a7f635ed90b'
+down_revision: Union[str, None] = '190425d1e537'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

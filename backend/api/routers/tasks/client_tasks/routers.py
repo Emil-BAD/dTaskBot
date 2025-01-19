@@ -1,13 +1,20 @@
 import datetime
 from datetime import datetime
-from typing import Annotated
+import json
+from json.decoder import JSONDecodeError
+from typing import Annotated, Optional
+
+from fastapi import APIRouter, Request, Depends, Query
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
+from pydantic import ValidationError
 
 from api.routers.tasks.client_tasks.dependencies import client_task_parameter
 from api.routers.tasks.client_tasks.schemas import *
-from db.models import Task, TaskStatusType
-from fastapi import APIRouter, Request, Depends
-from fastapi.encoders import jsonable_encoder
-from fastapi.responses import JSONResponse
+from db.models import Task, TaskStatusType, TaskAutoResponse
+from bot.routers.create_task_router import publish_new_task
+from api.validation.models import HardTaskCreate
+
 
 router = APIRouter(tags=['Client tasks'])
 
@@ -25,6 +32,68 @@ async def create_my_task(request: Request, token: str, task: TaskCreateSchema):
     request.state.session.commit()
     return JSONResponse(
         {'ok': 'Task created successfully.', 'task': jsonable_encoder(dict(TaskGetSchema.model_validate(task_db)))})
+
+
+@router.get('/newhardtask')
+async def create_hard_task(
+        request: Request, 
+        token: str,
+        title: str,
+        description: str,
+        tags: str,
+        budget_from: int,
+        budget_to: int,
+        deadline: int,
+        reminds: int, 
+        private_content: str | None=None,
+        all_auto_responses: bool | None=Query(False, description="If you transmit True (autoresponses for everyone), " 
+                                              "you are not required to transmit the rules. If you pass False, you must " 
+                                              "pass the rules."),
+        rules: Optional[str]=Query(None, description="This field can only accept a json string. "
+                                            "The rules for autoresponses are passed to this field. "
+                                            "If you do not want to transmit the rules, leave this field empty.",
+                                example='{"budget_to": 0,'
+                                         '"budget_from": 100,'
+                                         '"deadline_days": 2,'
+                                         '"qty_freelancers": 5}')):
+    try:
+        rules = json.loads(rules) if rules else None
+        task = HardTaskCreate(
+                title=title,
+                description=description,
+                tags=tags,
+                budget_from=budget_from,
+                budget_to=budget_to,
+                deadline_days=deadline,
+                private_content=private_content,
+                number_of_reminders=reminds,
+                all_auto_responses=all_auto_responses,
+                rules=rules)
+        rules = task.rules
+        task = task.model_dump()
+        _ = task.pop("rules")
+        task_db = Task(
+            author_id=request.state.user.id,
+            **task,
+        )
+        request.state.session.add(task_db)
+        request.state.session.commit()
+        await publish_new_task(task_db)
+        if rules:
+            task_id = task_db.id
+            rules["task_id"] = task_id
+            autoresponse = TaskAutoResponse(
+                **rules,
+            )
+            request.state.session.add(autoresponse)
+            request.state.session.commit()
+        task["rules"] = rules
+        return JSONResponse(
+        {'ok': 'HardTask created successfully.', 'task': jsonable_encoder(task)})
+    except ValidationError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=422)
+    except JSONDecodeError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=422)
 
 
 @router.get('', response_model=List[TaskGetSchema])

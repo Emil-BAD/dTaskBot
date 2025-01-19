@@ -416,6 +416,8 @@ class Task(Base):
     :param work_stopped_at: дата завершения заказа
     :param created_at: дата регистрации пользователя в базе
     :param updated_at: дата последнего изменения пользователя
+    :param is_lite_offer: быстрый отклик (описание бюджет сроки брать из задачи)
+
     """
     __tablename__ = 'tasks'
 
@@ -436,6 +438,7 @@ class Task(Base):
     private_content = Column(String(5000), nullable=True)
     number_of_reminders = Column(Integer, nullable=True)
     is_hard = Column(Boolean, nullable=True)
+    is_lite_offer = Column(Boolean, nullable=True, default=False)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
 

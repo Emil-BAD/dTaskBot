@@ -1,3 +1,9 @@
+from db.crud import CommonCRUDOperations as crud
+from db.models import CountryType, PaymentType, JuridicalType
+from html import escape
+import loader
+
+
 class UtilsServices:
     def time_until(self, time_left):
             days_left = time_left.days
@@ -35,3 +41,59 @@ class UtilsServices:
                 return endings[1]
             else:
                 return endings[2]
+
+    def get_reply_offer_msg(self, session, user, offer, profile_photo):
+        days_word = self._get_ending(number=offer.deadline_days, endings=["день", "дня", "дней"])
+
+        user_country = user.country if user.country else ''
+
+        location = (
+            f"Россия" if user_country == CountryType.RUSSIA.value else "Другое"
+        ) if user_country else ''
+
+        user_payment_types = user.payment_types if user.payment_types else []
+
+        payment_types = ', '.join(
+            [
+                "Сбербанк" if pt == PaymentType.SBER.value else ''
+                "Самозанятый" if pt == PaymentType.SELF_EMPLOYED.value else ''
+                "Криптовалюта" if pt == PaymentType.CRYPTO.value else ''
+                "Безналичный расчет" if pt == PaymentType.NONCASH.value else ''
+                for pt in user_payment_types
+            ]
+        ).strip(', ')
+
+        user_juridical_type = user.juridical_type if user.juridical_type else []
+        juridical_type = ', '.join(
+            [
+                'Индивидуальный предприниматель' if user_juridical_type == JuridicalType.IP.value else ''
+                'Самозанятый' if user_juridical_type == JuridicalType.SELF_EMPLOYED.value else ''
+                'ООО' if user_juridical_type == JuridicalType.OOO.value else ''
+                'Физическое лицо' if user_juridical_type == JuridicalType.PHYSICAL.value else ''
+            ]
+
+        ).strip(', ')
+        return (
+            f'<b>У вас новый отклик на задачу!</b>\n\n'
+            f'<b>Название задачи</b>:  {escape(offer.task.title)}\n\n'
+            f'<b>Описание задачи</b>: {escape(offer.description)}\n\n'
+            f'<b>Исполнитель</b>: {user.full_name} @{user.username}\n'
+            f'<b>Фото</b>: {"есть" if profile_photo else "нет"}\n'
+            f'<b>Локация</b>: {location}\n'
+            f'<b>Тип оплаты</b>: {payment_types or "Тип оплаты не указан"}\n'
+            f'<b>Тип лица</b>: {juridical_type or "Тип лица не указан"}\n'
+            f'<b>Количество договоров</b>: {crud.get_contract_count_by_user_id(session, user.id)}\n'
+            f'<b>Количество откликов</b>: {crud.get_offer_count_by_user_id(session, user.id)}\n'
+            f'<b>Сделал задач для вас</b>: {crud.get_contract_count_by_user_and_client(session, user.id, offer.task.author_id)}\n'
+            f'<b>Сделал задач для вас на сумму</b>: {crud.get_contract_sum_by_user_and_client(session, user.id, offer.task.author_id)}\n\n'
+            f'Дата регистрации: {user.created_at.strftime("%d.%m.%Y")}\n\n'
+            f'<b>Срок</b>: {offer.deadline_days} {days_word}\n'
+            f'<b>Бюджет</b>: {offer.budget} руб.\n\n'
+            f'Статистика:\n'
+            f'{offer.task.emoji_status}\n\n'
+            f'Отклики по данной задаче: {loader.URL}/offers?token={offer.task.author.token}&task_id={offer.task_id}\n\n'
+            f'Отклик по всем задачам: <a href="{loader.URL}/offers?token={offer.task.author.token}">тут</a>\n'
+            f'Все ваши задачи: <a href="{loader.URL}/tasks?token={offer.task.author.token}">тут</a>\n'
+            f'API-документация: <a href="{loader.URL}/docs">тут</a>\n\n'
+            f'Ваш токен: <code>{offer.task.author.token}</code>\n\n'
+        )

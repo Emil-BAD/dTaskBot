@@ -144,11 +144,26 @@ async def reminder_handler(msg, state):
         return await msg.answer('Неправильный формат. Число должно быть ЦЕЛЫМ, БЕЗ ПРОБЕЛОВ.')
     else:
         await state.update_data(number_of_reminders=int(msg.text))
-        await state.set_state(CreateTaskState.private_content)
+        await state.set_state(CreateTaskState.is_lite_offer)
         await msg.answer(
-            f'<b>Напиши ваш приватный контент, он будет виден исполнителю только после подписания контракта.</b>'
+            f'<b>Доступен ли быстрый отклик?</b>'
+            'выберите один из вариантов ниже👇',
+            reply_markup=choose_allow_lite_offer()
         )
 
+
+@r.callback_query(CreateTaskState.is_lite_offer)
+async def is_lite_offer_handler(cb, state):
+    match cb.data:
+        case 'yes':
+            await state.update_data(is_lite_offer=True)
+        case _:
+            await state.update_data(is_lite_offer=False)
+
+    state.set_state(CreateTaskState.private_content)
+    await cb.msg.answer(
+        f'<b>Напиши ваш приватный контент, он будет виден исполнителю только после подписания контракта.</b>'
+    )
 
 @r.message(CreateTaskState.private_content)
 async def private_content_handler(msg, state):

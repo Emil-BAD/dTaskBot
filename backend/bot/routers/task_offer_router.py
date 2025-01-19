@@ -14,6 +14,7 @@ from bot.services.services_manager import service_manager
 
 user_services = service_manager.get_user_services()
 deadline_services = service_manager.get_deadline_services()
+utils_services = service_manager.get_utils_service()
 r = Router()
 
 @r.callback_query(F.data.startswith('make_offer'))
@@ -22,7 +23,6 @@ async def make_offer_handler(cb, state, db_session, user):
 
     task_id = int(cb.data.replace('make_offer:', ''))
     offers = crud.get_offer_by_task_id(session=db_session, task_id=task_id)
-
     await user_services.unblock_user(user_id=user.id)
     if not user.is_blocked:
         await cb.message.answer('<b>За срыв сроков:</b>\n'
@@ -43,18 +43,16 @@ async def make_offer_handler(cb, state, db_session, user):
     if not offers or offers.author.telegram_id != user.telegram_id:
         await state.update_data(task_id=task_id)
         await state.set_state(MakeOfferState.description)
-
         await cb.message.edit_reply_markup(None)
         await cb.message.answer('Напишите описание вашему отклику на проект')
     else:
         await cb.message.answer('Вы уже откликнулись')
 
+
 @r.message(MakeOfferState.description)
 async def get_description(msg, state):
-
     await state.update_data(description=msg.text)
     await state.set_state(MakeOfferState.budget)
-
     await msg.answer(
         'Укажите бюджет вашего предложения в рублях. Напишите ЦЕЛОЕ число БЕЗ ПРОБЕЛОВ, ЗАПЯТЫХ И ТОЧЕК.'
     )
@@ -109,73 +107,80 @@ async def get_deadline(msg: types.Message, state, db_session, user):
 
         pfp = await msg.from_user.get_profile_photos(limit=1)
 
-        # Определение формата "день", "дня", "дней"
-        if data["deadline_days"] % 10 == 1 and data["deadline_days"] % 100 != 11:
-            days_word = "день"
-        elif data["deadline_days"] % 10 in {2, 3, 4} and not (data["deadline_days"] % 100 in {12, 13, 14}):
-            days_word = "дня"
-        else:
-            days_word = "дней"
-
-
-        user_country = user.country if user.country else ''
-        location = (
-            f"Россия" if user_country == CountryType.RUSSIA.value else "Другое"
-        ) if user_country else ''
-
-        user_payment_types = user.payment_types if user.payment_types else []
-
-        payment_types = ', '.join(
-            [
-                "Сбербанк" if pt == PaymentType.SBER.value else ''
-                "Самозанятый" if pt == PaymentType.SELF_EMPLOYED.value else ''
-                "Криптовалюта" if pt == PaymentType.CRYPTO.value else ''
-                "Безналичный расчет" if pt == PaymentType.NONCASH.value else ''
-                for pt in user_payment_types
-            ]
-        ).strip(', ')
-
-        user_juridical_type = user.juridical_type if user.juridical_type else []
-        juridical_type = ', '.join(
-            [
-                'Индивидуальный предприниматель' if user_juridical_type == JuridicalType.IP.value else ''
-                'Самозанятый' if user_juridical_type == JuridicalType.SELF_EMPLOYED.value else ''
-                'ООО' if user_juridical_type == JuridicalType.OOO.value else ''
-                'Физическое лицо' if user_juridical_type == JuridicalType.PHYSICAL.value else ''
-            ]
-
-        ).strip(', ')
+        replay_msg = user_services.utils_services.get_reply_offer_msg(
+            session=db_session,
+            user=user,
+            offer=offer,
+            profile_photo=pfp,
+        )
 
         await msg.bot.send_message(
             offer.task.author.telegram_id,
-            f'<b>У вас новый отклик на задачу!</b>\n\n'
-            f'<b>Название задачи</b>:  {escape(offer.task.title)}\n\n'
-            f'<b>Описание задачи</b>: {escape(data["description"])}\n\n'
-            f'<b>Исполнитель</b>: {user.full_name} @{user.username}\n'
-            f'<b>Фото</b>: {"есть" if pfp else "нет"}\n'
-            f'<b>Локация</b>: {location}\n'
-            f'<b>Тип оплаты</b>: {payment_types or "Тип оплаты не указан"}\n'
-            f'<b>Тип лица</b>: {juridical_type or "Тип лица не указан"}\n'
-            f'<b>Количество договоров</b>: {crud.get_contract_count_by_user_id(db_session, user.id)}\n'
-            f'<b>Количество откликов</b>: {crud.get_offer_count_by_user_id(db_session, user.id)}\n'
-            f'<b>Сделал задач для вас</b>: {crud.get_contract_count_by_user_and_client(db_session, user.id, offer.task.author_id)}\n'
-            f'<b>Сделал задач для вас на сумму</b>: {crud.get_contract_sum_by_user_and_client(db_session, user.id, offer.task.author_id)}\n\n'
-            f'Дата регистрации: {user.created_at.strftime("%d.%m.%Y")}\n\n'
-            f'<b>Срок</b>: {data["deadline_days"]} {days_word}\n'
-            f'<b>Бюджет</b>: {data["budget"]} руб.\n\n'
-            f'Статистика:\n'
-            f'{offer.task.emoji_status}\n\n'
-            f'Отклики по данной задаче: {loader.URL}/offers?token={offer.task.author.token}&task_id={offer.task_id}\n\n'
-            f'Отклик по всем задачам: <a href="{loader.URL}/offers?token={offer.task.author.token}">тут</a>\n'
-            f'Все ваши задачи: <a href="{loader.URL}/tasks?token={offer.task.author.token}">тут</a>\n'
-            f'API-документация: <a href="{loader.URL}/docs">тут</a>\n\n'
-            f'Ваш токен: <code>{offer.task.author.token}</code>\n\n',
+            replay_msg,
             reply_markup=task_offer_keyboard_for_author(offer),
         )
 
         await msg.answer('Ваш отклик успешно отправлен.')
         await state.clear()
 
+
+@r.callback_query(F.data.startswith('lite_make_offer'))
+async def make_offer_lite_handler(cb, state, db_session, user):
+    await state.clear()
+
+    task_id = int(cb.data.replace('lite_make_offer:', ''))
+    offers = crud.get_offer_by_task_id(session=db_session, task_id=task_id)
+    task = crud.get_task_by_id(session=db_session, task_id=task_id)
+    await user_services.unblock_user(user_id=user.id)
+    if not user.is_blocked:
+        await cb.message.answer('<b>За срыв сроков:</b>\n'
+                                'Вам будут заблокированы отклики до сдачи текущей задачи.\n'
+                                'После сдачи вы будете заблокированы еще на 7 дней.')
+
+    if user:
+        db_session.refresh(user)
+        if user.is_blocked:
+            block_time = await user_services.block_time(user_id=user.id)
+            if user.banned_until:
+                return await cb.message.answer(
+                    f'Пожалуйста, не срывайте дедлайны на будущих задачах и берите в запас чуть больше времени при отклике.\n\n'
+                    f'<b>До конца блокировки осталось: {block_time}</b>\nАпелляция: @natfullin')
+            else:
+                return await cb.message.answer(
+                    f'Вы были заблокированы и не можете больше откликаться пока не сдадите текущую задачу.\n\nАпелляция: @natfullin')
+    if not offers or offers.author.telegram_id != user.telegram_id:
+        await state.update_data(
+            task_id=task_id,
+            deadline_days=task.deadline_days,
+            description=task.description,
+            budget= None if not task.budget_from else task.budget_from
+        )
+        await cb.message.edit_reply_markup(None)
+        bot = cb.message.bot
+        await bot.send_message(user.telegram_id, 'Cоздаем и отправляем ваш отклик...')
+
+        data = await state.get_data()
+        offer = crud.create_offer(db_session, author_id=user.id, **data)
+
+        pfp = await bot.get_user_profile_photos(user_id=user.telegram_id, limit=1)
+
+        reply_msg = user_services.utils_services.get_reply_offer_msg(
+            session=db_session,
+            user=user,
+            offer=offer,
+            profile_photo=pfp
+        )
+        await bot.send_message(
+            365761520,
+            # offer.task.author.telegram_id,
+            reply_msg,
+            reply_markup=task_offer_keyboard_for_author(offer),
+        )
+
+        await bot.send_message(user.telegram_id, 'Ваш отклик успешно отправлен.')
+        await state.clear()
+    else:
+        await cb.message.answer('Вы уже откликнулись')
 
 @r.callback_query(F.data.startswith('apply_offer:'))
 async def apply_offer_handler(cb, state, db_session):

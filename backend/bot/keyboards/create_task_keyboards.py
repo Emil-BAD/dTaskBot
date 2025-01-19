@@ -49,3 +49,16 @@ def choose_auto_response():
             [InlineKeyboardButton(text='Пропустить', callback_data='pass')]
         ]
     )
+
+
+
+def choose_allow_lite_offer():
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [
+                InlineKeyboardButton(text='Да', callback_data='yes'),
+                InlineKeyboardButton(text='Нет', callback_data='no'),
+                InlineKeyboardButton(text='Пропустить', callback_data='pass')
+            ]
+        ]
+    )

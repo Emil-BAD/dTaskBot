@@ -171,8 +171,7 @@ async def make_offer_lite_handler(cb, state, db_session, user):
             profile_photo=pfp
         )
         await bot.send_message(
-            365761520,
-            # offer.task.author.telegram_id,
+            offer.task.author.telegram_id,
             reply_msg,
             reply_markup=task_offer_keyboard_for_author(offer),
         )

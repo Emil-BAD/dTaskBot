@@ -128,3 +128,34 @@ class CommonCRUDOperations:
     def get_user_by_id(session: Session, user_id) -> Type[User]:
         return session.query(User).where(User.id == user_id).first()
 
+    @staticmethod
+    def unban_user_by_id(session: Session, user_id: int) -> None:
+        session.query(User).where(User.id == user_id).update({"is_blocked": False, "banned_until": None})
+        session.commit()
+
+    @staticmethod
+    def get_banned_users_by_customer(session: Session, customer_id: int) -> Type[None] | None:
+        subquery = session.query(
+                   User.id
+                   ).where(
+                       User.telegram_id == customer_id
+                   ).scalar_subquery()
+        result = session.query(
+                User.id,
+                User.username,
+                User.full_name,
+                func.count(Task.id).label("tasks_count"),
+                User.banned_until
+                ).join(
+                Task, User.id == Task.freelancer_id
+                ).where(
+                Task.status == "COMPLETED", 
+                User.is_blocked == True,
+                Task.author_id == subquery
+                ).group_by(
+                User.id,
+                User.username,
+                User.full_name,
+                User.banned_until
+                )
+        return result

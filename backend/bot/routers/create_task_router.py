@@ -160,7 +160,7 @@ async def is_lite_offer_handler(cb: types.CallbackQuery, state):
         case _:
             await state.update_data(is_lite_offer=False)
 
-    state.set_state(CreateTaskState.private_content)
+    await state.set_state(CreateTaskState.private_content)
     await cb.message.answer(
         f'<b>Напиши ваш приватный контент, он будет виден исполнителю только после подписания контракта.</b>'
     )

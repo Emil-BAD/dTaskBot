@@ -1,6 +1,6 @@
 from html import escape
 
-from aiogram import Router, F
+from aiogram import Router, F, types
 from aiogram.filters import Command
 
 from bot.states.create_task_states import CreateTaskState
@@ -153,7 +153,7 @@ async def reminder_handler(msg, state):
 
 
 @r.callback_query(CreateTaskState.is_lite_offer)
-async def is_lite_offer_handler(cb, state):
+async def is_lite_offer_handler(cb: types.CallbackQuery, state):
     match cb.data:
         case 'yes':
             await state.update_data(is_lite_offer=True)
@@ -161,7 +161,7 @@ async def is_lite_offer_handler(cb, state):
             await state.update_data(is_lite_offer=False)
 
     state.set_state(CreateTaskState.private_content)
-    await cb.msg.answer(
+    await cb.message.answer(
         f'<b>Напиши ваш приватный контент, он будет виден исполнителю только после подписания контракта.</b>'
     )
 

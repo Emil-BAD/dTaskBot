@@ -15,7 +15,6 @@ from db.models import *
 from aiogram.fsm.context import FSMContext
 from aiogram.exceptions import TelegramBadRequest
 
-from backend.db.models import Rating
 
 r = Router(name='start_router')
 

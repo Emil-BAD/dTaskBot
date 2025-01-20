@@ -51,7 +51,7 @@ def upgrade() -> None:
     bind = op.get_bind()
     session = orm.Session(bind=bind)
 
-    users = session.query(User).all()
+    users = session.query(User).where(User.is_registered is True).all()
     for user in users:
         session.add(Rating(
             user_id=user.id,

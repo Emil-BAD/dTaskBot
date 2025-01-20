@@ -30,7 +30,7 @@ class RatingCheckMiddleware(BaseMiddleware):
                 User.telegram_id == event.from_user.id).first()
             if not user:
                 await handler(event, data)
-            rating = user.rating
+            rating = user.rating if user else None
         if rating and rating.score < MIN_RATING_FOR_WORK:
             if isinstance(event, Message):
                 if event.html_text.lower() in blocked_commands:

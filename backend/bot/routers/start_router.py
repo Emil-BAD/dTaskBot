@@ -261,21 +261,24 @@ async def get_notifications(cb, state, db_session, user):
             # если новичок, отмечаем что уже зареган
             user.is_registered = True
             user.registered_at = datetime.now()
-            rating = Rating(
-                user_id=user.id,
-                score=0,
+            user_rating = db_session.query(Rating).where(Rating.user_id == user.id).one_or_none()
+            if not user_rating:
+                rating = Rating(
+                    user_id=user.id,
+                    score=0,
 
-            )
-            db_session.add(rating)
+                )
+                db_session.add(rating)
             db_session.commit()
-            await RatingService.user_rating_change(
-                session=db_session,
-                users_id=user.id,
-                change_direction=RaitingChangeDirection.PLUS,
-                score=REGISRATION_RATING_INCREASE,
-                comment=REGISRATION_RATING_INCREASE_COMMENT
+            if not user_rating:
+                await RatingService.user_rating_change(
+                    session=db_session,
+                    users_id=user.id,
+                    change_direction=RaitingChangeDirection.PLUS,
+                    score=REGISRATION_RATING_INCREASE,
+                    comment=REGISRATION_RATING_INCREASE_COMMENT
 
-            )
+                )
             if user.reff_telegram_id:
                 ref = db_session.query(User).where(User.telegram_id == user.reff_telegram_id).first()
                 if ref:

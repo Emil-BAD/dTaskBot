@@ -5,6 +5,7 @@ from aiogram.filters.command import Command
 from aiogram.fsm.context import FSMContext
 from sqlalchemy.orm.session import Session
 from datetime import datetime, timedelta
+from backend.bot.keyboards.rating_service_keyboards import info_rating_keyboard
 from db.crud import CommonCRUDOperations as crud
 from bot.constants.rating import *
 from bot.keyboards.start_keyboards import *
@@ -251,7 +252,7 @@ async def get_notifications(cb, state, db_session, user):
     Последний этап регистрации после которого уже функционал бота"""
     if cb.data == 'next':
         if not user.notification_types:
-            await cb.answer('⚠️Выберите хотя бы один способ оплаты')
+            await cb.answer('⚠️Выберите хотя бы один способ оповещения')
             return
         await cb.message.delete()
         if user.is_registered:
@@ -279,6 +280,7 @@ async def get_notifications(cb, state, db_session, user):
                     comment=REGISRATION_RATING_INCREASE_COMMENT
 
                 )
+                await cb.bot.send_message(cb.from_user.id, 'Вам начислено 10 баллов за регистрацию.\n', reply_markup=info_rating_keyboard())
             if user.reff_telegram_id:
                 ref = db_session.query(User).where(User.telegram_id == user.reff_telegram_id).first()
                 if ref:
@@ -290,6 +292,7 @@ async def get_notifications(cb, state, db_session, user):
                         comment=USERS_INVOLVEMENT_RATING_INCREASE_COMMENT
 
                     )
+                    await cb.bot.send_message(cb.from_user.id, 'Вам начислено 0.1 балла за привлечение нового пользователя.\n\n' + TEXT_RATING_INFO)
             data = await state.get_data()
             if data['open_task']:
                 task = db_session.query(Task).get(data['open_task'])

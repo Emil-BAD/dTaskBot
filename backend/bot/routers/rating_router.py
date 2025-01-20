@@ -4,6 +4,7 @@ from decimal import Decimal
 from aiogram import Router, F, types
 from aiogram.filters import Command
 
+from backend.bot.keyboards.rating_service_keyboards import info_rating_keyboard
 from bot.services.rating_services import RatingService
 
 from db.models import User, Rating, RatingHistory, RaitingChangeDirection
@@ -43,6 +44,12 @@ async def check_user_rating(message: types.Message, db_session: Session, user):
     )
     if rating_history:
         for el in rating_history:
-            message_text += f"<b>{el.change_direction} {el.score}</b>  => {el.comment}\n"
+            message_text += f"<b>{el.change_direction} {el.score}</b>  => {el.comment}\n\n"
+    
+    await message.answer(message_text, reply_markup=info_rating_keyboard())
 
-    await message.answer(message_text)
+
+@r.callback_query(F.data == 'info_rating')
+async def info_rating(cb: types.CallbackQuery):
+    await cb.message.delete()
+    await cb.message.answer(TEXT_RATING_INFO)

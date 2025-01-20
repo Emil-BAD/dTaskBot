@@ -1,0 +1,128 @@
+import calendar
+from datetime import timedelta, datetime
+from decimal import Decimal
+from random import randint
+from typing import List
+
+from db.crud import CommonCRUDOperations
+from db.database import SessionLocal
+
+import loader
+
+from db.models import User, Task, Contract, Rating, RatingHistory, RaitingChangeDirection, SchedulerTask
+from sqlalchemy import or_, and_
+
+from bot.constants.rating import *
+
+from bot.services.scheduler.scheduler_services import SchedulerServices
+
+from bot.keyboards.rating_service_keyboards import rating_bonus_button
+
+
+class RatingService:
+    def __init__(self, scheduler_services: SchedulerServices):
+        self.crud = CommonCRUDOperations()
+        self.scheduler_services = scheduler_services
+
+    @staticmethod
+    async def user_rating_change(session: SessionLocal, users_id: int | List[int],
+                                 change_direction: str, score: int,
+                                 comment: str) -> None:
+        """
+        Изменение рейтинга пользователя
+        :session: сессия
+        :user_id: id пользователя чей рейтинг должен быть изменен
+        :change_direction: направление изменения рейтинга "+" или "-"
+        :score: на сколько должен быть инменен рейтинг
+        :comment: комментарий к изменению для истории ризменения
+        """
+        if isinstance(users_id, List):
+            for user_id in users_id:
+                await RatingService.user_rating_change(session, user_id, change_direction, score, comment)
+            return
+        user_rating = session.query(Rating).where(
+            Rating.user_id == users_id).one_or_none()
+        if not user_rating:
+            return
+        if user_rating.score > 0 and change_direction == RaitingChangeDirection.MINUS:
+            user_rating.score = (
+                        user_rating.score - score) if user_rating.score > score else 0
+        elif change_direction == RaitingChangeDirection.PLUS:
+            user_rating.score += Decimal(score)
+        session.add(RatingHistory(
+            user_id=users_id,
+            change_direction=change_direction,
+            score=score,
+            comment=comment
+        ))
+        session.commit()
+        user = session.query(User).where(User.id == users_id).one_or_none()
+        await loader.bot.send_message(
+            user.telegram_id,
+            f"Ваш рейтинг изменен.\n"
+            f"{change_direction} {score} - {comment}\n"
+            f"Рейтинг - {round(user_rating.score, 2)}"
+
+        )
+
+    async def rating_weekly_update(self):
+        with SessionLocal() as session:
+            users = session.query(User).where(and_(User.is_dead == False, User.is_blocked == False)).all()
+            for user in users:
+
+                # для исполнителя
+                if session.query(Contract).where(and_(
+                    Contract.freelancer_id == user.id,
+                    or_(Contract.deadline_at > str(datetime.now() - timedelta(days=7)),
+                        Contract.work_stopped_at + timedelta(days=7) < datetime.now())
+                )).count() == 0 and session.query(Task).where(and_(
+                    Task.author_id == user.id,
+                    Task.created_at < datetime.now() - timedelta(days=7),
+                )).count() == 0:
+                    await self.user_rating_change(
+                        session,
+                        user.id,
+                        RaitingChangeDirection.MINUS,
+                        WEEKLY_RATING_DECREASE,
+                        WEEKLY_RATING_DECREASE_COMMENT
+                    )
+
+    async def monthly_rating_bonus_message(self, user_id: int, job_id):
+        with SessionLocal() as session:
+            user = session.query(User).where(User.id == user_id).one_or_none()
+            await loader.bot.send_message(
+                user.telegram_id,
+                f"Забери бонус сейчас и получи {MONTHLY_RATING_BONUS} балл к рейтингу\n"
+                f"Предложение действительно в течении 1 часа",
+                reply_markup=rating_bonus_button(datetime.now())
+            )
+            job = session.query(SchedulerTask).where(SchedulerTask.job_id == job_id).one_or_none()
+            if job is None:
+                return
+            job.is_completed = True
+            session.commit()
+            if job.is_completed:
+                try:
+                    session.query(SchedulerTask).filter(SchedulerTask.job_id == job_id).delete()
+                    session.commit()
+                except Exception as e:
+                    print(f'Не удалось удалить джоб {e}')
+
+    async def monthly_rating_bonus(self):
+        month = datetime.now().month
+        year = datetime.now().year
+        last_day = calendar.monthrange(year, month)[1]
+        with SessionLocal() as session:
+            users = session.query(User).where(and_(User.is_dead == False, User.is_blocked == False)).all()
+            for user in users:
+                await self.scheduler_services.add_job(
+                    user.id,
+                    f"Ежемесячный бонус к рейтингу пользователя {user.id}",
+                    datetime(year=year, month=month,
+                             day=randint(1, last_day),
+                             hour=randint(WORKING_HOURS[0], WORKING_HOURS[1]),
+                             minute=randint(0,59)),
+
+                    self.monthly_rating_bonus_message,
+                    "monthly_rating_bonus_message",
+                )

@@ -12,11 +12,14 @@ from bot.routers.user_relations_router import r as user_relations_router
 from bot.routers.admin_router import r as admin_router
 from bot.routers.profile_router import r as profile_router
 from bot.routers.contracts_router import r as contracts_router
+from bot.routers.rating_router import r as rating_router
 from bot.routers.lite_task_router import r as lite_task_router
+from bot.routers.error_handlers import r as error_handlers
 from bot.routers.unban_contract_router import r as unban_contract_router
 
 from bot.middlewares.default_middleware import DefaultMiddleware
 from bot.middlewares.is_registration_check_middleware import IsRegistrationCheckMiddleware
+from bot.middlewares.rating_middleware_block_handlers import RatingCheckMiddleware
 import loader
 import asyncio
 
@@ -33,6 +36,8 @@ async def main():
     """
     print((await bot.get_me()))
     dp.include_routers(
+        error_handlers,
+        rating_router,
         start_router,
         create_task_router,
         subscribe_router,
@@ -41,15 +46,18 @@ async def main():
         admin_router,
         profile_router,
         contracts_router,
+        lite_task_router,
         unban_contract_router,
-        lite_task_router
     )
     service_manager = ServicesManager()
     await service_manager.load_scheduler_jobs()
+    await service_manager.load_cron_jobs()
     await service_manager.start_scheduler()
     dp.message.outer_middleware(IsRegistrationCheckMiddleware())
     dp.message.outer_middleware(DefaultMiddleware())
     dp.callback_query.outer_middleware(DefaultMiddleware())
+    dp.message.outer_middleware(RatingCheckMiddleware())
+    dp.callback_query.outer_middleware(RatingCheckMiddleware())
     await dp.start_polling(bot)
 
 

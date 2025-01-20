@@ -12,7 +12,11 @@ from bot.keyboards.contract_keyboard import contract_executor_keyboard, contract
 from bot.states.contract_states import *
 from bot.states.unban_states import UnbanState
 from db.crud import CommonCRUDOperations as crud
-from db.models import User, ContractStatusType, TaskStatusType
+from db.models import User, ContractStatusType, RaitingChangeDirection, TaskStatusType
+from sqlalchemy.orm import Session
+
+from bot.constants.rating import FINISH_WORK_RATING_INCREASE, FINISH_WORK_RATING_INCREASE_COMMENT
+from bot.services.rating_services import RatingService
 from bot.services.services_manager import service_manager
 from bot.keyboards.unban_keyboards import unban_contract_keyboard
 
@@ -203,6 +207,16 @@ async def customer_contract_callback(cb: types.CallbackQuery, state: FSMContext,
             f"Сорван дедлайн: {'Да' if contract.deadline_at<str(datetime.now()) else 'Нет'}\n"
             f"Комментарий исполнителя: {contract.comment_freelancer if contract.comment_freelancer else 'Нет'}"
         )
+
+        await RatingService.user_rating_change(
+            session=db_session,
+            users_id=contract.client_id,
+            change_direction=RaitingChangeDirection.PLUS,
+            score=FINISH_WORK_RATING_INCREASE,
+            comment=FINISH_WORK_RATING_INCREASE_COMMENT
+
+        )
+
         user_data = crud.get_user_by_id(session=db_session, user_id=contract.freelancer_id)
         if user_data.is_blocked:
             msg_data = await cb.message.answer(text=f'Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n'
@@ -296,6 +310,14 @@ async def contract_work_evaluate(msg, state: FSMContext, db_session: Session):
         f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
         f"Согласованная сумма договора: {contract.budget} руб.\n\n"
         f"Комментарий исполнителя: {contract.comment_freelancer if contract.comment_freelancer else 'Нет'}",
+    )
+    await RatingService.user_rating_change(
+        session=db_session,
+        users_id=contract.freelancer_id,
+        change_direction=RaitingChangeDirection.PLUS,
+        score=FINISH_WORK_RATING_INCREASE,
+        comment=FINISH_WORK_RATING_INCREASE_COMMENT
+
     )
 
 

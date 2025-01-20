@@ -14,12 +14,12 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     and_,
-    case
+    case, DECIMAL, Numeric
 )
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.ext.mutable import Mutable
 from sqlalchemy.ext.hybrid import hybrid_property
-from sqlalchemy.orm import relationship, mapped_column, Mapped
+from sqlalchemy.orm import relationship, mapped_column, Mapped, validates
 from datetime import datetime
 
 from .database import *
@@ -258,6 +258,8 @@ class User(Base):
     owner_id = Column(BigInteger)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
+    rating = relationship("Rating", uselist=False, back_populates="user")
+    rating_history = relationship("RatingHistory", back_populates="user")
 
     @hybrid_property
     def completed_tasks_count(self):
@@ -594,6 +596,66 @@ class PublicToken(Base):
     updated_at: Mapped[Optional[datetime]] = mapped_column(onupdate=datetime.now)
 
 
+class Rating(Base):
+    """
+        Модель для рейтинга пользователей.
+
+        :param user_id: foreign key пользователя, чей рейтинг отслеживается
+        :param user: пользователь, чей рейтинг отслеживается
+        :param score: рейтинг
+        :param created_at: дата создания объекта рейтинга в базе
+        :param updated_at: дата последнего изменения объекта рейтинга
+        """
+    __tablename__ = 'rating'
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), unique=True)
+    user = relationship('User', back_populates='rating')
+    score = Column(Numeric(10, 1), nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, onupdate=datetime.utcnow)
+
+    @validates("score")
+    def validate_score(self, key, score):
+        if score < 0:
+            return ValueError("Score must be positive")
+        return score
+
+
+class RaitingChangeDirection(enum.StrEnum):
+    PLUS = '+'
+    MINUS = '-'
+
+
+class RatingHistory(Base):
+    """
+    Модель для истории изменений рейтинга пользователей.
+
+    :param user_id: foreign key пользователь, у которого изменяется рейтинг
+    :param user: пользователь
+    :param change_direction: направление изменения рейтинга + или -
+    :param change_direction: соличество очков на сколько изменился рейтинг
+    :comment: коментарий к изменению рейтинга
+    :param created_at: дата создания объекта изменения рейтинга
+    """
+    __tablename__ = 'rating_history'
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    user = relationship('User', back_populates='rating_history')
+
+    change_direction = Column(Enum(RaitingChangeDirection), default=RaitingChangeDirection.PLUS)
+    score = Column(Numeric(10, 1), nullable=False)
+    comment = Column(String, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    @validates("score")
+    def validate_score(self, key, score):
+        if score < 0:
+            return ValueError("Score must be positive")
+        return score
+
+
 class TaskAutoResponse(Base):
     """
     Модель для данных автоматического приема откликов.
@@ -619,3 +681,4 @@ class TaskAutoResponse(Base):
     def __repr__(self):
         return (f'<TaskAutoResponse(task_id={self.task_id}, budget_from={self.budget_from}, budget_to={self.budget_to}, '
                 f'deadline_days={self.deadline_days}, qty_freelancers={self.qty_freelancers})>')
+

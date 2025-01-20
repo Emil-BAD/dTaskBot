@@ -1,0 +1,14 @@
+REGISRATION_RATING_INCREASE = 10
+REGISRATION_RATING_INCREASE_COMMENT = "Увеличение рейтинга за регистрацию."
+WEEKLY_RATING_DECREASE = 1
+WEEKLY_RATING_DECREASE_COMMENT = "Еженедельное уменьшение рейтинга за бездействие."
+WORKING_HOURS = (9, 22)
+MONTHLY_RATING_BONUS = 1
+MONTHLY_RATING_BONUS_COMMENT = "Получение ежемесячного бонуса."
+DEADLINE_RATING_DECREASE = 1
+DEADLINE_RATING_DECREASE_COMMENT = "Снижение рейтинга за нарушение сроков выполнения."
+MIN_RATING_FOR_WORK = 5
+FINISH_WORK_RATING_INCREASE = 0.1
+FINISH_WORK_RATING_INCREASE_COMMENT = "Увеличение рейтинга за выполненную работу."
+USERS_INVOLVEMENT_RATING_INCREASE = 0.1
+USERS_INVOLVEMENT_RATING_INCREASE_COMMENT = "Увеличение рейтинга за привлечение нового пользователя."

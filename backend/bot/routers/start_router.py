@@ -6,12 +6,15 @@ from aiogram.fsm.context import FSMContext
 from sqlalchemy.orm.session import Session
 from datetime import datetime, timedelta
 from db.crud import CommonCRUDOperations as crud
+from bot.constants.rating import *
 from bot.keyboards.start_keyboards import *
 from bot.states.start_states import *
+from bot.services.rating_services import RatingService
 from bot.routers.subscribe_router import set_subscription
 from db.models import *
 from aiogram.fsm.context import FSMContext
 from aiogram.exceptions import TelegramBadRequest
+
 
 r = Router(name='start_router')
 
@@ -22,6 +25,7 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
     Приветствие и запрос телефона номера для регистрации. Если юзер уже в системе, просто главное меню.
     Если юзер в системе, но не заполнил свои данные (is_registered = False), предлагаем заполнить.
     """
+    await state.clear()
     if not user or not user.is_registered:
         await state.update_data(open_task=None)
         if not user:
@@ -257,7 +261,32 @@ async def get_notifications(cb, state, db_session, user):
             # если новичок, отмечаем что уже зареган
             user.is_registered = True
             user.registered_at = datetime.now()
+            rating = Rating(
+                user_id=user.id,
+                score=0,
+
+            )
+            db_session.add(rating)
             db_session.commit()
+            await RatingService.user_rating_change(
+                session=db_session,
+                users_id=user.id,
+                change_direction=RaitingChangeDirection.PLUS,
+                score=REGISRATION_RATING_INCREASE,
+                comment=REGISRATION_RATING_INCREASE_COMMENT
+
+            )
+            if user.reff_telegram_id:
+                ref = db_session.query(User).where(User.telegram_id == user.reff_telegram_id).first()
+                if ref:
+                    await RatingService.user_rating_change(
+                        session=db_session,
+                        users_id=ref.id,
+                        change_direction=RaitingChangeDirection.PLUS,
+                        score=USERS_INVOLVEMENT_RATING_INCREASE,
+                        comment=USERS_INVOLVEMENT_RATING_INCREASE_COMMENT
+
+                    )
             data = await state.get_data()
             if data['open_task']:
                 task = db_session.query(Task).get(data['open_task'])

@@ -1,7 +1,9 @@
+import asyncio
+
 from db.models import User, Distribution, NotificationType
 
 from sqlalchemy import or_, and_
-from aiogram.exceptions import TelegramForbiddenError
+from aiogram.exceptions import TelegramForbiddenError, TelegramBadRequest
 
 import loader
 
@@ -21,8 +23,9 @@ async def deploy_new_distribution(distribution: Distribution, db_session):
             User.notification_types.contains([NotificationType.PLATFORM])
         )
     ).all()
-    # ведем учет мертвых
-    deads_count = 0
+
+    deads_count = 0  # ведем учет мертвых
+    sent = 0  # учёт реально отправленных
     for receiver in receivers:
         try:
             await loader.bot.copy_message(
@@ -30,17 +33,23 @@ async def deploy_new_distribution(distribution: Distribution, db_session):
                 from_chat_id=distribution.message_chat_id,
                 message_id=distribution.message_id
             )
+            sent += 1
         except TelegramForbiddenError:
             # учет мертвого
             receiver.is_dead = True
             db_session.commit()
             deads_count += 1
+        except TelegramBadRequest as e:
+            print(f"[{receivers.telegram_id}]: {e}")
+
+        await asyncio.sleep(0.5)  # задержка, т.к. есть ограничение на отправку сообщений в сек. в telegram
+
     # уведомляем о завершении рассылки
     await loader.bot.send_message(
         distribution.author.telegram_id,
         f'Рассылка <b>#{distribution.id}</b> завершена\n\n'
         f'<b>Всего получателей:</b> {len(receivers)}\n'
-        f'<b>Успешно отправлено:</b> {len(receivers) - deads_count}\n'
+        f'<b>Успешно отправлено:</b> {sent}\n'
         f'<b>Мертвые души:</b> {deads_count}',
         reply_to_message_id=distribution.message_id
     )

@@ -40,7 +40,7 @@ async def deploy_new_distribution(distribution: Distribution, db_session):
             db_session.commit()
             deads_count += 1
         except TelegramBadRequest as e:
-            print(f"[{receivers.telegram_id}]: {e}")
+            print(f"[{receiver.telegram_id}]: {e}")
 
         await asyncio.sleep(0.5)  # задержка, т.к. есть ограничение на отправку сообщений в сек. в telegram
 

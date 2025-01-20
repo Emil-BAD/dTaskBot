@@ -40,6 +40,9 @@ class ServicesManager:
         """Получить экземпляр DeadlineServices."""
         return self.deadline_services
 
+    def get_utils_service(self) -> UtilsServices:
+        return self.utils_services
+
     async def load_scheduler_jobs(self):
         methods_dict = {
             'trigger_deadline_actions': self.deadline_services.trigger_deadline_actions,

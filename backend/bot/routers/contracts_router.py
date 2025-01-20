@@ -5,9 +5,12 @@ from aiogram import Router, F, types
 from aiogram.filters import Command
 from datetime import datetime
 from aiogram.fsm.context import FSMContext
+from sqlalchemy.orm import Session
+
 from bot.keyboards.contract_keyboard import contract_executor_keyboard, contract_customer_keyboard, \
     contract_customer_comment_keyboard
 from bot.states.contract_states import *
+from bot.states.unban_states import UnbanState
 from db.crud import CommonCRUDOperations as crud
 from db.models import User, ContractStatusType, RaitingChangeDirection, TaskStatusType
 from sqlalchemy.orm import Session
@@ -15,6 +18,7 @@ from sqlalchemy.orm import Session
 from bot.constants.rating import FINISH_WORK_RATING_INCREASE, FINISH_WORK_RATING_INCREASE_COMMENT
 from bot.services.rating_services import RatingService
 from bot.services.services_manager import service_manager
+from bot.keyboards.unban_keyboards import unban_contract_keyboard
 
 r = Router()
 
@@ -203,6 +207,7 @@ async def customer_contract_callback(cb: types.CallbackQuery, state: FSMContext,
             f"Сорван дедлайн: {'Да' if contract.deadline_at<str(datetime.now()) else 'Нет'}\n"
             f"Комментарий исполнителя: {contract.comment_freelancer if contract.comment_freelancer else 'Нет'}"
         )
+
         await RatingService.user_rating_change(
             session=db_session,
             users_id=contract.client_id,
@@ -211,8 +216,19 @@ async def customer_contract_callback(cb: types.CallbackQuery, state: FSMContext,
             comment=FINISH_WORK_RATING_INCREASE_COMMENT
 
         )
-        await cb.message.answer('Оцените работу от 0 до 10')
-        await state.set_state(ContractStates.work_evaluate)
+
+        user_data = crud.get_user_by_id(session=db_session, user_id=contract.freelancer_id)
+        if user_data.is_blocked:
+            msg_data = await cb.message.answer(text=f'Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n'
+                            'Был заблокирован за срыв дедлайна. Вы можете разблокировать ' 
+                            'его или пропустить это действие, воспользовавшись кнопками ниже.',
+                            reply_markup=unban_contract_keyboard(contract.freelancer_id)
+                            )
+            await state.update_data(msg_id=msg_data.message_id)
+            await state.set_state(UnbanState.unban_or_not)
+        else:
+            await cb.message.answer('Оцените работу от 0 до 10')
+            await state.set_state(ContractStates.work_evaluate)
 
 
         contract.status = ContractStatusType.COMPLETED

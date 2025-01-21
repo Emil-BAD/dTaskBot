@@ -41,7 +41,7 @@ class DeadlineServices:
         with SessionLocal() as session:
             contract = self.crud.get_contract_by_id(session, contract_id)
             if contract.status == ContractStatusType.ATWORK:
-                await RatingService.trigger_rating_action(
+                await RatingService.user_rating_change(
                     session,
                     contract.freelancer_id,
                     RaitingChangeDirection.MINUS,

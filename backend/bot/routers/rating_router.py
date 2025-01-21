@@ -36,6 +36,9 @@ async def check_user_rating(message: types.Message, db_session: Session, user):
     if not user:
         return
     rating = db_session.query(Rating).where(Rating.user_id == user.id).first()
+    if not rating:
+        await message.answer("Скорее всего Вы не закончили процесс регистрации, поэтому вам не начислен бонус. Рейтинг - 0.")
+        return
     rating_history = db_session.query(RatingHistory).where(RatingHistory.user_id == user.id).all()
     message_text = (
         f"Ваш рейтинг - <b>{Decimal(rating.score)}</b>.\n"

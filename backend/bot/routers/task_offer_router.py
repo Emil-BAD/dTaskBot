@@ -102,7 +102,7 @@ async def get_deadline(msg: types.Message, state, db_session, user):
 
             else:
                 await state.clear()
-                return await msg.answer('Ваш отклик не подходит под условия задачи.')
+                await msg.answer('⚠️ Ваш отклик не подходит под условия задачи.\nЗаказчик увидит его и примет решение.')
 
 
         pfp = await msg.from_user.get_profile_photos(limit=1)

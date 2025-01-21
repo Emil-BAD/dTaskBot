@@ -258,6 +258,7 @@ async def get_notifications(cb, state, db_session, user):
         if user.is_registered:
             # если пользователь не новичок а просто перезаполняет профиль
             await cb.bot.send_message(cb.from_user.id, 'Ваш профиль успешно заполнен.')
+            await state.clear()
         else:
             # если новичок, отмечаем что уже зареган
             user.is_registered = True

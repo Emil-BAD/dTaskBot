@@ -4,7 +4,7 @@ from decimal import Decimal
 from aiogram import Router, F, types
 from aiogram.filters import Command
 
-from backend.bot.keyboards.rating_service_keyboards import info_rating_keyboard
+from bot.keyboards.rating_service_keyboards import info_rating_keyboard
 from bot.services.rating_services import RatingService
 
 from db.models import User, Rating, RatingHistory, RaitingChangeDirection

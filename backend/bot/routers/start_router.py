@@ -5,7 +5,7 @@ from aiogram.filters.command import Command
 from aiogram.fsm.context import FSMContext
 from sqlalchemy.orm.session import Session
 from datetime import datetime, timedelta
-from backend.bot.keyboards.rating_service_keyboards import info_rating_keyboard
+from bot.keyboards.rating_service_keyboards import info_rating_keyboard
 from db.crud import CommonCRUDOperations as crud
 from bot.constants.rating import *
 from bot.keyboards.start_keyboards import *

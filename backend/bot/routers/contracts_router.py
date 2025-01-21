@@ -42,18 +42,20 @@ async def active_contract(msg: types.Message, db_session: Session, user: User):
         if contract.status == ContractStatusType.ATWORK:
             contracts_active_flags = True
 
-            time_left = datetime.strptime(str(contract.deadline_at), "%Y-%m-%d %H:%M:%S.%f").astimezone(tz=use_tz) - now
+            if contract.deadline_at:
+                time_left = datetime.strptime(str(contract.deadline_at), "%Y-%m-%d %H:%M:%S.%f").astimezone(tz=use_tz) - now
+                days_left = time_left.days
+                hours_left, remain_min = divmod(time_left.seconds, 3600)
+                minutes_left, seconds_left = divmod(remain_min, 60)
 
-            days_left = time_left.days
-            hours_left, remain_min = divmod(time_left.seconds, 3600)
-            minutes_left, seconds_left = divmod(remain_min, 60)
-
-            time_out = ".".join([
-                f"{days_left}дн" if days_left else "",
-                f"{hours_left:02}ч" if hours_left else "",
-                f"{minutes_left:02}м" if minutes_left else "00м",
-                f"{seconds_left:02}с" if seconds_left else "00с"
-            ])
+                time_out = ".".join([
+                    f"{days_left}дн" if days_left else "",
+                    f"{hours_left:02}ч" if hours_left else "",
+                    f"{minutes_left:02}м" if minutes_left else "00м",
+                    f"{seconds_left:02}с" if seconds_left else "00с"
+                ])
+            else:
+                time_out = "Не установлено."
 
             await msg.answer("\n".join([
                 f"<b>Текущая задача</b>:  {contract.task.title}\n",

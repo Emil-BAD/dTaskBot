@@ -634,7 +634,7 @@ class RatingHistory(Base):
     :param user_id: foreign key пользователь, у которого изменяется рейтинг
     :param user: пользователь
     :param change_direction: направление изменения рейтинга + или -
-    :param change_direction: соличество очков на сколько изменился рейтинг
+    :param score: соличество очков на сколько изменился рейтинг
     :comment: коментарий к изменению рейтинга
     :param created_at: дата создания объекта изменения рейтинга
     """

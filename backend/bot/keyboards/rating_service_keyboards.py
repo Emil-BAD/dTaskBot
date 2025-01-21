@@ -10,3 +10,11 @@ def rating_bonus_button(datetime_of_message: datetime):
 
             ]
         )
+
+
+def info_rating_keyboard():
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text='Информация о рейтинге', callback_data='info_rating')],
+        ]
+    )

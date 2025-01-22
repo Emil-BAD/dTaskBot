@@ -29,7 +29,7 @@ class RatingCheckMiddleware(BaseMiddleware):
             user = session.query(User).where(
                 User.telegram_id == event.from_user.id).first()
             if not user:
-                await handler(event, data)
+                pass
             rating = user.rating if user else None
         if rating and rating.score < MIN_RATING_FOR_WORK:
             if isinstance(event, Message):

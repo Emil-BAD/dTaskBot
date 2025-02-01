@@ -1,5 +1,6 @@
 import asyncio
 
+from bot.services.segment_services import SegmentService
 from bot.services.user_services import UserServices
 from bot.services.deadline_services import DeadlineServices
 
@@ -26,6 +27,9 @@ class ServicesManager:
         )
         self.rating_services = RatingService(
             scheduler_services=self.scheduler_services
+        )
+        self.segment_services = SegmentService(
+            scheduler_services=self.scheduler_services,
         )
 
     def get_user_services(self) -> UserServices:
@@ -55,6 +59,7 @@ class ServicesManager:
         methods_dict = {
             'rating_weekly_update': self.rating_services.rating_weekly_update,
             'monthly_rating_bonus': self.rating_services.monthly_rating_bonus,
+            'segment_update': self.segment_services.parse_segments
         }
         await self.scheduler_services.load_cron_jobs(methods_dict)
 

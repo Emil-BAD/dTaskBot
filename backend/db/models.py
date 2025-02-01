@@ -698,7 +698,7 @@ class UserSegment(Base):
 
     id = Column(Integer, primary_key=True)
     user_id = Column(Integer, ForeignKey('users.id'))
-    user = relationship('User', backref='my_tokens', foreign_keys=[user_id])
+    user = relationship('User', backref='segments', foreign_keys=[user_id])
     segment = Column(String(128))
     claimed_tasks = Column(Integer, default=0)
     completed_tasks = Column(Integer, default=0)

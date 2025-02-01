@@ -697,7 +697,8 @@ class UserSegment(Base):
     __tablename__ = 'user_segments'
 
     id = Column(Integer, primary_key=True)
-    user_id = Column(BigInteger, ForeignKey('users.id'))
+    user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False)
+    user = relationship('User', back_populates='user_segments')
     segment = Column(String(128))
     claimed_tasks = Column(Integer, default=0)
     completed_tasks = Column(Integer, default=0)

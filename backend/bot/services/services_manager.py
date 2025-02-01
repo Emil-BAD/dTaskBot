@@ -59,7 +59,7 @@ class ServicesManager:
         methods_dict = {
             'rating_weekly_update': self.rating_services.rating_weekly_update,
             'monthly_rating_bonus': self.rating_services.monthly_rating_bonus,
-            'segment_update': self.segment_services.parse_segments
+            'segment_update': self.segment_services.parse_segments,
             'hourly_not_registered_users': self.user_services.hourly_not_registered_users,
         }
         await self.scheduler_services.load_cron_jobs(methods_dict)

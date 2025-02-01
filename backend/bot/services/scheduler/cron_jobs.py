@@ -15,3 +15,10 @@ monthly_rating_bonus = {
     "minute": "10",
     "timezone": "Europe/Moscow",
 }
+
+segment_update = {
+    "func": "parse_segments",
+    "trigger": "interval",
+    "minutes": 120,
+    "timezone": "Europe/Moscow",
+}

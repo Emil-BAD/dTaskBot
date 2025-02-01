@@ -14,7 +14,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     and_,
-    case, DECIMAL, Numeric
+    case, Numeric
 )
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.ext.mutable import Mutable
@@ -258,6 +258,7 @@ class User(Base):
     owner_id = Column(BigInteger)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
+    segments_processed = Column(Boolean, default=False)
     rating = relationship("Rating", uselist=False, back_populates="user")
     rating_history = relationship("RatingHistory", back_populates="user")
 
@@ -340,6 +341,7 @@ class Subscription(Base):
     type = Column(Enum(SubscriptionType))
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
+    segments_processed = Column(Boolean, default=False)
 
 
 class UserRelation(Base):
@@ -566,6 +568,7 @@ class Contract(Base):
     cancelled_by_freelancer = Column(Boolean, nullable=True)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
+    segments_processed = Column(Boolean, default=False)
 
 
 class SchedulerTask(Base):
@@ -681,4 +684,21 @@ class TaskAutoResponse(Base):
     def __repr__(self):
         return (f'<TaskAutoResponse(task_id={self.task_id}, budget_from={self.budget_from}, budget_to={self.budget_to}, '
                 f'deadline_days={self.deadline_days}, qty_freelancers={self.qty_freelancers})>')
+
+
+class Segment(Base):
+    __tablename__ = 'segments'
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(128))
+
+
+class UserSegment(Base):
+    __tablename__ = 'user_segments'
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(BigInteger, ForeignKey('users.id'))
+    segment = Column(String(128))
+    claimed_tasks = Column(Integer, default=0)
+    completed_tasks = Column(Integer, default=0)
 

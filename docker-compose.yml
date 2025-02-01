@@ -95,7 +95,7 @@ services:
 
   tg_bot:
     <<: *backend
-    command: bash -c "alembic upgrade head && python3.11 bot.py"
+    command: bash -c "alembic upgrade heads && python3.11 bot.py"
     ports:
       - "8001:8001"
 

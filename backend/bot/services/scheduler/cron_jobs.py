@@ -22,3 +22,9 @@ segment_update = {
     "minutes": 120,
     "timezone": "Europe/Moscow",
 }
+
+hourly_not_registered_users = {
+    'func': "hourly_not_registered_users",
+    'trigger': 'interval',
+    'minutes': 1,
+}

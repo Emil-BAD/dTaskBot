@@ -7,7 +7,7 @@ from db.database import SessionLocal
 from db.models import SchedulerTask
 from sqlalchemy import and_
 
-from bot.services.scheduler.cron_jobs import monthly_rating_bonus, rating_weekly_update, segment_update
+from bot.services.scheduler.cron_jobs import monthly_rating_bonus, rating_weekly_update, segment_update, hourly_not_registered_users
 
 
 class SchedulerServices:
@@ -126,5 +126,5 @@ class SchedulerServices:
         self.scheduler.add_job(**monthly_rating_bonus)
         segment_update['func'] = methods_dict.get('segment_update')
         self.scheduler.add_job(**segment_update)
-
-
+        hourly_not_registered_users['func'] = methods_dict.get('hourly_not_registered_users')
+        self.scheduler.add_job(**hourly_not_registered_users)

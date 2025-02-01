@@ -1,9 +1,10 @@
+from bot.constants.rating import WORKING_HOURS
 from db.database import SessionLocal
 from datetime import datetime, timedelta
 from db.crud import CommonCRUDOperations
 
 from bot.services.utils_services import UtilsServices
-
+import loader
 
 class UserServices:
     def __init__(self, utils_services: UtilsServices):
@@ -65,3 +66,21 @@ class UserServices:
     def current_date(self):
         """Текущая дата"""
         return datetime.now()
+
+    @classmethod
+    def get_not_registered_users_message(cls):
+        return """
+        ⚠️ Вы не закончили регистрацию! 
+        Пройдите регистрацию в системе до конца, и начинайте зарабатывать уже сейчас 💰!
+        """
+
+    async def hourly_not_registered_users(self):
+
+        with SessionLocal() as session:
+            telegram_ids = self.crud.get_not_registered_users_hour_ago(session=session)
+            print('telegram_ids', telegram_ids)
+            for x in telegram_ids:
+                await loader.bot.send_message(
+                    x,
+                    self.get_not_registered_users_message(),
+                )

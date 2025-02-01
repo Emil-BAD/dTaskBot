@@ -1,5 +1,6 @@
+from datetime import timedelta
 from typing import Type, List
-
+from sqlalchemy import text, extract
 from sqlalchemy import or_
 from sqlalchemy.sql import func
 from sqlalchemy.orm import Session
@@ -159,3 +160,14 @@ class CommonCRUDOperations:
                 User.banned_until
                 )
         return result
+
+    @staticmethod
+    def get_not_registered_users_hour_ago(session: Session):
+
+        hour_ago = datetime.now() - timedelta(hours=1)
+
+        query = session.query(User.telegram_id).filter(
+            and_(hour_ago.hour == extract('hour', User.created_at),
+                 hour_ago.minute == extract('minute', User.created_at))
+        )
+        return session.scalars(query).all()

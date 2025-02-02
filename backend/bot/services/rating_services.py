@@ -4,6 +4,8 @@ from decimal import Decimal
 from random import randint
 from typing import List
 
+from aiogram.exceptions import TelegramForbiddenError, TelegramBadRequest
+
 from db.crud import CommonCRUDOperations
 from db.database import SessionLocal
 
@@ -90,12 +92,16 @@ class RatingService:
     async def monthly_rating_bonus_message(self, user_id: int, job_id):
         with SessionLocal() as session:
             user = session.query(User).where(User.id == user_id).one_or_none()
-            await loader.bot.send_message(
-                user.telegram_id,
-                f"Забери бонус сейчас и получи {MONTHLY_RATING_BONUS} балл к рейтингу\n"
-                f"Предложение действительно в течении 1 часа",
-                reply_markup=rating_bonus_button(datetime.now())
-            )
+            try:
+                await loader.bot.send_message(
+                    user.telegram_id,
+                    f"Забери бонус сейчас и получи {MONTHLY_RATING_BONUS} балл к рейтингу\n"
+                    f"Предложение действительно в течении 1 часа",
+                    reply_markup=rating_bonus_button(datetime.now())
+                )
+            except (TelegramForbiddenError, TelegramBadRequest) as e:
+                print(f"Пользователь {user.full_name} ({user.telegram_id}) заблокировал бота или чат не найден!\n{e}")
+
             job = session.query(SchedulerTask).where(SchedulerTask.job_id == job_id).one_or_none()
             if job is None:
                 return

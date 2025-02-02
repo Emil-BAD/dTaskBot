@@ -59,13 +59,16 @@ class RatingService:
         ))
         session.commit()
         user = session.query(User).where(User.id == users_id).one_or_none()
-        await loader.bot.send_message(
-            user.telegram_id,
-            f"Ваш рейтинг изменен.\n"
-            f"{change_direction} {score} - {comment}\n"
-            f"Рейтинг - {round(user_rating.score, 2)}"
+        try:
+            await loader.bot.send_message(
+                user.telegram_id,
+                f"Ваш рейтинг изменен.\n"
+                f"{change_direction} {score} - {comment}\n"
+                f"Рейтинг - {round(user_rating.score, 2)}"
+            )
+        except (TelegramForbiddenError, TelegramBadRequest) as e:
+            print(f"Пользователь {user.full_name} ({user.telegram_id}) заблокировал бота или чат не найден!\n{e}")
 
-        )
 
     async def rating_weekly_update(self):
         with SessionLocal() as session:

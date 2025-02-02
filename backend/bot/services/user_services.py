@@ -1,3 +1,5 @@
+from aiogram.exceptions import TelegramForbiddenError, TelegramBadRequest
+
 from bot.constants.rating import WORKING_HOURS
 from db.database import SessionLocal
 from datetime import datetime, timedelta
@@ -80,7 +82,10 @@ class UserServices:
             telegram_ids = self.crud.get_not_registered_users_hour_ago(session=session)
             print('telegram_ids', telegram_ids)
             for x in telegram_ids:
-                await loader.bot.send_message(
-                    x,
-                    self.get_not_registered_users_message(),
-                )
+                try:
+                    await loader.bot.send_message(
+                        x,
+                        self.get_not_registered_users_message(),
+                    )
+                except (TelegramForbiddenError, TelegramBadRequest) as e:
+                    print(f"Пользователь ({x}) заблокировал бота или чат не найден!\n{e}")

@@ -100,7 +100,10 @@ services:
       - "8001:8001"
 
   backup:
-    build: ./backup
+    build:
+      context: ./backup
+      args:
+        - POSTGRES_VERSION=16
     restart: always
     environment:
       SCHEDULE: '@hourly'
@@ -115,4 +118,7 @@ services:
       POSTGRES_DATABASE: bot
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
+      BACKUP_ALERT_PROJECT_NAME: ${BACKUP_ALERT_PROJECT_NAME}
+      BACKUP_ALERT_BOT_TOKEN: ${BACKUP_ALERT_BOT_TOKEN}
+      BACKUP_ALERT_CHAT_ID: ${BACKUP_ALERT_CHAT_ID}
       PGDUMP_EXTRA_OPTS: '--exclude-table-data=events'

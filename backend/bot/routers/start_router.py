@@ -19,6 +19,65 @@ from aiogram.exceptions import TelegramBadRequest
 
 r = Router(name='start_router')
 
+async def continue_registration(msg: types.Message, state: FSMContext, user: User):
+    if user.skills:
+        await state.set_state(Registration.bio)
+        message = await msg.answer(
+            'Выберите оповещения, которые будут приходить из системы:',
+            reply_markup=choose_notification_type(user.notification_types)
+        )
+        return await state.update_data(last_message={'text': message.text, 'reply_markup': message.reply_markup})
+
+    if user.prof_level:
+        await state.set_state(Registration.skills)
+        message = await msg.answer('А теперь пришлите через запятую навыки, которыми вы владеете👇',
+                                             reply_markup=None)
+        return await state.update_data(last_message={'text': message.text, 'reply_markup': message.reply_markup})
+
+    if user.payment_types:
+        await state.set_state(Registration.prof_level)
+        message = await msg.answer(
+            'Ваш уровень компетенций по вашему мнению?',
+            reply_markup=choose_prof_level()
+        )
+        return await state.update_data(last_message={'text': message.text, 'reply_markup': message.reply_markup})
+
+    if user.juridical_type:
+        await state.set_state(Registration.payment_types)
+        message = await msg.answer(
+            'Какие виды оплат вам доступны?',
+            reply_markup=choose_payment_types(user.payment_types)
+        )
+        return await state.update_data(last_message={'text': message.text, 'reply_markup': message.reply_markup})
+
+    if user.country:
+        await state.set_state(Registration.juridical_type)
+        message = await msg.answer(
+            'Выберите свой юридический статус:',
+            reply_markup=choose_juridical_type()
+        )
+        return await state.update_data(last_message={'text': message.text, 'reply_markup': message.reply_markup})
+
+    if user.roles:
+        await state.set_state(Registration.country)
+        message = await msg.answer(
+            'Вы из России?',
+            reply_markup=choose_country()
+        )
+        return await state.update_data(last_message={'text': message.text, 'reply_markup': message.reply_markup})
+
+    if user.phone:
+        await state.set_state(Registration.role)
+        message = await msg.answer('Ваш номер записан.', reply_markup=types.ReplyKeyboardRemove())
+        await state.update_data(last_message={'text': message.text, 'reply_markup': message.reply_markup})
+        message = await msg.answer(
+            'Вы успешно зарегистрированы. Пожалуйста, выберите базовую информацию о себе:',
+            reply_markup=choose_role_keyboard(user.roles)
+        )
+        return await state.update_data(last_message={'text': message.text, 'reply_markup': message.reply_markup})
+
+    return None
+
 
 @r.message(F.text.startswith('/start'))
 async def start_handler(msg: types.Message, state: FSMContext, db_session: Session, user: User):
@@ -26,6 +85,11 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
     Приветствие и запрос телефона номера для регистрации. Если юзер уже в системе, просто главное меню.
     Если юзер в системе, но не заполнил свои данные (is_registered = False), предлагаем заполнить.
     """
+
+    if msg.text == '/start continue':
+        if user or not user.is_registered:
+            return await continue_registration(msg=msg, state=state, user=user)
+
     await state.clear()
     if not user or not user.is_registered:
         await state.update_data(open_task=None)

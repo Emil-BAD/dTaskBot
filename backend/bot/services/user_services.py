@@ -1,4 +1,5 @@
 from aiogram.exceptions import TelegramForbiddenError, TelegramBadRequest
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 
 from bot.constants.rating import WORKING_HOURS
 from db.database import SessionLocal
@@ -71,10 +72,11 @@ class UserServices:
 
     @classmethod
     def get_not_registered_users_message(cls):
-        return """
-        ⚠️ Вы не закончили регистрацию! 
-        Пройдите регистрацию в системе до конца, и начинайте зарабатывать уже сейчас 💰!
-        """
+        return (
+                "⚠️Вы не закончили регистрацию!\n"
+                + "Пройдите регистрацию в системе до конца, и начинайте зарабатывать"
+                + "или искать исполнителей уже сейчас 💰!"
+        )
 
     async def hourly_not_registered_users(self):
 
@@ -86,6 +88,14 @@ class UserServices:
                     await loader.bot.send_message(
                         x,
                         self.get_not_registered_users_message(),
+                        reply_markup=InlineKeyboardMarkup(
+                                inline_keyboard=[
+                                    [InlineKeyboardButton(
+                                        text="Продолжить регистрацию",
+                                        url=f"{loader.BOT_ADDRESS}?start=continue"
+                                    )]
+                                ]
+                            )
                     )
                 except (TelegramForbiddenError, TelegramBadRequest) as e:
                     print(f"Пользователь ({x}) заблокировал бота или чат не найден!\n{e}")

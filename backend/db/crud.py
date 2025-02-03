@@ -165,9 +165,15 @@ class CommonCRUDOperations:
     def get_not_registered_users_hour_ago(session: Session):
 
         hour_ago = datetime.now() - timedelta(hours=1)
-
+        print(hour_ago.year, hour_ago.month, hour_ago.hour, hour_ago.minute)
         query = session.query(User.telegram_id).filter(
-            and_(hour_ago.hour == extract('hour', User.created_at),
-                 hour_ago.minute == extract('minute', User.created_at))
+            and_(
+                User.id > 0,
+                hour_ago.year == extract('year', User.created_at),
+                hour_ago.month == extract('month', User.created_at),
+                hour_ago.day == extract('day', User.created_at),
+                hour_ago.hour == extract('hour', User.created_at),
+                hour_ago.minute == extract('minute', User.created_at),
+            )
         )
         return session.scalars(query).all()

@@ -49,19 +49,20 @@ class SegmentService:
                 User.is_dead == False
             ).all()
             for user in users:
-                if not RoleType.FREELANCER in user.roles:
+                if user.roles and not RoleType.FREELANCER in user.roles:
                     continue
                 segments = set()
                 if user.skills:
-                    segments = segments.union({i.strip().lower() for i in user.skills})
-                if user.bio:
+                    segments = segments.union({i.strip().lower() for i in user.skills if not i is None})
+                if user.bio and user.bio != "":
                     segments = segments.union({i.group().lower() for i in re.finditer(search_regex, user.bio)})
                 subscriptions = session.query(Subscription).filter(
                     Subscription.user_id == user.id,
                     Subscription.status == SubscriptionStatusType.SEND,
                 ).all()
                 for subscription in subscriptions:
-                    segments = segments.union({i.lower() for i in subscription.tags})
+                    if subscription.tags:
+                        segments = segments.union({i.lower() for i in subscription.tags})
 
                 for segment in segments:
                     if segment not in overall_segments:
@@ -73,9 +74,11 @@ class SegmentService:
                     Contract.freelancer_id == user.id).all()
                 for contract in contracts:
                     contract_segments = set()
-                    contract_segments = contract_segments.union(
-                        {i.group().lower() for i in re.finditer(search_regex, contract.task.description)})
-                    contract_segments = contract_segments.union({i.lower() for i in contract.task.tags})
+                    if contract.task and contract.task.description and contract.task.description != "":
+                        contract_segments = contract_segments.union(
+                            {i.group().lower() for i in re.finditer(search_regex, contract.task.description)})
+                    if contract.task and contract.task.tags:
+                        contract_segments = contract_segments.union({i.lower() for i in contract.task.tags})
                     for segment in contract_segments:
                         if segment not in overall_segments:
                             overall_segments[segment] = 0
@@ -113,6 +116,13 @@ class SegmentService:
                     segments = segments.union({i.strip().lower() for i in user.skills})
                 if user.bio:
                     segments = segments.union({i.group().lower() for i in re.finditer(search_regex, user.bio)})
+                subscriptions = session.query(Subscription).filter(
+                    Subscription.user_id == user.id,
+                    Subscription.status == SubscriptionStatusType.SEND,
+                ).all()
+                for subscription in subscriptions:
+                    if subscription.tags:
+                        segments = segments.union({i.lower() for i in subscription.tags})
                 user_segments = [i.id for i in overall_segments if i.name in segments]
                 user_segments = {i: {"completed_tasks": 0, "claimed_tasks": 0, "segment_id": i} for i in user_segments}
                 del segments
@@ -120,9 +130,11 @@ class SegmentService:
                     Contract.freelancer_id == user.id).all()
                 for contract in contracts:
                     contract_segments = set()
-                    contract_segments = contract_segments.union(
-                        {i.group().lower() for i in re.finditer(search_regex, contract.task.description)})
-                    contract_segments = contract_segments.union({i.lower() for i in contract.task.tags})
+                    if contract.task and contract.task.description and contract.task.description != "":
+                        contract_segments = contract_segments.union(
+                            {i.group().lower() for i in re.finditer(search_regex, contract.task.description)})
+                    if contract.task and contract.task.tags:
+                        contract_segments = contract_segments.union({i.lower() for i in contract.task.tags})
                     contract_segments = [i.id for i in overall_segments if i.name in contract_segments]
                     for segment in contract_segments:
                         if segment not in user_segments.keys():

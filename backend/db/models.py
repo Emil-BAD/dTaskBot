@@ -258,7 +258,6 @@ class User(Base):
     owner_id = Column(BigInteger)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
-    segments_processed = Column(Boolean, default=False)
     rating = relationship("Rating", uselist=False, back_populates="user")
     rating_history = relationship("RatingHistory", back_populates="user")
 
@@ -699,7 +698,8 @@ class UserSegment(Base):
     id = Column(Integer, primary_key=True)
     user_id = Column(Integer, ForeignKey('users.id'))
     user = relationship('User', backref='segments', foreign_keys=[user_id])
-    segment = Column(String(128))
+    segment_id = Column(Integer, ForeignKey('segments.id'))
+    segment = relationship('Segment', backref='users', foreign_keys=[segment_id])
     claimed_tasks = Column(Integer, default=0)
     completed_tasks = Column(Integer, default=0)
 

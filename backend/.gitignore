@@ -1,7 +1,7 @@
 /venv/
 .env
 /.idea/
-
+database
 .idea
 .ipynb_checkpoints
 .mypy_cache

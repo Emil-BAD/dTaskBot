@@ -1,5 +1,6 @@
 import asyncio
 import re
+from collections import defaultdict
 from datetime import datetime, timedelta, time
 from functools import partial
 from html import escape
@@ -36,12 +37,11 @@ class SegmentService:
         Парсит сегменты по таблицам users, subscriptions, contracts
         """
         await self._parse_segments()
-        await self.compare_segments()
-        # await self.prepare_task()
 
     async def _parse_segments(self):
         print("parsing segments")
         with SessionLocal() as session:
+            overall_segments = defaultdict(int)
             search_regex = '[a-zA-Z\.\-\#\+]+'
             users = session.query(User).filter(
                 User.is_blocked == False,
@@ -52,57 +52,91 @@ class SegmentService:
                 if not RoleType.FREELANCER in user.roles:
                     continue
                 segments = set()
-                if user.segments_processed == False:
-                    segments = segments.union({i.strip().lower() for i in user.skills})
-                    segments = segments.union({i.group().lower() for i in re.finditer(search_regex, user.bio)})
-                    session.query(User).where(User.id == user.id).update({"segments_processed": True})
+                segments = segments.union({i.strip().lower() for i in user.skills})
+                segments = segments.union({i.group().lower() for i in re.finditer(search_regex, user.bio)})
                 subscriptions = session.query(Subscription).filter(
                     Subscription.user_id == user.id,
-                    Subscription.segments_processed == False,
                     Subscription.status == SubscriptionStatusType.SEND,
                 ).all()
-
                 for subscription in subscriptions:
                     segments = segments.union({i.lower() for i in subscription.tags})
-                    session.query(Subscription).where(Subscription.id == subscription.id).update({"segments_processed": True})
-                current_segments = session.query(UserSegment).filter(
-                    UserSegment.user_id == user.id,
-                )
-                session.add_all([UserSegment(user_id=user.id, segment=i) for i in segments if
-                                 i not in [a.segment for a in current_segments]])
+
+                for segment in segments:
+                    if segment not in overall_segments:
+                        overall_segments[segment] = 0
+                    overall_segments[segment] += 1
+
                 del segments
                 contracts = session.query(Contract).filter(
-                    Contract.freelancer_id == user.id,
-                    Contract.segments_processed == False).all()
+                    Contract.freelancer_id == user.id).all()
                 for contract in contracts:
                     contract_segments = set()
                     contract_segments = contract_segments.union(
                         {i.group().lower() for i in re.finditer(search_regex, contract.task.description)})
                     contract_segments = contract_segments.union({i.lower() for i in contract.task.tags})
-                    session.query(Contract).where(Contract.id == contract.id).update({"segments_processed": True})
                     for segment in contract_segments:
-                        session.query(UserSegment).filter(UserSegment.segment == segment, UserSegment.user_id == user.id).update({"claimed_tasks": UserSegment.claimed_tasks + 1})
-                        if contract.status == ContractStatusType.COMPLETED:
-                            session.query(UserSegment).filter(UserSegment.segment == segment, UserSegment.user_id == user.id).update({"completed_tasks": UserSegment.completed_tasks + 1})
+                        if segment not in overall_segments:
+                            overall_segments[segment] = 0
+                        overall_segments[segment] += 1
+            await self.compare_segments(overall_segments)
+            await self.add_user_segments()
             session.commit()
 
-    async def compare_segments(self):
+    async def compare_segments(self, overall_segments):
         with SessionLocal() as session:
-            overall_segments = set(session.query(UserSegment.segment).group_by(UserSegment.segment).having(
-                func.count(UserSegment.segment) >= 10).all())
-            existing_segments = set(session.query(Segment.name).all())
+            existing_segments = set([i[0] for i in session.query(Segment.name).all()])
+            overall_segments = set([i for i in overall_segments.keys() if overall_segments[i] >= 10])
             diff = overall_segments.difference(existing_segments)
             if diff:
                 for segment in diff:
-                    session.add(Segment(name=segment[0]))
+                    session.add(Segment(name=segment))
                 session.commit()
-                await self.notify_admins([i[0] for i in diff])
+                await self.notify_admins(diff)
+
+    async def add_user_segments(self):
+        with SessionLocal() as session:
+            search_regex = '[a-zA-Z\.\-\#\+]+'
+            session.query(UserSegment).delete()
+            users = session.query(User).filter(
+                User.is_blocked == False,
+                User.is_registered == True,
+                User.is_dead == False
+            ).all()
+            overall_segments = session.query(Segment).all()
+            for user in users:
+                if not RoleType.FREELANCER in user.roles:
+                    continue
+                segments = set()
+                segments = segments.union({i.strip().lower() for i in user.skills})
+                segments = segments.union({i.group().lower() for i in re.finditer(search_regex, user.bio)})
+                user_segments = [i.id for i in overall_segments if i.name in segments]
+                user_segments = {i: {"completed_tasks": 0, "claimed_tasks": 0, "segment_id": i} for i in user_segments}
+                del segments
+                contracts = session.query(Contract).filter(
+                    Contract.freelancer_id == user.id).all()
+                for contract in contracts:
+                    contract_segments = set()
+                    contract_segments = contract_segments.union(
+                        {i.group().lower() for i in re.finditer(search_regex, contract.task.description)})
+                    contract_segments = contract_segments.union({i.lower() for i in contract.task.tags})
+                    contract_segments = [i.id for i in overall_segments if i.name in contract_segments]
+                    for segment in contract_segments:
+                        if segment not in user_segments.keys():
+                            user_segments[segment] = ({"completed_tasks": 0, "claimed_tasks": 1, "segment_id": segment})
+                        else:
+                            user_segments[segment]["claimed_tasks"] += 1
+                        if contract.status == ContractStatusType.COMPLETED:
+                            user_segments[segment]["completed_tasks"] += 1
+                session.add_all([UserSegment(user_id=user.id, segment_id=i["segment_id"],
+                                             claimed_tasks=i["claimed_tasks"], completed_tasks=i["completed_tasks"]) for
+                                 i in user_segments.values()])
+            session.commit()
 
     async def notify_admins(self, diff):
         for admin in loader.ADMINS:
-                await self.bot.send_message(
-                    admin,
-                    "Обнаружены новые сегменты\n" + '\n'.join(diff), )
+            await self.bot.send_message(
+                admin,
+                "Обнаружены новые сегменты\n" + '\n'.join(diff), )
 
     async def prepare_task(self):
         await self.scheduler_services.add_job(

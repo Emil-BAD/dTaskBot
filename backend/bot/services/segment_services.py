@@ -52,8 +52,10 @@ class SegmentService:
                 if not RoleType.FREELANCER in user.roles:
                     continue
                 segments = set()
-                segments = segments.union({i.strip().lower() for i in user.skills})
-                segments = segments.union({i.group().lower() for i in re.finditer(search_regex, user.bio)})
+                if user.skills:
+                    segments = segments.union({i.strip().lower() for i in user.skills})
+                if user.bio:
+                    segments = segments.union({i.group().lower() for i in re.finditer(search_regex, user.bio)})
                 subscriptions = session.query(Subscription).filter(
                     Subscription.user_id == user.id,
                     Subscription.status == SubscriptionStatusType.SEND,
@@ -107,8 +109,10 @@ class SegmentService:
                 if not RoleType.FREELANCER in user.roles:
                     continue
                 segments = set()
-                segments = segments.union({i.strip().lower() for i in user.skills})
-                segments = segments.union({i.group().lower() for i in re.finditer(search_regex, user.bio)})
+                if user.skills:
+                    segments = segments.union({i.strip().lower() for i in user.skills})
+                if user.bio:
+                    segments = segments.union({i.group().lower() for i in re.finditer(search_regex, user.bio)})
                 user_segments = [i.id for i in overall_segments if i.name in segments]
                 user_segments = {i: {"completed_tasks": 0, "claimed_tasks": 0, "segment_id": i} for i in user_segments}
                 del segments

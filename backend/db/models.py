@@ -228,6 +228,7 @@ class User(Base):
     :param created_at: дата регистрации пользователя в базе
     :param updated_at: дата последнего изменения пользователя
     :param chat_id: идентификатор чата пользователя
+    :param profile_photo_url: url фото профиля пользователя из хранилища S3
     """
     __tablename__ = 'users'
 
@@ -260,6 +261,7 @@ class User(Base):
     updated_at = Column(DateTime, onupdate=datetime.now)
     rating = relationship("Rating", uselist=False, back_populates="user")
     rating_history = relationship("RatingHistory", back_populates="user")
+    profile_photo_url = Column(String, nullable=True)
 
     @hybrid_property
     def completed_tasks_count(self):
@@ -312,7 +314,6 @@ class Distribution(Base):
     message_id = Column(BigInteger)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
-
 
 class Subscription(Base):
     """

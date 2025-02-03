@@ -6,6 +6,7 @@ from aiogram.fsm.context import FSMContext
 from sqlalchemy.orm.session import Session
 from datetime import datetime, timedelta
 from bot.keyboards.rating_service_keyboards import info_rating_keyboard
+from bot.services.s3_services import S3Services
 from db.crud import CommonCRUDOperations as crud
 from bot.constants.rating import *
 from bot.keyboards.start_keyboards import *
@@ -99,6 +100,16 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
                 username=msg.from_user.username,
                 full_name=msg.from_user.full_name,
             )
+            photos = await msg.from_user.get_profile_photos()
+            # проверяем, есть ли фото в профиле пользователя
+            if photos.photos:
+                photo_id = photos.photos[0][-1].file_id
+                file_info = await  msg.bot.get_file(photo_id)
+                file = await msg.bot.download_file(file_info.file_path)
+                object_name = 'profile-photo.' + file_info.file_path.split('.')[-1]
+                # сохраняем фото профиля в S3 хранилище
+                s3_client = S3Services(bucket_name=str(msg.from_user.id))
+                user.profile_photo_url = await s3_client.upload_file(object_name=object_name, file=file)
             db_session.add(user)
         if 'ref' in msg.text:  # проверяем, есть ли в команде старт айди реферера
             try:

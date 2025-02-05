@@ -168,7 +168,7 @@ class CommonCRUDOperations:
         print(hour_ago.year, hour_ago.month, hour_ago.hour, hour_ago.minute)
         query = session.query(User.telegram_id).filter(
             and_(
-                User.id > 0,
+                User.telegram_id > 0,
                 hour_ago.year == extract('year', User.created_at),
                 hour_ago.month == extract('month', User.created_at),
                 hour_ago.day == extract('day', User.created_at),

@@ -1,5 +1,4 @@
 from html import escape
-
 import pytz
 from aiogram import Router, F, types
 from aiogram.filters import Command
@@ -7,21 +6,27 @@ from datetime import datetime
 from aiogram.fsm.context import FSMContext
 from sqlalchemy.orm import Session
 
-from bot.keyboards.contract_keyboard import contract_executor_keyboard, contract_customer_keyboard, \
+from bot.keyboards.contract_keyboard import (
+    contract_executor_keyboard, 
+    contract_customer_keyboard,
     contract_customer_comment_keyboard
-from bot.states.contract_states import *
+)
+from bot.states.contract_states import ContractStates, ContractComment
 from bot.states.unban_states import UnbanState
 from db.crud import CommonCRUDOperations as crud
 from db.models import User, ContractStatusType, RaitingChangeDirection, TaskStatusType
-from sqlalchemy.orm import Session
-
-from bot.constants.rating import FINISH_WORK_RATING_INCREASE, FINISH_WORK_RATING_INCREASE_COMMENT
+from bot.constants.rating import (
+    FINISH_WORK_RATING_INCREASE,
+    FINISH_WORK_RATING_INCREASE_COMMENT
+)
 from bot.services.rating_services import RatingService
 from bot.services.services_manager import service_manager
-from bot.keyboards.unban_keyboards import unban_contract_keyboard
+from bot.keyboards.unban_keyboards import (
+    unban_contract_keyboard,
+    myblocks_unban_contract_keyboard
+)
 
-r = Router()
-
+router = Router()
 user_services = service_manager.get_user_services()
 scheduler_services = service_manager.get_scheduler_services()
 
@@ -183,17 +188,38 @@ async def executor_contract_handle_comment(msg, state, db_session):
 
     await state.clear()
 
+# Новые обработчики для разблокировки
+@router.callback_query(F.data.startswith('unban_event:'))
+async def handle_unban_event(cb: types.CallbackQuery, db_session: Session):
+    data = cb.data.split(':')
+    user_id = int(data[1])
+    action = data[2]
 
-@r.callback_query(F.data.startswith('customer_contract_event:'))
+    if action == "unban":
+        await user_services.unban_user(user_id)
+        await cb.message.edit_text("✅ Пользователь успешно разблокирован")
+        await cb.answer()
+    elif action == "skip":
+        await cb.message.edit_text("⏩ Действие пропущено")
+        await cb.answer()
+    
+    db_session.commit()
+
+@router.callback_query(F.data.startswith('myblocks_unban_event:'))
+async def handle_myblocks_unban_event(cb: types.CallbackQuery, db_session: Session):
+    user_id = int(cb.data.split(':')[1])
+    await user_services.unban_user(user_id)
+    await cb.message.edit_text("✅ Пользователь успешно разблокирован")
+    await cb.answer()
+    db_session.commit()
+
+
+@router.callback_query(F.data.startswith('customer_contract_event:'))
 async def customer_contract_callback(cb: types.CallbackQuery, state: FSMContext, db_session: Session):
-    """
-    Коллбэк хэндлер заказчика, принять работу по контракту или отправить на доработку исполнителю.
-    """
     contract_id = int(cb.data.split(':')[1])
     status = cb.data.split(':')[2]
     contract = crud.get_contract_by_id(session=db_session, contract_id=contract_id)
 
-    # Если заказчик принял задачу, запускает стэйт оценки
     if status == "accept":
         time_for_work = datetime.now() - contract.work_started_at
         await cb.message.delete()
@@ -221,12 +247,16 @@ async def customer_contract_callback(cb: types.CallbackQuery, state: FSMContext,
 
         user_data = crud.get_user_by_id(session=db_session, user_id=contract.freelancer_id)
         if user_data.is_blocked:
-            msg_data = await cb.message.answer(text=f'Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n'
-                            'Был заблокирован за срыв дедлайна. Вы можете разблокировать ' 
-                            'его или пропустить это действие, воспользовавшись кнопками ниже.',
-                            reply_markup=unban_contract_keyboard(contract.freelancer_id)
-                            )
-            await state.update_data(msg_id=msg_data.message_id)
+            # Отправляем клавиатуру для разблокировки
+            msg = await cb.message.answer(
+                text=f'Исполнитель: {contract.freelancer.full_name}\n'
+                     'Был заблокирован за срыв дедлайна. Выберите действие:',
+                reply_markup=unban_contract_keyboard(contract.freelancer.id)
+            )
+            await state.update_data(
+                user_id=contract.freelancer.id,
+                msg_id=msg.message_id
+            )
             await state.set_state(UnbanState.unban_or_not)
         else:
             await cb.message.answer('Оцените работу от 0 до 10')
@@ -282,6 +312,22 @@ async def customer_contract_callback(cb: types.CallbackQuery, state: FSMContext,
             f"Комментарий исполнителя: {contract.comment_freelancer if contract.comment_freelancer else 'Нет'}",
             reply_markup=contract_executor_keyboard(contract),
         )
+
+# Обработчик для текстовых команд в состоянии UnbanState
+@router.message(UnbanState.unban_or_not)
+async def handle_unban_decision(msg: types.Message, state: FSMContext, db_session: Session):
+    data = await state.get_data()
+    user_id = data.get('user_id')
+    
+    if msg.text == "Разблокировать":
+        await user_services.unban_user(user_id)
+        await msg.answer("✅ Пользователь успешно разблокирован")
+    else:
+        await msg.answer("⏩ Действие пропущено")
+
+    # Очистка состояния
+    await msg.bot.delete_message(chat_id=msg.chat.id, message_id=data['msg_id'])
+    await state.clear()
 
 @r.message(ContractStates.work_evaluate)
 async def contract_work_evaluate(msg, state: FSMContext, db_session: Session):

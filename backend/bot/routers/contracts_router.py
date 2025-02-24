@@ -26,7 +26,7 @@ from bot.keyboards.unban_keyboards import (
     myblocks_unban_contract_keyboard
 )
 
-router = Router()
+r = Router()
 user_services = service_manager.get_user_services()
 scheduler_services = service_manager.get_scheduler_services()
 
@@ -189,14 +189,14 @@ async def executor_contract_handle_comment(msg, state, db_session):
     await state.clear()
 
 # Новые обработчики для разблокировки
-@router.callback_query(F.data.startswith('unban_event:'))
+@r.callback_query(F.data.startswith('unban_event:'))
 async def handle_unban_event(cb: types.CallbackQuery, db_session: Session):
     data = cb.data.split(':')
     user_id = int(data[1])
     action = data[2]
 
     if action == "unban":
-        await user_services.unban_user(user_id)
+        crud.unban_user_by_id(db_session, user_id=user_id)
         await cb.message.edit_text("✅ Пользователь успешно разблокирован")
         await cb.answer()
     elif action == "skip":
@@ -205,16 +205,16 @@ async def handle_unban_event(cb: types.CallbackQuery, db_session: Session):
     
     db_session.commit()
 
-@router.callback_query(F.data.startswith('myblocks_unban_event:'))
-async def handle_myblocks_unban_event(cb: types.CallbackQuery, db_session: Session):
-    user_id = int(cb.data.split(':')[1])
-    await user_services.unban_user(user_id)
-    await cb.message.edit_text("✅ Пользователь успешно разблокирован")
-    await cb.answer()
+@r.callback_query(F.data.startswith('myblocks_unban_event:'))
+async def handle_myblocks_unban_event(call: types.CallbackQuery, db_session: Session):
+    user_id = int(call.data.split(':')[1])
+    crud.unban_user_by_id(db_session, user_id=user_id)
+    await call.message.edit_text("✅ Пользователь успешно разблокирован")
+    await call.answer()
     db_session.commit()
 
 
-@router.callback_query(F.data.startswith('customer_contract_event:'))
+@r.callback_query(F.data.startswith('customer_contract_event:'))
 async def customer_contract_callback(cb: types.CallbackQuery, state: FSMContext, db_session: Session):
     contract_id = int(cb.data.split(':')[1])
     status = cb.data.split(':')[2]
@@ -314,7 +314,7 @@ async def customer_contract_callback(cb: types.CallbackQuery, state: FSMContext,
         )
 
 # Обработчик для текстовых команд в состоянии UnbanState
-@router.message(UnbanState.unban_or_not)
+@r.message(UnbanState.unban_or_not)
 async def handle_unban_decision(msg: types.Message, state: FSMContext, db_session: Session):
     data = await state.get_data()
     user_id = data.get('user_id')

@@ -20,7 +20,20 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     with op.get_context().autocommit_block():
-        op.execute("ALTER TYPE taskeventtype ADD VALUE 'WORKACCEPTED';")
+        op.execute("""
+            DO $$
+            BEGIN
+                IF NOT EXISTS (
+                    SELECT 1 FROM pg_enum e
+                    JOIN pg_type t ON t.oid = e.enumtypid
+                    WHERE t.typname = 'taskeventtype' 
+                    AND e.enumlabel = 'WORKACCEPTED'
+                ) THEN
+                    ALTER TYPE taskeventtype ADD VALUE 'WORKACCEPTED';
+                END IF;
+            END;
+            $$;
+        """)
 
 
 def downgrade() -> None:

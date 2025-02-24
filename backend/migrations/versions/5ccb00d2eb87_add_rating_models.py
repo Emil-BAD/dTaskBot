@@ -1,18 +1,15 @@
 """add/rating_models
 
 Revision ID: 5ccb00d2eb87
-Revises: 2a7f635ed90b
-Create Date: 2025-01-15 21:03:43.201623
+Revises: c24e4c624cf5
+Create Date: 2024-01-01 18:14:43.895216
 
 """
 from typing import Sequence, Union
 
 from alembic import op
 import sqlalchemy as sa
-from sqlalchemy import orm
 
-from db.models import User, Rating, RatingHistory, RaitingChangeDirection
-from bot.constants.rating import *
 
 # revision identifiers, used by Alembic.
 revision: str = '5ccb00d2eb87'
@@ -48,23 +45,25 @@ def upgrade() -> None:
                existing_type=sa.VARCHAR(),
                type_=sa.Enum('ACTIVE', 'DISABLED', name='tokenstatus'),
                existing_nullable=False)
-    bind = op.get_bind()
-    session = orm.Session(bind=bind)
 
-
-    users = session.query(User).where(User.is_registered is True).all()
-    for user in users:
-        session.add(Rating(
-            user_id=user.id,
-            score=REGISRATION_RATING_INCREASE
-        ))
-        session.add(RatingHistory(
-            user_id=user.id,
-            change_direction=RaitingChangeDirection.PLUS,
-            score=REGISRATION_RATING_INCREASE,
-            comment=REGISRATION_RATING_INCREASE_COMMENT
-        ))
-    session.commit()
+    connection = op.get_bind()
+    connection.execute(
+        sa.text("""
+            INSERT INTO rating (user_id, score, created_at)
+            SELECT id, 10, NOW()
+            FROM users 
+            WHERE is_registered = true
+        """)
+    )
+    
+    connection.execute(
+        sa.text("""
+            INSERT INTO rating_history (user_id, change_direction, score, comment, created_at)
+            SELECT id, 'PLUS', 10, 'Начисление баллов за регистрацию', NOW()
+            FROM users 
+            WHERE is_registered = true
+        """)
+    )
 
     # ### end Alembic commands ###
 

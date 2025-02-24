@@ -46,8 +46,8 @@ async def main():
         admin_router,
         profile_router,
         contracts_router,
-        lite_task_router,
         unban_contract_router,
+        lite_task_router,
     )
     service_manager = ServicesManager()
     await service_manager.load_scheduler_jobs()

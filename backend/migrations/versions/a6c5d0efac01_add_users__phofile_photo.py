@@ -1,7 +1,7 @@
 """add users__phofile_photo
 
 Revision ID: a6c5d0efac01
-Revises: 26ccf2222873
+Revises: 0c6eae11640f
 Create Date: 2025-02-03 11:31:29.607510
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision: str = 'a6c5d0efac01'
-down_revision: Union[str, None] = '26ccf2222873'
+down_revision: Union[str, None] = '0c6eae11640f'
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

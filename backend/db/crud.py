@@ -1,6 +1,6 @@
 from datetime import timedelta
 from typing import Type, List
-from sqlalchemy import text, extract
+from sqlalchemy import text, extract, BigInteger
 from sqlalchemy import or_
 from sqlalchemy.sql import func
 from sqlalchemy.orm import Session
@@ -136,23 +136,24 @@ class CommonCRUDOperations:
 
     @staticmethod
     def get_banned_users_by_customer(session: Session, customer_id: int) -> Type[None] | None:
-        subquery = session.query(
-                   User.id
-                   ).where(
-                       User.telegram_id == customer_id
-                   ).scalar_subquery()
+        client = session.query(User.id).filter(User.telegram_id == customer_id).first()
+        if not client:
+            return []
+            
         result = session.query(
                 User.id,
                 User.username,
                 User.full_name,
-                func.count(Task.id).label("tasks_count"),
+                func.count(Contract.id).label("tasks_count"),
                 User.banned_until
                 ).join(
-                Task, User.id == Task.freelancer_id
+                Contract, User.id == Contract.freelancer_id
                 ).where(
-                Task.status == "COMPLETED", 
-                User.is_blocked == True,
-                Task.author_id == subquery
+                or_(
+                    User.is_blocked == True,
+                    User.banned_until > func.now()
+                ),
+                Contract.client_id == client.id
                 ).group_by(
                 User.id,
                 User.username,

@@ -46,7 +46,6 @@ def upgrade() -> None:
                type_=sa.Enum('ACTIVE', 'DISABLED', name='tokenstatus'),
                existing_nullable=False)
 
-    # Используем чистый SQL вместо ORM
     connection = op.get_bind()
     connection.execute(
         sa.text("""

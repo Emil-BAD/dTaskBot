@@ -69,8 +69,6 @@ async def myblocks_handler(msg: types.Message, db_session: Session):
     """
     try:
         result = tuple(crud.get_banned_users_by_customer(session=db_session, customer_id=msg.from_user.id))
-        print(f"result: {result}\n ")
-        print(f"msg.from_user.id: {msg.from_user.id}")
         if result:
             for i_contract in result:
                 natural_date = format_date(i_contract[4], 

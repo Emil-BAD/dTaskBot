@@ -136,7 +136,6 @@ class CommonCRUDOperations:
 
     @staticmethod
     def get_banned_users_by_customer(session: Session, customer_id: int) -> Type[None] | None:
-        # Сначала найдем id пользователя по telegram_id
         client = session.query(User.id).filter(User.telegram_id == customer_id).first()
         if not client:
             return []

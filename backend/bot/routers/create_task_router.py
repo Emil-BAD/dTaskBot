@@ -239,29 +239,50 @@ async def all_auto_response_handler(cb, db_session, state):
     """
     Обработка выбора автоматического приема откликов
     """
-    data = await state.get_data()
-    task_id = data.get('task_id')
-    if cb.data == 'all':
+    try:
+        if not cb.data in ['all', 'rules', 'pass']:
+            return
+            
+        data = await state.get_data()
+        task_id = data.get('task_id')
+        
         task = crud.get_task_by_id(session=db_session, task_id=task_id)
-        task.all_auto_responses = True
-        db_session.commit()
+        if not task:
+            await cb.message.edit_text('Ошибка: задача не найдена', reply_markup=None)
+            await state.clear()
+            return
 
-        await cb.message.edit_text('Отклики по задаче будут приниматься автоматически.', reply_markup=None)
 
-    elif cb.data == 'rules':
-        await state.set_state(AutoResponseState.budget)
+        if cb.data == 'all':
+            task.all_auto_responses = True
+            db_session.commit()
 
-        await cb.message.edit_text(
-            'Напишите бюджет проекта в формате {от}-{до}. Числа должны быть <b>БЕЗ ПРОБЕЛОВ</b>. '
-            'Или выберите один из вариантов ниже👇',
-            reply_markup=choose_budget()
-        )
-    else:
+            await cb.message.edit_text(
+                'Отклики по задаче будут приниматься автоматически.\n'
+                'Каждый исполнитель, который откликнется, будет автоматически принят.'
+            )
+            await state.clear() 
+
+        elif cb.data == 'rules':
+            await state.set_state(AutoResponseState.budget)
+            await cb.message.edit_text(
+                'Напишите бюджет проекта в формате {от}-{до}. Числа должны быть <b>БЕЗ ПРОБЕЛОВ</b>. '
+                'Или выберите один из вариантов ниже👇',
+                reply_markup=choose_budget()
+            )
+        else: 
+            task.all_auto_responses = False
+            db_session.commit()
+            
+            await state.clear()  
+            await cb.message.edit_text(
+                'Ждите откликов по задаче.',
+                reply_markup=None
+            )
+
+    except Exception as e:
+        await cb.answer("Произошла ошибка при обработке автоматического приема")
         await state.clear()
-        await cb.message.edit_text(
-            'Ждите откликов по задаче.',
-            reply_markup=None
-        )
 
 
 @r.message(AutoResponseState.budget)

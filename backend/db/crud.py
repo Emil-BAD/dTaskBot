@@ -178,3 +178,27 @@ class CommonCRUDOperations:
             )
         )
         return session.scalars(query).all()
+
+    @staticmethod
+    def create_loyalty_points(session: Session, user_id: int, amount: int, expires_at: datetime, notification_count: int) -> LoyaltyPoints:
+        """Create new loyalty points record"""
+        points = LoyaltyPoints(
+            user_id=user_id,
+            amount=amount,
+            expires_at=expires_at,
+            notification_count=notification_count
+        )
+        session.add(points)
+        session.commit()
+        return points
+
+    @staticmethod
+    def get_active_loyalty_points(session: Session, user_id: int) -> List[LoyaltyPoints]:
+        """Get unexpired and unused loyalty points for user"""
+        return session.query(LoyaltyPoints).filter(
+            and_(
+                LoyaltyPoints.user_id == user_id,
+                LoyaltyPoints.is_used == False,
+                LoyaltyPoints.expires_at > datetime.now()
+            )
+        ).all()

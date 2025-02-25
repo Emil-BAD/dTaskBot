@@ -2,7 +2,7 @@ from html import escape
 import pytz
 from aiogram import Router, F, types
 from aiogram.filters import Command
-from datetime import datetime
+from datetime import datetime, timedelta
 from aiogram.fsm.context import FSMContext
 from sqlalchemy.orm import Session
 
@@ -25,6 +25,7 @@ from bot.keyboards.unban_keyboards import (
     unban_contract_keyboard,
     myblocks_unban_contract_keyboard
 )
+from bot.states.loyalty_states import LoyaltyStates
 
 r = Router()
 user_services = service_manager.get_user_services()
@@ -215,103 +216,124 @@ async def handle_myblocks_unban_event(call: types.CallbackQuery, db_session: Ses
 
 
 @r.callback_query(F.data.startswith('customer_contract_event:'))
-async def customer_contract_callback(cb: types.CallbackQuery, state: FSMContext, db_session: Session):
-    contract_id = int(cb.data.split(':')[1])
-    status = cb.data.split(':')[2]
-    contract = crud.get_contract_by_id(session=db_session, contract_id=contract_id)
-
-    if status == "accept":
-        time_for_work = datetime.now() - contract.work_started_at
-        await cb.message.delete()
+async def customer_contract_callback(cb: types.CallbackQuery, db_session: Session, state: FSMContext):
+    """
+    Коллбэк хэндлер заказчика
+    """
+    try:
+        contract_id = int(cb.data.split(':')[1])
+        status = cb.data.split(':')[2]
+        
+        contract = crud.get_contract_by_id(session=db_session, contract_id=contract_id)
+        if not contract:
+            await cb.answer("Ошибка: контракт не найден")
+            return
+            
         await state.update_data(contract_id=contract_id)
-        await cb.message.answer(
-            f"Название задачи: {escape(contract.task.title)}\n"
-            f"Вы приняли работу у: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
-            f"ID задачи: {contract.task.id}\n"
-            f"Согласованная сумма договора: {contract.budget} руб.\n"
-            f"Время на реализацию задачи (план): {contract.deadline_days} д.\n"
-            f"Время на реализацию задачи (факт): {time_for_work.days*24 + time_for_work.seconds//3600} ч., "
-            f"{time_for_work.seconds%3600//60} м.\n"
-            f"Сорван дедлайн: {'Да' if contract.deadline_at<str(datetime.now()) else 'Нет'}\n"
-            f"Комментарий исполнителя: {contract.comment_freelancer if contract.comment_freelancer else 'Нет'}"
-        )
 
-        await RatingService.user_rating_change(
-            session=db_session,
-            users_id=contract.client_id,
-            change_direction=RaitingChangeDirection.PLUS,
-            score=FINISH_WORK_RATING_INCREASE,
-            comment=FINISH_WORK_RATING_INCREASE_COMMENT
+        if status == 'loyalty':
+            try:
+                await state.set_state(LoyaltyStates.waiting_for_amount)
+                await cb.message.edit_text(
+                    "Пожалуйста, пришлите сумму баллов, которую нужно начислить на счет исполнителя."
+                )
+            except Exception as e:
+                await cb.message.answer(
+                    "Пожалуйста, пришлите сумму баллов, которую нужно начислить на счет исполнителя."
+                )
+            return
 
-        )
-
-        user_data = crud.get_user_by_id(session=db_session, user_id=contract.freelancer_id)
-        if user_data.is_blocked:
-            # Отправляем клавиатуру для разблокировки
-            msg = await cb.message.answer(
-                text=f'Исполнитель: {contract.freelancer.full_name}\n'
-                     'Был заблокирован за срыв дедлайна. Выберите действие:',
-                reply_markup=unban_contract_keyboard(contract.freelancer.id)
+        if status == "accept":
+            time_for_work = datetime.now() - contract.work_started_at
+            await cb.message.delete()
+            await state.update_data(contract_id=contract_id)
+            await cb.message.answer(
+                f"Название задачи: {escape(contract.task.title)}\n"
+                f"Вы приняли работу у: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
+                f"ID задачи: {contract.task.id}\n"
+                f"Согласованная сумма договора: {contract.budget} руб.\n"
+                f"Время на реализацию задачи (план): {contract.deadline_days} д.\n"
+                f"Время на реализацию задачи (факт): {time_for_work.days*24 + time_for_work.seconds//3600} ч., "
+                f"{time_for_work.seconds%3600//60} м.\n"
+                f"Сорван дедлайн: {'Да' if contract.deadline_at<str(datetime.now()) else 'Нет'}\n"
+                f"Комментарий исполнителя: {contract.comment_freelancer if contract.comment_freelancer else 'Нет'}"
             )
-            await state.update_data(
-                user_id=contract.freelancer.id,
-                msg_id=msg.message_id
+
+            await RatingService.user_rating_change(
+                session=db_session,
+                users_id=contract.client_id,
+                change_direction=RaitingChangeDirection.PLUS,
+                score=FINISH_WORK_RATING_INCREASE,
+                comment=FINISH_WORK_RATING_INCREASE_COMMENT
+
             )
-            await state.set_state(UnbanState.unban_or_not)
-        else:
-            await cb.message.answer('Оцените работу от 0 до 10')
-            await state.set_state(ContractStates.work_evaluate)
+
+            user_data = crud.get_user_by_id(session=db_session, user_id=contract.freelancer_id)
+            if user_data.is_blocked:
+                msg = await cb.message.answer(
+                    text=f'Исполнитель: {contract.freelancer.full_name}\n'
+                         'Был заблокирован за срыв дедлайна. Выберите действие:',
+                    reply_markup=unban_contract_keyboard(contract.freelancer.id)
+                )
+                await state.update_data(
+                    user_id=contract.freelancer.id,
+                    msg_id=msg.message_id
+                )
+                await state.set_state(UnbanState.unban_or_not)
+            else:
+                await cb.message.answer('Оцените работу от 0 до 10')
+                await state.set_state(ContractStates.work_evaluate)
 
 
-        contract.status = ContractStatusType.COMPLETED
-        contract.task.status = TaskStatusType.COMPLETED
-        contract.work_stopped_at = datetime.now()
+            contract.status = ContractStatusType.COMPLETED
+            contract.task.status = TaskStatusType.COMPLETED
+            contract.work_stopped_at = datetime.now()
 
-        try:
-            await scheduler_services.remove_job(contract_id=contract_id)
-        except Exception as e:
-            print(f'Не удалось удалить джоб {e}')
+            try:
+                await scheduler_services.remove_job(contract_id=contract_id)
+            except Exception as e:
+                print(f'Не удалось удалить джоб {e}')
 
-        db_session.commit()
+            db_session.commit()
 
+        if status == 'return':
+            await cb.message.edit_text(
+                f"<b>Задача выполнена</b>.\n\n"
+                f"<b>Название задачи</b>:  {escape(contract.task.title)}\n\n"
+                f"<b>Описание задачи</b>:  {escape(contract.task.description) if contract.task.description else ''}\n\n"
+                f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
+                f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
+                f"Согласованная сумма договора: {contract.budget} руб.\n\n"
+                f"Комментарий исполнителя: {contract.comment_freelancer if contract.comment_freelancer else 'Нет'}",
+                reply_markup=contract_customer_comment_keyboard(contract),
+            )
 
-    # Если заказчик вернул задачу, переключает клавиатуру
-    if status == 'return':
-        await cb.message.edit_text(
-            f"<b>Задача выполнена</b>.\n\n"
-            f"<b>Название задачи</b>:  {escape(contract.task.title)}\n\n"
-            f"<b>Описание задачи</b>:  {escape(contract.task.description) if contract.task.description else ''}\n\n"
-            f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
-            f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
-            f"Согласованная сумма договора: {contract.budget} руб.\n\n"
-            f"Комментарий исполнителя: {contract.comment_freelancer if contract.comment_freelancer else 'Нет'}",
-            reply_markup=contract_customer_comment_keyboard(contract),
-        )
+        if status == 'comment':
+            await cb.message.delete()
+            await state.update_data(contract_id=contract_id)
+            await cb.message.answer('Сообщение комментария.')
+            await state.set_state(ContractStates.contract_return_comment)
 
-    # Если заказчик оставляет комментарий
-    if status == 'comment':
-        await cb.message.delete()
-        await state.update_data(contract_id=contract_id)
-        await cb.message.answer('Сообщение комментария.')
-        await state.set_state(ContractStates.contract_return_comment)
+        if status == 'no_comment':
+            await cb.message.delete()
+            await cb.message.answer('Задача возвращена исполнителю...')
+            await cb.bot.send_message(
+                chat_id=contract.freelancer.telegram_id,
+                text=
+                f"<b>Заказчик вернул задачу</b>.\n\n"
+                f"<b>Название задачи</b>:  {escape(contract.task.title)}\n\n"
+                f"<b>Описание задачи</b>:  {escape(contract.task.description) if contract.task.description else ''}\n\n"
+                f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
+                f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
+                f"Согласованная сумма договора: {contract.budget} руб.\n\n"
+                f'Комментарий заказчика: без комментариев.\n\n'
+                f"Комментарий исполнителя: {contract.comment_freelancer if contract.comment_freelancer else 'Нет'}",
+                reply_markup=contract_executor_keyboard(contract),
+            )
 
-    # Если заказчик не оставляет комментарий
-    if status == 'no_comment':
-        await cb.message.delete()
-        await cb.message.answer('Задача возвращена исполнителю...')
-        await cb.bot.send_message(
-            chat_id=contract.freelancer.telegram_id,
-            text=
-            f"<b>Заказчик вернул задачу</b>.\n\n"
-            f"<b>Название задачи</b>:  {escape(contract.task.title)}\n\n"
-            f"<b>Описание задачи</b>:  {escape(contract.task.description) if contract.task.description else ''}\n\n"
-            f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
-            f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
-            f"Согласованная сумма договора: {contract.budget} руб.\n\n"
-            f'Комментарий заказчика: без комментариев.\n\n'
-            f"Комментарий исполнителя: {contract.comment_freelancer if contract.comment_freelancer else 'Нет'}",
-            reply_markup=contract_executor_keyboard(contract),
-        )
+    except Exception as e:
+        print(f"Unexpected error in customer_contract_callback: {e}")
+        await cb.answer("Произошла ошибка при обработке запроса")
 
 # Обработчик для текстовых команд в состоянии UnbanState
 @r.message(UnbanState.unban_or_not)
@@ -402,3 +424,82 @@ async def contract_return_comment(msg: types.Message, state: FSMContext, db_sess
             reply_markup=contract_executor_keyboard(contract),
         )
     await state.clear()
+
+@r.message(LoyaltyStates.waiting_for_amount)
+async def handle_points_amount(message: types.Message, state: FSMContext, db_session: Session):
+    """Handle points amount input"""
+    try:
+        amount = int(message.text)
+        if amount <= 0:
+            await message.answer("Количество баллов должно быть положительным числом. Попробуйте еще раз:")
+            return
+            
+        await state.update_data(points_amount=amount)
+        await message.answer("Введите срок действия баллов в часах:")
+        await state.set_state(LoyaltyStates.waiting_for_lifespan)
+        
+    except ValueError:
+        await message.answer("Пожалуйста, введите корректное число баллов.")
+
+@r.message(LoyaltyStates.waiting_for_lifespan)
+async def handle_points_lifespan(message: types.Message, state: FSMContext):
+    """Handle points lifespan input"""
+    try:
+        lifespan_hours = int(message.text)
+        if lifespan_hours <= 0:
+            await message.answer("Срок действия должен быть положительным числом часов. Попробуйте еще раз:")
+            return
+            
+        await state.update_data(lifespan_hours=lifespan_hours)
+        await message.answer("Сколько напоминаний отправить до сгорания баллов? (от 1 до 10):")
+        await state.set_state(LoyaltyStates.waiting_for_notifications)
+        
+    except ValueError:
+        await message.answer("Пожалуйста, введите корректное число часов.")
+
+@r.message(LoyaltyStates.waiting_for_notifications)
+async def handle_notifications_count(message: types.Message, state: FSMContext, db_session: Session):
+    """Handle notifications count input and create loyalty points"""
+    try:
+        notifications = int(message.text)
+        if not 1 <= notifications <= 10:
+            await message.answer("Количество напоминаний должно быть от 1 до 10. Попробуйте еще раз:")
+            return
+            
+        data = await state.get_data()
+        amount = data['points_amount']
+        lifespan_hours = data['lifespan_hours']
+        contract = crud.get_contract_by_id(db_session, data['contract_id'])
+
+        expires_at = datetime.now() + timedelta(hours=lifespan_hours)
+        points = crud.create_loyalty_points(
+            session=db_session,
+            user_id=contract.freelancer_id,
+            amount=amount,
+            expires_at=expires_at,
+            notification_count=notifications
+        )
+
+        await scheduler_services.schedule_loyalty_notifications(
+            points_id=points.id,
+            expires_at=expires_at,
+            notification_count=notifications
+        )
+        
+        await message.answer(
+            f"Готово, вы успешно начислили {amount} баллов исполнителю.\n"
+            f"Срок действия баллов: {lifespan_hours} часов.\n"
+            f"Количество напоминаний: {notifications}"
+        )
+
+        await message.bot.send_message(
+            contract.freelancer.telegram_id,
+            f"Вам начислено {amount} баллов лояльности!\n"
+            f"Срок действия баллов: {lifespan_hours} часов.\n"
+            f"Вы получите {notifications} напоминаний до истечения срока действия баллов."
+        )
+        
+        await state.clear()
+        
+    except ValueError:
+        await message.answer("Пожалуйста, введите корректное число.")

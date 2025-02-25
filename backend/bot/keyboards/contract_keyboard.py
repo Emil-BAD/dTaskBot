@@ -22,9 +22,11 @@ def contract_customer_keyboard(contract) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text='Принять задачу', callback_data=f'customer_contract_event:{contract.id}:accept')],
-            [InlineKeyboardButton(text='Вернуть задачу', callback_data=f'customer_contract_event:{contract.id}:return')]
+            [InlineKeyboardButton(text='Вернуть задачу', callback_data=f'customer_contract_event:{contract.id}:return')],
+            [InlineKeyboardButton(text='Начислить баллы лояльности', callback_data=f'customer_contract_event:{contract.id}:loyalty')]
         ]
     )
+    
 
 def contract_customer_comment_keyboard(contract) -> InlineKeyboardMarkup:
     """

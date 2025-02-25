@@ -239,29 +239,57 @@ async def all_auto_response_handler(cb, db_session, state):
     """
     Обработка выбора автоматического приема откликов
     """
-    data = await state.get_data()
-    task_id = data.get('task_id')
-    if cb.data == 'all':
+    try:
+        print(f"Auto response handler called with data: {cb.data}")
+        # Проверяем, что это наш callback
+        if not cb.data in ['all', 'rules', 'pass']:
+            return
+            
+        data = await state.get_data()
+        task_id = data.get('task_id')
+        print(f"Task ID from state: {task_id}")
+        
         task = crud.get_task_by_id(session=db_session, task_id=task_id)
-        task.all_auto_responses = True
-        db_session.commit()
+        if not task:
+            print(f"Task not found: {task_id}")
+            await cb.message.edit_text('Ошибка: задача не найдена', reply_markup=None)
+            await state.clear()
+            return
 
-        await cb.message.edit_text('Отклики по задаче будут приниматься автоматически.', reply_markup=None)
+        print(f"Task found: {task.id}, Title: {task.title}")
 
-    elif cb.data == 'rules':
-        await state.set_state(AutoResponseState.budget)
+        if cb.data == 'all':
+            print("Processing 'all' auto-response")
+            task.all_auto_responses = True
+            db_session.commit()
 
-        await cb.message.edit_text(
-            'Напишите бюджет проекта в формате {от}-{до}. Числа должны быть <b>БЕЗ ПРОБЕЛОВ</b>. '
-            'Или выберите один из вариантов ниже👇',
-            reply_markup=choose_budget()
-        )
-    else:
-        await state.clear()
-        await cb.message.edit_text(
-            'Ждите откликов по задаче.',
-            reply_markup=None
-        )
+            await cb.message.edit_text(
+                'Отклики по задаче будут приниматься автоматически.\n'
+                'Каждый исполнитель, который откликнется, будет автоматически принят.'
+            )
+            await state.clear()  # Очищаем состояние после обработки
+
+        elif cb.data == 'rules':
+            await state.set_state(AutoResponseState.budget)
+            await cb.message.edit_text(
+                'Напишите бюджет проекта в формате {от}-{до}. Числа должны быть <b>БЕЗ ПРОБЕЛОВ</b>. '
+                'Или выберите один из вариантов ниже👇',
+                reply_markup=choose_budget()
+            )
+        else:  # cb.data == 'pass'
+            task.all_auto_responses = False
+            db_session.commit()
+            
+            await state.clear()  # Очищаем состояние после обработки
+            await cb.message.edit_text(
+                'Ждите откликов по задаче.',
+                reply_markup=None
+            )
+
+    except Exception as e:
+        print(f"Error in all_auto_response_handler: {e}")
+        await cb.answer("Произошла ошибка при обработке автоматического приема")
+        await state.clear()  # Очищаем состояние в случае ошибки
 
 
 @r.message(AutoResponseState.budget)

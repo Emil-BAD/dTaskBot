@@ -16,6 +16,7 @@ from bot.routers.rating_router import r as rating_router
 from bot.routers.lite_task_router import r as lite_task_router
 from bot.routers.error_handlers import r as error_handlers
 from bot.routers.unban_contract_router import r as unban_contract_router
+from bot.routers.loyalty_router import r as loyalty_router
 
 from bot.middlewares.default_middleware import DefaultMiddleware
 from bot.middlewares.is_registration_check_middleware import IsRegistrationCheckMiddleware
@@ -47,6 +48,7 @@ async def main():
         profile_router,
         contracts_router,
         unban_contract_router,
+        loyalty_router,
         lite_task_router,
     )
     service_manager = ServicesManager()

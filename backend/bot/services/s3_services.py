@@ -7,33 +7,37 @@ import loader
 
 
 class S3Services:
-    def __init__(self, bucket_name: str):
+    def __init__(self):
         self.config = {
             "aws_access_key_id": loader.S3_KEY_ID,
             "aws_secret_access_key": loader.S3_SECRET_KEY,
             "endpoint_url": loader.S3_ENDPOINT_URL,
         }
-        self.bucket_name = bucket_name
+        self.bucket_name = loader.S3_BUCKET_NAME
         self.session = get_session()
 
     @asynccontextmanager
     async def get_client(self):
         try:
             async with self.session.create_client("s3", **self.config) as client:
-                await client.create_bucket(Bucket=self.bucket_name)
+                try:
+                    await client.head_bucket(Bucket=self.bucket_name)
+                except:
+                    await client.create_bucket(Bucket=self.bucket_name)
                 yield client
         except Exception as e:
             print(f'Create S3 client error: {e}')
 
-    async def upload_file(self, object_name: str, file: any):
+    async def upload_file(self, object_name: str, file: any, user_id: int):
         try:
+            key = f"users/{user_id}/{object_name}"
             async with self.get_client() as client:
                 await client.put_object(
                     Bucket=self.bucket_name,
-                    Key=object_name,
+                    Key=key,
                     Body=file,
                     ACL='public-read')
-                file_url = '%s/%s/%s' % (client.meta.endpoint_url, self.bucket_name, object_name)
+                file_url = f"{client.meta.endpoint_url}/{self.bucket_name}/{key}"
             return file_url
         except Exception as e:
             print(f'Upload file error: {e}')

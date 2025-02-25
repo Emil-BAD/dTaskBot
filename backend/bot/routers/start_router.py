@@ -104,12 +104,16 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
             # проверяем, есть ли фото в профиле пользователя
             if photos.photos:
                 photo_id = photos.photos[0][-1].file_id
-                file_info = await  msg.bot.get_file(photo_id)
+                file_info = await msg.bot.get_file(photo_id)
                 file = await msg.bot.download_file(file_info.file_path)
                 object_name = 'profile-photo.' + file_info.file_path.split('.')[-1]
                 # сохраняем фото профиля в S3 хранилище
-                s3_client = S3Services(bucket_name=str(msg.from_user.id))
-                user.profile_photo_url = await s3_client.upload_file(object_name=object_name, file=file)
+                s3_client = S3Services()  # Больше не передаем bucket_name
+                user.profile_photo_url = await s3_client.upload_file(
+                    object_name=object_name,
+                    file=file,
+                    user_id=msg.from_user.id  # Передаем ID пользователя
+                )
             db_session.add(user)
         if 'ref' in msg.text:  # проверяем, есть ли в команде старт айди реферера
             try:

@@ -55,3 +55,5 @@ FASTAPI_TAGS = [
 S3_KEY_ID = getenv('S3_KEY_ID')
 S3_SECRET_KEY = getenv('S3_SECRET_KEY')
 S3_ENDPOINT_URL = getenv('S3_ENDPOINT_URL')
+
+S3_BUCKET_NAME = getenv('S3_BUCKET_NAME', 'user-files')

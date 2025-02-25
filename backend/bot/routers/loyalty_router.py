@@ -13,7 +13,6 @@ scheduler_services = service_manager.get_scheduler_services()
 @r.callback_query(F.data.startswith('loyalty_points:'))
 async def handle_loyalty_points(callback: types.CallbackQuery, state: FSMContext, db_session: Session):
     """Handle loyalty points award initiation"""
-    print(callback.data)
     contract_id = int(callback.data.split(':')[1])
     contract = crud.get_contract_by_id(db_session, contract_id)
     
@@ -31,8 +30,7 @@ async def handle_points_amount(message: types.Message, state: FSMContext, db_ses
         amount = int(message.text)
         data = await state.get_data()
         contract = crud.get_contract_by_id(db_session, data['contract_id'])
-        
-        # Create loyalty points with 24h expiry
+
         expires_at = datetime.now() + timedelta(days=1)
         points = crud.create_loyalty_points(
             session=db_session,
@@ -46,8 +44,7 @@ async def handle_points_amount(message: types.Message, state: FSMContext, db_ses
             f"Готово, вы успешно начислили {amount} баллов исполнителю.\n"
             f"Срок действия баллов: 1 день."
         )
-        
-        # Notify freelancer
+
         await message.bot.send_message(
             contract.freelancer.telegram_id,
             f"Вам начислено {amount} баллов лояльности!\n"

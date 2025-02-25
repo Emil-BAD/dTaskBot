@@ -140,16 +140,13 @@ class SchedulerServices:
         :param expires_at: Дата истечения срока
         :param notification_count: Количество уведомлений
         """
-        # Вычисляем интервал между уведомлениями
         now = datetime.now()
         total_seconds = (expires_at - now).total_seconds()
         interval_seconds = total_seconds / notification_count
 
-        # Планируем уведомления
         for i in range(notification_count):
             notification_time = now + timedelta(seconds=interval_seconds * (i + 1))
             
-            # Последнее уведомление - о сгорании баллов
             is_last = i == notification_count - 1
             
             await self.add_job(

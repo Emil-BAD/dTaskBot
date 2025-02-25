@@ -240,26 +240,20 @@ async def all_auto_response_handler(cb, db_session, state):
     Обработка выбора автоматического приема откликов
     """
     try:
-        print(f"Auto response handler called with data: {cb.data}")
-        # Проверяем, что это наш callback
         if not cb.data in ['all', 'rules', 'pass']:
             return
             
         data = await state.get_data()
         task_id = data.get('task_id')
-        print(f"Task ID from state: {task_id}")
         
         task = crud.get_task_by_id(session=db_session, task_id=task_id)
         if not task:
-            print(f"Task not found: {task_id}")
             await cb.message.edit_text('Ошибка: задача не найдена', reply_markup=None)
             await state.clear()
             return
 
-        print(f"Task found: {task.id}, Title: {task.title}")
 
         if cb.data == 'all':
-            print("Processing 'all' auto-response")
             task.all_auto_responses = True
             db_session.commit()
 
@@ -267,7 +261,7 @@ async def all_auto_response_handler(cb, db_session, state):
                 'Отклики по задаче будут приниматься автоматически.\n'
                 'Каждый исполнитель, который откликнется, будет автоматически принят.'
             )
-            await state.clear()  # Очищаем состояние после обработки
+            await state.clear() 
 
         elif cb.data == 'rules':
             await state.set_state(AutoResponseState.budget)
@@ -276,20 +270,19 @@ async def all_auto_response_handler(cb, db_session, state):
                 'Или выберите один из вариантов ниже👇',
                 reply_markup=choose_budget()
             )
-        else:  # cb.data == 'pass'
+        else: 
             task.all_auto_responses = False
             db_session.commit()
             
-            await state.clear()  # Очищаем состояние после обработки
+            await state.clear()  
             await cb.message.edit_text(
                 'Ждите откликов по задаче.',
                 reply_markup=None
             )
 
     except Exception as e:
-        print(f"Error in all_auto_response_handler: {e}")
         await cb.answer("Произошла ошибка при обработке автоматического приема")
-        await state.clear()  # Очищаем состояние в случае ошибки
+        await state.clear()
 
 
 @r.message(AutoResponseState.budget)

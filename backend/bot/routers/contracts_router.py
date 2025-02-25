@@ -221,34 +221,23 @@ async def customer_contract_callback(cb: types.CallbackQuery, db_session: Sessio
     Коллбэк хэндлер заказчика
     """
     try:
-        print(f"Received callback data: {cb.data}")
-        print(f"Chat ID: {cb.message.chat.id}")
-        print(f"Message ID: {cb.message.message_id}")
-        
         contract_id = int(cb.data.split(':')[1])
         status = cb.data.split(':')[2]
-        print(f"Contract ID: {contract_id}, Status: {status}")
         
         contract = crud.get_contract_by_id(session=db_session, contract_id=contract_id)
         if not contract:
-            print(f"Contract not found: {contract_id}")
             await cb.answer("Ошибка: контракт не найден")
             return
             
-        print(f"Contract found: {contract.id}, Task: {contract.task.title}")
         await state.update_data(contract_id=contract_id)
 
-        # Добавляем обработку начисления баллов
         if status == 'loyalty':
-            print("Processing loyalty points award")
             try:
                 await state.set_state(LoyaltyStates.waiting_for_amount)
                 await cb.message.edit_text(
                     "Пожалуйста, пришлите сумму баллов, которую нужно начислить на счет исполнителя."
                 )
             except Exception as e:
-                print(f"Error while processing loyalty points: {e}")
-                # Пробуем отправить новое сообщение вместо редактирования
                 await cb.message.answer(
                     "Пожалуйста, пришлите сумму баллов, которую нужно начислить на счет исполнителя."
                 )
@@ -281,7 +270,6 @@ async def customer_contract_callback(cb: types.CallbackQuery, db_session: Sessio
 
             user_data = crud.get_user_by_id(session=db_session, user_id=contract.freelancer_id)
             if user_data.is_blocked:
-                # Отправляем клавиатуру для разблокировки
                 msg = await cb.message.answer(
                     text=f'Исполнитель: {contract.freelancer.full_name}\n'
                          'Был заблокирован за срыв дедлайна. Выберите действие:',
@@ -308,7 +296,6 @@ async def customer_contract_callback(cb: types.CallbackQuery, db_session: Sessio
 
             db_session.commit()
 
-        # Если заказчик вернул задачу, переключает клавиатуру
         if status == 'return':
             await cb.message.edit_text(
                 f"<b>Задача выполнена</b>.\n\n"
@@ -321,14 +308,12 @@ async def customer_contract_callback(cb: types.CallbackQuery, db_session: Sessio
                 reply_markup=contract_customer_comment_keyboard(contract),
             )
 
-        # Если заказчик оставляет комментарий
         if status == 'comment':
             await cb.message.delete()
             await state.update_data(contract_id=contract_id)
             await cb.message.answer('Сообщение комментария.')
             await state.set_state(ContractStates.contract_return_comment)
 
-        # Если заказчик не оставляет комментарий
         if status == 'no_comment':
             await cb.message.delete()
             await cb.message.answer('Задача возвращена исполнителю...')
@@ -485,8 +470,7 @@ async def handle_notifications_count(message: types.Message, state: FSMContext, 
         amount = data['points_amount']
         lifespan_hours = data['lifespan_hours']
         contract = crud.get_contract_by_id(db_session, data['contract_id'])
-        
-        # Create loyalty points with specified expiry
+
         expires_at = datetime.now() + timedelta(hours=lifespan_hours)
         points = crud.create_loyalty_points(
             session=db_session,
@@ -496,7 +480,6 @@ async def handle_notifications_count(message: types.Message, state: FSMContext, 
             notification_count=notifications
         )
 
-        # Schedule notifications
         await scheduler_services.schedule_loyalty_notifications(
             points_id=points.id,
             expires_at=expires_at,
@@ -508,8 +491,7 @@ async def handle_notifications_count(message: types.Message, state: FSMContext, 
             f"Срок действия баллов: {lifespan_hours} часов.\n"
             f"Количество напоминаний: {notifications}"
         )
-        
-        # Notify freelancer
+
         await message.bot.send_message(
             contract.freelancer.telegram_id,
             f"Вам начислено {amount} баллов лояльности!\n"

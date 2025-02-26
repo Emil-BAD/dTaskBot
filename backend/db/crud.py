@@ -199,7 +199,6 @@ class CommonCRUDOperations:
         query = session.query(LoyaltyPoints).filter(
             and_(
                 LoyaltyPoints.user_id == user_id,
-                # LoyaltyPoints.is_used == False,
                 LoyaltyPoints.expires_at > datetime.now()
             )
         )

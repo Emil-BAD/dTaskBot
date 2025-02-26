@@ -530,13 +530,6 @@ async def handle_notifications_count(message: types.Message, state: FSMContext, 
         deadline_at = data.get('deadline_at')
         deadline_missed = 'Да' if deadline_at and deadline_at < str(datetime.now()) else 'Нет'
         
-        # loyalty_points = crud.get_latest_active_loyalty_points(
-        #     db_session, 
-        #     contract.freelancer_id,
-        #     client_id=contract.task.author_id 
-        # )
-        # points_text = f" + {loyalty_points.amount} баллов" if loyalty_points else ""
-        
         await message.answer(
             f"Готово, вы успешно начислили {amount} баллов исполнителю.\n"
             f"Срок действия баллов: {lifespan_hours} часов.\n"

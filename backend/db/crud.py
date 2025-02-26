@@ -180,10 +180,11 @@ class CommonCRUDOperations:
         return session.scalars(query).all()
 
     @staticmethod
-    def create_loyalty_points(session: Session, user_id: int, amount: int, expires_at: datetime, notification_count: int) -> LoyaltyPoints:
+    def create_loyalty_points(session: Session, user_id: int, client_id: int, amount: int, expires_at: datetime, notification_count: int) -> LoyaltyPoints:
         """Create new loyalty points record"""
         points = LoyaltyPoints(
             user_id=user_id,
+            client_id=client_id,
             amount=amount,
             expires_at=expires_at,
             notification_count=notification_count
@@ -193,12 +194,32 @@ class CommonCRUDOperations:
         return points
 
     @staticmethod
-    def get_active_loyalty_points(session: Session, user_id: int) -> List[LoyaltyPoints]:
+    def get_active_loyalty_points(session: Session, user_id: int, client_id: int = None) -> LoyaltyPoints | None:
         """Get unexpired and unused loyalty points for user"""
-        return session.query(LoyaltyPoints).filter(
+        query = session.query(LoyaltyPoints).filter(
+            and_(
+                LoyaltyPoints.user_id == user_id,
+                LoyaltyPoints.expires_at > datetime.now()
+            )
+        )
+        
+        if client_id is not None:
+            query = query.filter(LoyaltyPoints.client_id == client_id)
+            
+        return query.order_by(LoyaltyPoints.created_at.desc()).first()
+
+    @staticmethod
+    def get_latest_active_loyalty_points(session: Session, user_id: int, client_id: int = None) -> LoyaltyPoints | None:
+        """Get latest unexpired and unused loyalty points for user from specific client"""
+        query = session.query(LoyaltyPoints).filter(
             and_(
                 LoyaltyPoints.user_id == user_id,
                 LoyaltyPoints.is_used == False,
                 LoyaltyPoints.expires_at > datetime.now()
             )
-        ).all()
+        )
+        
+        if client_id is not None:
+            query = query.filter(LoyaltyPoints.client_id == client_id)
+            
+        return query.order_by(LoyaltyPoints.created_at.desc()).first()

@@ -1,6 +1,6 @@
 import asyncio
 
-from db.models import User, Distribution, NotificationType
+from db.models import User, Distribution, NotificationType, RatingHistory, Rating, RaitingChangeDirection
 
 from sqlalchemy import or_, and_
 from aiogram.exceptions import TelegramForbiddenError, TelegramBadRequest
@@ -37,6 +37,15 @@ async def deploy_new_distribution(distribution: Distribution, db_session):
         except TelegramForbiddenError:
             # учет мертвого
             receiver.is_dead = True
+            user_rating = db_session.query(Rating).where(
+                Rating.user_id == receiver.id).one_or_none()
+            if user_rating > 0:
+                db_session.add(RatingHistory(
+                    user_id=receiver.id,
+                    change_direction=RaitingChangeDirection.MINUS,
+                    score=user_rating,
+                    comment="Снижение рейтинга в связи с блокировкой бота."
+                ))
             db_session.commit()
             deads_count += 1
         except TelegramBadRequest as e:

@@ -88,7 +88,13 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
     await state.update_data(contract_id=contract_id)
 
     text_comment_freelancer = f"Комментарий исполнителя: {contract.comment_freelancer}" if contract.comment_freelancer else ""
+
+
     if status == "pass":
+        if not text_comment_freelancer:
+            await cb.message.answer(
+                "Пожалуйста, сначала добавьте ссылку на Ваш MR нажав на кнопку 'Добавить комментарий'.")
+            return
         await cb.message.edit_text(
             f"<b>Задача отправлена на проверку заказчику... Ожидайте</b>\n\n"
             f"<b>Название задачи</b>:  {escape(contract.task.title)}\n\n"

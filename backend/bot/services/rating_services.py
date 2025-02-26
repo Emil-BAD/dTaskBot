@@ -72,7 +72,7 @@ class RatingService:
 
     async def rating_weekly_update(self):
         with SessionLocal() as session:
-            users = session.query(User).where(and_(User.is_dead == False, User.is_blocked == False)).all()
+            users = session.query(User).where(and_(User.is_dead == False, User.is_blocked == False, User.owner_id == None)).all()
             for user in users:
 
                 # для исполнителя
@@ -92,6 +92,22 @@ class RatingService:
                         WEEKLY_RATING_DECREASE_COMMENT
                     )
 
+    @staticmethod
+    async def complete_job(session: SessionLocal, job_id):
+        job = session.query(SchedulerTask).where(
+            SchedulerTask.job_id == job_id).one_or_none()
+        if job is None:
+            return
+        job.is_completed = True
+        session.commit()
+        if job.is_completed:
+            try:
+                session.query(SchedulerTask).filter(
+                    SchedulerTask.job_id == job_id).delete()
+                session.commit()
+            except Exception as e:
+                print(f'Не удалось удалить джоб {e}')
+
     async def monthly_rating_bonus_message(self, user_id: int, job_id):
         with SessionLocal() as session:
             user = session.query(User).where(User.id == user_id).one_or_none()
@@ -104,34 +120,48 @@ class RatingService:
                 )
             except (TelegramForbiddenError, TelegramBadRequest) as e:
                 print(f"Пользователь {user.full_name} ({user.telegram_id}) заблокировал бота или чат не найден!\n{e}")
+            await self.complete_job(session, job_id)
 
-            job = session.query(SchedulerTask).where(SchedulerTask.job_id == job_id).one_or_none()
-            if job is None:
-                return
-            job.is_completed = True
-            session.commit()
-            if job.is_completed:
-                try:
-                    session.query(SchedulerTask).filter(SchedulerTask.job_id == job_id).delete()
-                    session.commit()
-                except Exception as e:
-                    print(f'Не удалось удалить джоб {e}')
+
+    async def monthly_rating_advance_notification(self, user_id: int, job_id):
+        with SessionLocal() as session:
+            user = session.query(User).where(User.id == user_id).one_or_none()
+            try:
+                await loader.bot.send_message(
+                    user.telegram_id,
+                    f"Сегодня Вы получите сообщение с бонусом. Предложение будет активно в течении 1 часа. Не упусти его!!!"
+                )
+            except (TelegramForbiddenError, TelegramBadRequest) as e:
+                print(f"Пользователь {user.full_name} ({user.telegram_id}) заблокировал бота или чат не найден!\n{e}")
+            await self.complete_job(session, job_id)
+
 
     async def monthly_rating_bonus(self):
         month = datetime.now().month
         year = datetime.now().year
         last_day = calendar.monthrange(year, month)[1]
         with SessionLocal() as session:
-            users = session.query(User).where(and_(User.is_dead == False, User.is_blocked == False)).all()
+            users = session.query(User).where(and_(User.is_dead == False, User.is_blocked == False, User.owner_id == None)).all()
             for user in users:
+                day = randint(1, last_day)
+                hour = randint(WORKING_HOURS[0], WORKING_HOURS[1])
+                minute = randint(0, 59)
+                date = datetime(year=year, month=month,
+                                day=day, hour=hour, minute=minute),
                 await self.scheduler_services.add_job(
                     user.id,
                     f"Ежемесячный бонус к рейтингу пользователя {user.id}",
-                    datetime(year=year, month=month,
-                             day=randint(1, last_day),
-                             hour=randint(WORKING_HOURS[0], WORKING_HOURS[1]),
-                             minute=randint(0,59)),
-
+                    date,
                     self.monthly_rating_bonus_message,
                     "monthly_rating_bonus_message",
+                )
+                notif_date = datetime(year=year, month=month,
+                                      day=day, hour=WORKING_HOURS[0],
+                                      minute=0),
+                await self.scheduler_services.add_job(
+                    user.id,
+                    f"Предупреждение о ежемесячном бонусе пользователя {user.id}",
+                    notif_date,
+                    self.monthly_rating_advance_notification,
+                    "monthly_rating_advance_notification",
                 )

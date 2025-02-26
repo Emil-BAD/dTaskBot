@@ -709,7 +709,8 @@ class LoyaltyPoints(Base):
     """
     Model for storing loyalty points
     
-    :param user_id: ID of user who received points
+    :param user_id: ID of user who received points (freelancer)
+    :param client_id: ID of user who awarded points (client)
     :param amount: Number of points awarded
     :param expires_at: When points expire
     :param is_used: Whether points have been used
@@ -721,7 +722,9 @@ class LoyaltyPoints(Base):
 
     id = Column(Integer, primary_key=True)
     user_id = Column(Integer, ForeignKey('users.id'), nullable=False)
-    user = relationship('User', backref='loyalty_points')
+    user = relationship('User', backref='loyalty_points', foreign_keys=[user_id])
+    client_id = Column(Integer, ForeignKey('users.id'), nullable=False)
+    client = relationship('User', backref='awarded_loyalty_points', foreign_keys=[client_id])
     amount = Column(Integer, nullable=False)
     expires_at = Column(DateTime, nullable=False)
     is_used = Column(Boolean, default=False)

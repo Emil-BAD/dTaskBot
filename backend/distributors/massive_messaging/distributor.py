@@ -39,13 +39,14 @@ async def deploy_new_distribution(distribution: Distribution, db_session):
             receiver.is_dead = True
             user_rating = db_session.query(Rating).where(
                 Rating.user_id == receiver.id).one_or_none()
-            if user_rating > 0:
+            if user_rating.score > 0:
                 db_session.add(RatingHistory(
                     user_id=receiver.id,
                     change_direction=RaitingChangeDirection.MINUS,
-                    score=user_rating,
+                    score=user_rating.score,
                     comment="Снижение рейтинга в связи с блокировкой бота."
                 ))
+                user_rating.score = 0
             db_session.commit()
             deads_count += 1
         except TelegramBadRequest as e:

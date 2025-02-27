@@ -91,9 +91,9 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
 
 
     if status == "pass":
-        if not text_comment_freelancer:
+        if not contract.comment_freelancer or contract.comment_freelancer == "false":
             await cb.message.answer(
-                "Пожалуйста, сначала добавьте ссылку на Ваш MR нажав на кнопку 'Добавить комментарий'.")
+                "Приложите обязательный комментарий.")
             return
         await cb.message.edit_text(
             f"<b>Задача отправлена на проверку заказчику... Ожидайте</b>\n\n"

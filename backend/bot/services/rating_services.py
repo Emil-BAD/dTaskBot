@@ -147,7 +147,7 @@ class RatingService:
                 hour = randint(WORKING_HOURS[0], WORKING_HOURS[1])
                 minute = randint(0, 59)
                 date = datetime(year=year, month=month,
-                                day=day, hour=hour, minute=minute),
+                                day=day, hour=hour, minute=minute)
                 await self.scheduler_services.add_job(
                     user.id,
                     f"Ежемесячный бонус к рейтингу пользователя {user.id}",
@@ -157,7 +157,7 @@ class RatingService:
                 )
                 notif_date = datetime(year=year, month=month,
                                       day=day, hour=WORKING_HOURS[0],
-                                      minute=0),
+                                      minute=0)
                 await self.scheduler_services.add_job(
                     user.id,
                     f"Предупреждение о ежемесячном бонусе пользователя {user.id}",

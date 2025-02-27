@@ -704,3 +704,32 @@ class UserSegment(Base):
     claimed_tasks = Column(Integer, default=0)
     completed_tasks = Column(Integer, default=0)
 
+
+class LoyaltyPoints(Base):
+    """
+    Model for storing loyalty points
+    
+    :param user_id: ID of user who received points (freelancer)
+    :param client_id: ID of user who awarded points (client)
+    :param amount: Number of points awarded
+    :param expires_at: When points expire
+    :param is_used: Whether points have been used
+    :param notification_count: How many notifications to send
+    :param notifications_sent: How many notifications have been sent
+    :param created_at: When points were awarded
+    """
+    __tablename__ = 'loyalty_points'
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey('users.id'), nullable=False)
+    user = relationship('User', backref='loyalty_points', foreign_keys=[user_id])
+    client_id = Column(Integer, ForeignKey('users.id'), nullable=False)
+    client = relationship('User', backref='awarded_loyalty_points', foreign_keys=[client_id])
+    amount = Column(Integer, nullable=False)
+    expires_at = Column(DateTime, nullable=False)
+    is_used = Column(Boolean, default=False)
+    notification_count = Column(Integer, nullable=False)
+    notifications_sent = Column(Integer, default=0)
+    created_at = Column(DateTime, default=datetime.now)
+    updated_at = Column(DateTime, onupdate=datetime.now)
+

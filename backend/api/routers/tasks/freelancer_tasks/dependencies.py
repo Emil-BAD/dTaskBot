@@ -1,7 +1,6 @@
 from fastapi import Request
-from sqlalchemy import and_
-
-from db.models import Task
+from sqlalchemy import and_, or_
+from db.models import Task, Contract
 
 
 async def freelancer_task_parameter(request: Request, task_id: int):
@@ -12,9 +11,14 @@ async def freelancer_task_parameter(request: Request, task_id: int):
     :param task_id: айди заказа
     :return: объект заказа
     """
-    return request.state.session.query(Task).filter(
+    task = request.state.session.query(Task).join(
+        Contract, 
         and_(
-            Task.id == task_id,
-            Task.freelancer_id == request.state.user.id
+            Contract.task_id == Task.id,
+            Contract.freelancer_id == request.state.user.id
         )
+    ).filter(
+        Task.id == task_id
     ).first()
+    
+    return task

@@ -247,6 +247,13 @@ async def customer_contract_callback(cb: types.CallbackQuery, db_session: Sessio
             await cb.answer("Ошибка: контракт не найден")
             return
             
+        loyalty_points = crud.get_latest_active_loyalty_points(
+            db_session, 
+            contract.freelancer_id,
+            client_id=contract.task.author_id 
+        )
+        points_text = f" + {loyalty_points.amount} баллов" if loyalty_points else ""
+        
         await state.update_data(contract_id=contract_id)
 
         if status == 'loyalty':
@@ -269,13 +276,6 @@ async def customer_contract_callback(cb: types.CallbackQuery, db_session: Sessio
             time_for_work = datetime.now() - contract.work_started_at
             await cb.message.delete()
             await state.update_data(contract_id=contract_id)
-            
-            loyalty_points = crud.get_latest_active_loyalty_points(
-                db_session, 
-                contract.freelancer_id,
-                client_id=contract.task.author_id 
-            )
-            points_text = f" + {loyalty_points.amount} баллов" if loyalty_points else ""
             
             await cb.message.answer(
                 f"Название задачи: {escape(contract.task.title)}\n"
@@ -327,13 +327,16 @@ async def customer_contract_callback(cb: types.CallbackQuery, db_session: Sessio
             db_session.commit()
 
         if status == 'return':
+            contract.task.status = TaskStatusType.ATWORK
+            db_session.commit()
+            
             await cb.message.edit_text(
                 f"<b>Задача выполнена</b>.\n\n"
                 f"<b>Название задачи</b>:  {escape(contract.task.title)}\n\n"
                 f"<b>Описание задачи</b>:  {escape(contract.task.description) if contract.task.description else ''}\n\n"
                 f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
                 f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
-                f"Согласованная сумма договора: {contract.budget} руб. {points_text}\n\n"
+                f"Согласованная сумма договора: {contract.budget} руб.{points_text}\n\n"
                 f"Комментарий исполнителя: {contract.comment_freelancer if contract.comment_freelancer else 'Нет'}",
                 reply_markup=contract_customer_comment_keyboard(contract),
             )
@@ -345,6 +348,9 @@ async def customer_contract_callback(cb: types.CallbackQuery, db_session: Sessio
             await state.set_state(ContractStates.contract_return_comment)
 
         if status == 'no_comment':
+            contract.task.status = TaskStatusType.ATWORK
+            db_session.commit()
+            
             await cb.message.delete()
             await cb.message.answer('Задача возвращена исполнителю...')
             await cb.bot.send_message(

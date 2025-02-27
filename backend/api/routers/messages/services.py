@@ -7,7 +7,7 @@ from .schemas import CreateMessageSchema, GetMessageSchema
 from .crud import CRUD
 
 from db.crud import CommonCRUDOperations
-from db.models import Message, MessageContextType
+from db.models import Message, MessageContextType, Task
 
 import aioboto3
 import loader
@@ -54,15 +54,18 @@ def send_message_service(session, user, message: CreateMessageSchema):
     if message.context == MessageContextType.TASK:
         if not message.task_id:
             return JSONResponse({'error': 'Id of task for which you send message, must be included.'}, status_code=400)
-        task = CommonCRUDOperations.get_task_any_participant_by_id(session, user, message.task_id)
+        
+        task = session.query(Task).filter(Task.id == message.task_id).first()
         if not task:
             return JSONResponse({'error': 'Task not found.'}, status_code=400)
+            
     elif message.context == MessageContextType.OFFER:
         if not message.offer_id:
             return JSONResponse({'error': 'Id of offer for which you send message, must be included.'}, status_code=400)
         offer = CommonCRUDOperations.get_offer_any_participant_by_id(session, user, message.offer_id)
         if not offer:
             return JSONResponse({'error': 'Offer not found.'}, status_code=400)
+            
     msg = set_interlocutor(
         CommonCRUDOperations.create_message(session, author_id=user.id, **dict(message)),
         user

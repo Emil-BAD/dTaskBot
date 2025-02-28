@@ -21,6 +21,7 @@ from bot.routers.loyalty_router import r as loyalty_router
 from bot.middlewares.default_middleware import DefaultMiddleware
 from bot.middlewares.is_registration_check_middleware import IsRegistrationCheckMiddleware
 from bot.middlewares.rating_middleware_block_handlers import RatingCheckMiddleware
+from bot.middlewares.subscription_check_middleware import SubscriptionCheckMiddleware
 import loader
 import asyncio
 
@@ -51,6 +52,11 @@ async def main():
         loyalty_router,
         lite_task_router,
     )
+    
+    # Добавляем middleware для проверки подписки
+    dp.message.outer_middleware(SubscriptionCheckMiddleware())
+    dp.callback_query.outer_middleware(SubscriptionCheckMiddleware())
+    
     service_manager = ServicesManager()
     await service_manager.load_scheduler_jobs()
     await service_manager.load_cron_jobs()

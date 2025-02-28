@@ -13,7 +13,7 @@ import loader
 
 from db.models import User, Task, Contract, Rating, RatingHistory, RaitingChangeDirection, SchedulerTask
 from sqlalchemy import or_, and_
-
+from sqlalchemy.orm import Session
 from bot.constants.rating import *
 
 from bot.services.scheduler.scheduler_services import SchedulerServices
@@ -27,7 +27,7 @@ class RatingService:
         self.scheduler_services = scheduler_services
 
     @staticmethod
-    async def user_rating_change(session: SessionLocal, users_id: int | List[int],
+    async def user_rating_change(session: Session, users_id: int | List[int],
                                  change_direction: str, score: int,
                                  comment: str) -> None:
         """
@@ -93,7 +93,7 @@ class RatingService:
                     )
 
     @staticmethod
-    async def complete_job(session: SessionLocal, job_id):
+    async def complete_job(session: Session, job_id):
         job = session.query(SchedulerTask).where(
             SchedulerTask.job_id == job_id).one_or_none()
         if job is None:

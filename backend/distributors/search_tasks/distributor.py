@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta
+
 from db.models import *
 from bot.keyboards.new_task_keyboards import new_task
 from distributors.common_filters import filter_task_notif_by_relations
@@ -30,7 +32,7 @@ async def filter_tags(sub, tasks_query):
 
 async def send_tasks(subscription, session):
     # фильтруем заказы, которые принимают отклики
-    filtered = session.query(Task).filter(Task.status == TaskStatusType.ACCEPTSOFFERS)
+    filtered = session.query(Task).filter(and_(Task.status == TaskStatusType.ACCEPTSOFFERS, Task.created_at >= (datetime.now() - timedelta(days=1))))
     # фильтрация на теги
     filtered = await filter_tags(subscription, filtered)
     # фильтрация на бюджеt

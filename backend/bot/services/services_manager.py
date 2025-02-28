@@ -52,6 +52,7 @@ class ServicesManager:
             'trigger_deadline_actions': self.deadline_services.trigger_deadline_actions,
             'deadline_notification_message': self.deadline_services.deadline_notification_message,
             'monthly_rating_bonus_message': self.rating_services.monthly_rating_bonus_message,
+            'monthly_rating_advance_notification': self.rating_services.monthly_rating_advance_notification,
         }
         await self.scheduler_services.load_jobs_from_db(methods_dict)
 

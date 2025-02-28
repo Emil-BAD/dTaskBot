@@ -89,7 +89,13 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
     await state.update_data(contract_id=contract_id)
 
     text_comment_freelancer = f"Комментарий исполнителя: {contract.comment_freelancer}" if contract.comment_freelancer else ""
+
+
     if status == "pass":
+        if not contract.comment_freelancer or contract.comment_freelancer == "false":
+            await cb.message.answer(
+                "Приложите обязательный комментарий.")
+            return
         loyalty_points = crud.get_latest_active_loyalty_points(
             db_session, 
             contract.freelancer_id,

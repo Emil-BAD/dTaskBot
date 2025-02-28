@@ -16,6 +16,7 @@ from bot.routers.subscribe_router import set_subscription
 from db.models import *
 from aiogram.fsm.context import FSMContext
 from aiogram.exceptions import TelegramBadRequest
+import loader
 
 
 r = Router(name='start_router')
@@ -576,3 +577,25 @@ async def sort_performers(callback: types.CallbackQuery, state: FSMContext):
             raise
 
     await callback.answer()
+
+@r.callback_query(F.data == "continue")
+async def continue_after_subscription(cb: types.CallbackQuery):
+    """Проверяем подписку после нажатия кнопки продолжить"""
+    try:
+        # Проверяем статус подписки
+        member = await cb.bot.get_chat_member(
+            chat_id=loader.REQUIRED_CHANNEL_ID,
+            user_id=cb.from_user.id
+        )
+        
+        if member.status in ['left', 'kicked', 'banned']:
+            await cb.answer("Вы все еще не подписаны на канал!", show_alert=True)
+            return
+            
+        # Если подписан - удаляем сообщение с кнопками
+        await cb.message.delete()
+        await cb.message.answer("Главное меню")
+        
+    except Exception as e:
+        print(f"Error in continue handler: {e}")
+        await cb.answer("Произошла ошибка, попробуйте позже", show_alert=True)

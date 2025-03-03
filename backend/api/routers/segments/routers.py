@@ -1,6 +1,6 @@
 from enum import Enum
-
 from fastapi import APIRouter
+from sqlalchemy import func, distinct
 
 from db.database import SessionLocal
 from db.models import Segment, UserSegment, User
@@ -17,7 +17,24 @@ class FreelancerTypes(Enum):
 @router.get('')
 async def get_segments():
     with SessionLocal() as session:
-        return session.query(Segment).all()
+        segments = session.query(
+            Segment,
+            func.count(distinct(UserSegment.user_id)).label('users_count')
+        ).outerjoin(
+            UserSegment,
+            Segment.id == UserSegment.segment_id
+        ).group_by(
+            Segment.id
+        ).all()
+        
+        return [
+            {
+                "id": segment.id,
+                "name": segment.name,
+                "users": users_count
+            }
+            for segment, users_count in segments
+        ]
 
 
 @router.get("/freelancer_type/{segment}")

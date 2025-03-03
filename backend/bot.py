@@ -22,6 +22,7 @@ from bot.middlewares.default_middleware import DefaultMiddleware
 from bot.middlewares.is_registration_check_middleware import IsRegistrationCheckMiddleware
 from bot.middlewares.rating_middleware_block_handlers import RatingCheckMiddleware
 from bot.middlewares.subscription_check_middleware import SubscriptionCheckMiddleware
+from bot.middlewares.db_middleware import DatabaseMiddleware
 import loader
 import asyncio
 
@@ -52,8 +53,12 @@ async def main():
         loyalty_router,
         lite_task_router,
     )
+
+    # подключаем middleware для работы с БД
+    dp.message.outer_middleware(DatabaseMiddleware())
+    dp.callback_query.outer_middleware(DatabaseMiddleware())
     
-    # Добавляем middleware для проверки подписки
+    # подключаем middleware для проверки подписки
     dp.message.outer_middleware(SubscriptionCheckMiddleware())
     dp.callback_query.outer_middleware(SubscriptionCheckMiddleware())
     

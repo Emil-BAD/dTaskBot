@@ -1,5 +1,7 @@
 from typing import Any, Awaitable, Callable, Dict
 from aiogram import BaseMiddleware, types
+from sqlalchemy.orm import Session
+from db.models import User
 import loader
 
 class SubscriptionCheckMiddleware(BaseMiddleware):
@@ -11,9 +13,24 @@ class SubscriptionCheckMiddleware(BaseMiddleware):
         event: types.Message | types.CallbackQuery,
         data: Dict[str, Any]
     ) -> Any:
+        db_session: Session = data['db_session']
         user_id = event.from_user.id
         
-        # Проверяем, является ли event объектом Message или CallbackQuery
+        user = db_session.query(User).filter(User.telegram_id == user_id).first()
+        
+        if not user:
+            user = User(
+                telegram_id=user_id,
+                username=event.from_user.username,
+                full_name=event.from_user.full_name,
+            )
+            db_session.add(user)
+            db_session.commit()
+            data['user'] = user
+        
+        if isinstance(event, types.Message) and event.text and event.text.startswith('/'):
+            data['last_command'] = event.text
+        
         if isinstance(event, types.Message):
             chat_type = event.chat.type
         elif isinstance(event, types.CallbackQuery):
@@ -31,6 +48,7 @@ class SubscriptionCheckMiddleware(BaseMiddleware):
                 print("REQUIRED_CHANNEL_ID is not set in the environment.")
                 await event.answer("Ошибка: ID канала не установлен. Пожалуйста, свяжитесь с администратором.")
                 return
+                       
             required_channel_id = int(required_channel_id)
             chat_member = await event.bot.get_chat_member(
                 chat_id=required_channel_id, 

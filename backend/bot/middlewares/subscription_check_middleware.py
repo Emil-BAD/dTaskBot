@@ -3,6 +3,7 @@ from aiogram import BaseMiddleware, types
 from sqlalchemy.orm import Session
 from db.models import User
 import loader
+from bot.services.s3_services import S3Services
 
 class SubscriptionCheckMiddleware(BaseMiddleware):
     """Middleware для проверки подписки на канал"""
@@ -24,6 +25,24 @@ class SubscriptionCheckMiddleware(BaseMiddleware):
                 username=event.from_user.username,
                 full_name=event.from_user.full_name,
             )
+            # Добавляем сохранение аватарки при создании пользователя
+            if isinstance(event, types.Message):
+                try:
+                    photos = await event.from_user.get_profile_photos()
+                    if photos.photos:
+                        photo_id = photos.photos[0][-1].file_id
+                        file_info = await event.bot.get_file(photo_id)
+                        file = await event.bot.download_file(file_info.file_path)
+                        object_name = 'profile-photo.' + file_info.file_path.split('.')[-1]
+                        s3_client = S3Services()
+                        user.profile_photo_url = await s3_client.upload_file(
+                            object_name=object_name,
+                            file=file,
+                            user_id=user_id
+                        )
+                except Exception as e:
+                    print(f"Error saving profile photo: {e}")
+                    
             db_session.add(user)
             db_session.commit()
             data['user'] = user

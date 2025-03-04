@@ -223,3 +223,29 @@ class CommonCRUDOperations:
             query = query.filter(LoyaltyPoints.client_id == client_id)
             
         return query.order_by(LoyaltyPoints.created_at.desc()).first()
+
+    @staticmethod
+    def create_resume(session: Session, **kwargs) -> Resume:
+        """Create new resume record"""
+        resume = Resume(**kwargs)
+        session.add(resume)
+        session.commit()
+        return resume
+
+    @staticmethod
+    def get_active_resume(session: Session, user_id: int) -> Resume | None:
+        """Get user's active resume"""
+        return session.query(Resume).filter(
+            and_(
+                Resume.user_id == user_id,
+                Resume.is_active == True
+            )
+        ).first()
+
+    @staticmethod
+    def deactivate_old_resumes(session: Session, user_id: int) -> None:
+        """Deactivate all user's resumes"""
+        session.query(Resume).filter(
+            Resume.user_id == user_id
+        ).update({"is_active": False})
+        session.commit()

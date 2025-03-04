@@ -733,3 +733,28 @@ class LoyaltyPoints(Base):
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
 
+
+class Resume(Base):
+    """
+    Модель для хранения резюме пользователей
+    
+    :param user_id: ID пользователя
+    :param file_url: URL файла резюме в S3
+    :param file_type: Тип файла (pdf, doc, etc)
+    :param raw_text: Сырой текст из резюме
+    :param source: Источник резюме (hh.ru, linkedin, etc)
+    :param is_active: Активно ли резюме
+    """
+    __tablename__ = 'resumes'
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey('users.id'))
+    user = relationship('User', backref='resumes')
+    file_url = Column(String)
+    file_type = Column(String)
+    raw_text = Column(String)
+    source = Column(String, nullable=True)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.now)
+    updated_at = Column(DateTime, onupdate=datetime.now)
+

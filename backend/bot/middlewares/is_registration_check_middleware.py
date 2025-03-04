@@ -1,5 +1,6 @@
 from aiogram import BaseMiddleware
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+from sqlalchemy import or_
 from db.database import SessionLocal
 from db.models import User
 import loader
@@ -41,20 +42,27 @@ class IsRegistrationCheckMiddleware(BaseMiddleware):
                 else:
                     user = session.query(User).filter(User.telegram_id == event.from_user.id).first()
                     group_user = session.query(User).filter(User.telegram_id == event.chat.id).first()
+                    
                     try:
-                        if not user.is_registered:
-                            keyboard = InlineKeyboardMarkup(
-                                inline_keyboard=[
-                                    [InlineKeyboardButton(
-                                        text="Запуск",
-                                        url=f"{loader.BOT_ADDRESS}?start"
-                                    )]
-                                ]
-                            )
-                            await event.answer(
-                                "Для регистрации перейдите в личные сообщения:",
-                                reply_markup=keyboard
-                            )
+                        if not user or not user.is_registered:
+                            has_registered_user = session.query(User).filter(
+                                User.is_registered == True
+                            ).first() is not None
+
+                            if not has_registered_user:
+                                keyboard = InlineKeyboardMarkup(
+                                    inline_keyboard=[
+                                        [InlineKeyboardButton(
+                                            text="Запуск",
+                                            url=f"{loader.BOT_ADDRESS}?start"
+                                        )]
+                                    ]
+                                )
+                                await event.answer(
+                                    "Для регистрации перейдите в личные сообщения:",
+                                    reply_markup=keyboard
+                                )
+                                return
                     except Exception as e:
                         pass
                     else:

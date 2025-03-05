@@ -11,7 +11,7 @@ class MyOffersSchema(BaseModel):
     status: TaskStatusType
     author: FreelancerSchema
     title: str
-    description: str
+    description: Optional[str] = None
     budget: int | None
     budget_from: int | None
     budget_to: int | None

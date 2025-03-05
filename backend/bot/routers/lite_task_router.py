@@ -28,20 +28,32 @@ async def lite_tags_handler(msg, state):
 
 @r.message()
 async def newlite_task(msg, bot, state):
+    """
+    Создает новую lite задачу когда бота тегают в реплае на сообщение
+    """
     if msg.reply_to_message:
+        # Получаем информацию о боте заранее
         bot_info = await bot.get_me()
-        replied_message = msg.reply_to_message
-        try:
-            if f'@{bot_info.username}' in msg.text:
-                text = replied_message.text
-                await state.update_data(title=text)
-                await bot.send_message(chat_id=msg.chat.id,
-                                           text=f'<b>Создаю задачу новую</b>: {text}\n\n'
-                                                f'Вы можете добавить теги к задаче?',
-                                                reply_markup=litetask_tags_keyboard()
-                                           )
-        except Exception as e:
-            pass
+        bot_username = f"@{bot_info.username}"
+        
+        # Проверяем, что бота упомянули в сообщении (тегнули)
+        if msg.entities and any(
+            entity.type == "mention" and 
+            entity.extract_from(msg.text) == bot_username
+            for entity in msg.entities
+        ):
+            # Берем текст из оригинального сообщения
+            original_text = msg.reply_to_message.text
+            
+            # Сохраняем текст как заголовок задачи
+            await state.update_data(title=original_text)
+            
+            # Отправляем сообщение о создании задачи
+            await msg.answer(
+                f'<b>Создаю задачу новую</b>: {original_text}\n\n'
+                f'Вы можете добавить теги к задаче?',
+                reply_markup=litetask_tags_keyboard()
+            )
 
 async def confirm_lite_task_sender(event, state, chat_id):
     """

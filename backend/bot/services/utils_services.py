@@ -42,11 +42,32 @@ class UtilsServices:
             else:
                 return endings[2]
 
-    def get_reply_offer_msg(self, session, user, offer, profile_photo):
+    def get_reply_offer_msg(self, session, user, offer, profile_photo, is_private_chat):
         days_word = self._get_ending(number=offer.deadline_days, endings=["день", "дня", "дней"])
 
-        user_country = user.country if user.country else ''
+        # Проверяем источник таска (группа/личка)
+        is_from_group = str(offer.task.author.telegram_id).startswith('-100')
+        
+        # Базовая информация, которая будет показана везде
+        basic_info = (
+            f'<b>У вас новый отклик на задачу!</b>\n\n'
+            f'<b>Название задачи</b>: {escape(offer.task.title)}\n'
+            f'<b>Исполнитель</b>: {user.full_name} @{user.username}\n'
+            f'<b>Срок</b>: {offer.deadline_days} {days_word}\n'
+            f'<b>Бюджет</b>: {offer.budget} руб.\n'
+        )
 
+        # Если таск из группы - возвращаем краткую информацию + компактные ссылки
+        if is_from_group:
+            return basic_info + (
+                f'\n<a href="{loader.URL}/offers?token={offer.task.author.token}&task_id={offer.task_id}">отклики задачи</a> / '
+                f'<a href="{loader.URL}/offers?token={offer.task.author.token}">все отклики</a> / '
+                f'<a href="{loader.URL}/tasks?token={offer.task.author.token}">все задачи</a> / '
+                f'<a href="{loader.URL}/docs">api</a>'
+            )
+        
+        # Для тасков из личных сообщений возвращаем полную информацию
+        user_country = user.country if user.country else ''
         location = (
             f"Россия" if user_country == CountryType.RUSSIA.value else "Другое"
         ) if user_country else ''
@@ -73,11 +94,9 @@ class UtilsServices:
             ]
 
         ).strip(', ')
-        return (
-            f'<b>У вас новый отклик на задачу!</b>\n\n'
-            f'<b>Название задачи</b>:  {escape(offer.task.title)}\n\n'
+
+        return basic_info + (
             f'<b>Описание задачи</b>: {escape(offer.description)}\n\n'
-            f'<b>Исполнитель</b>: {user.full_name} @{user.username}\n'
             f'<b>Фото</b>: {"есть" if profile_photo else "нет"}\n'
             f'<b>Локация</b>: {location}\n'
             f'<b>Тип оплаты</b>: {payment_types or "Тип оплаты не указан"}\n'
@@ -87,10 +106,7 @@ class UtilsServices:
             f'<b>Сделал задач для вас</b>: {crud.get_contract_count_by_user_and_client(session, user.id, offer.task.author_id)}\n'
             f'<b>Сделал задач для вас на сумму</b>: {crud.get_contract_sum_by_user_and_client(session, user.id, offer.task.author_id)}\n\n'
             f'Дата регистрации: {user.created_at.strftime("%d.%m.%Y")}\n\n'
-            f'<b>Срок</b>: {offer.deadline_days} {days_word}\n'
-            f'<b>Бюджет</b>: {offer.budget} руб.\n\n'
-            f'Статистика:\n'
-            f'{offer.task.emoji_status}\n\n'
+            f'Статистика:\n{offer.task.emoji_status}\n\n'
             f'Отклики по данной задаче: {loader.URL}/offers?token={offer.task.author.token}&task_id={offer.task_id}\n\n'
             f'Отклик по всем задачам: <a href="{loader.URL}/offers?token={offer.task.author.token}">тут</a>\n'
             f'Все ваши задачи: <a href="{loader.URL}/tasks?token={offer.task.author.token}">тут</a>\n'

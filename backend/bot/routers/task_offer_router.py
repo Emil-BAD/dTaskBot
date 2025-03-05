@@ -107,11 +107,13 @@ async def get_deadline(msg: types.Message, state, db_session, user):
 
         pfp = await msg.from_user.get_profile_photos(limit=1)
 
-        replay_msg = user_services.utils_services.get_reply_offer_msg(
+        is_private_chat = msg.chat.type == "private"
+        replay_msg = utils_services.get_reply_offer_msg(
             session=db_session,
             user=user,
             offer=offer,
             profile_photo=pfp,
+            is_private_chat=is_private_chat
         )
 
         await msg.bot.send_message(
@@ -164,11 +166,12 @@ async def make_offer_lite_handler(cb, state, db_session, user):
 
         pfp = await bot.get_user_profile_photos(user_id=user.telegram_id, limit=1)
 
-        reply_msg = user_services.utils_services.get_reply_offer_msg(
+        reply_msg = utils_services.get_reply_offer_msg(
             session=db_session,
             user=user,
             offer=offer,
-            profile_photo=pfp
+            profile_photo=pfp,
+            is_private_chat=True
         )
         await bot.send_message(
             offer.task.author.telegram_id,

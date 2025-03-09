@@ -51,3 +51,34 @@ class MakeOfferSchema(BaseModel):
     description: str
     budget: int
     deadline_days: int
+
+
+class TaskAuthorSchema(BaseModel):
+    id: int
+    username: Optional[str] = None
+    full_name: str
+    profile_photo_url: Optional[str] = None
+    prof_level: Optional[str] = None
+    country: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+
+class PublicTaskSchema(BaseModel):
+    id: int
+    title: str
+    description: str
+    budget_from: Optional[int] = None
+    budget_to: Optional[int] = None
+    deadline_days: int
+    tags: List[str]
+    status: str
+    created_at: datetime
+    updated_at: Optional[datetime] = None
+    author: TaskAuthorSchema
+    offers_count: int
+    pending_offers_count: int
+
+    class Config:
+        from_attributes = True 

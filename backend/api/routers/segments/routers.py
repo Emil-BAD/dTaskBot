@@ -114,6 +114,7 @@ async def get_freelancer_type_segments(
             "user": {
                 "id": i[1].id,
                 "full_name": i[1].full_name,
+                "username": i[1].username,
                 "bio": i[1].bio,
                 "skills": i[1].skills,
                 "prof_level": i[1].prof_level,

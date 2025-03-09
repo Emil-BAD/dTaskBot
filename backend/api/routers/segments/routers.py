@@ -118,6 +118,9 @@ async def get_freelancer_type_segments(
                 "skills": i[1].skills,
                 "prof_level": i[1].prof_level,
                 "rating": float(i[3].score) if i[3] else None,
-                "avatar": i[1].profile_photo_url
-            }
+                "avatar": i[1].profile_photo_url,
+                "payment_types": i[1].payment_types,
+                "country": i[1].country,
+                "registered_at": i[1].registered_at
+            }           
         } for i in users]

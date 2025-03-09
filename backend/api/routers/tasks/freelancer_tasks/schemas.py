@@ -68,11 +68,11 @@ class TaskAuthorSchema(BaseModel):
 class PublicTaskSchema(BaseModel):
     id: int
     title: str
-    description: str
+    description: Optional[str] = None
     budget_from: Optional[int] = None
     budget_to: Optional[int] = None
-    deadline_days: int
-    tags: List[str]
+    deadline_days: Optional[int] = None
+    tags: List[str] = []
     status: str
     created_at: datetime
     updated_at: Optional[datetime] = None

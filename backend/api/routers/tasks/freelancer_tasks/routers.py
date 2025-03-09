@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import and_, or_, func, case
 from db.database import SessionLocal
 from api.routers.tasks.freelancer_tasks.schemas import PublicTaskSchema
+from sqlalchemy.orm import joinedload
 
 router = APIRouter(tags=['Freelancer tasks'])
 # ответ на запрос если не найден заказ
@@ -200,6 +201,7 @@ async def get_available_tasks():
                     )
                 ).label('pending_offers_count')
             )
+            .options(joinedload(Task.author))
             .outerjoin(Offer, Task.id == Offer.task_id)
             .filter(
                 and_(
@@ -207,7 +209,12 @@ async def get_available_tasks():
                     Task.archived == False
                 )
             )
-            .group_by(Task.id)
+            .group_by(Task.id, Task.author_id, Task.title, Task.description, 
+                     Task.budget_from, Task.budget_to, Task.deadline_days,
+                     Task.tags, Task.status, Task.created_at, Task.updated_at,
+                     Task.author.id, Task.author.username, Task.author.full_name,
+                     Task.author.profile_photo_url, Task.author.prof_level,
+                     Task.author.country)
             .all()
         )
         

@@ -1,5 +1,5 @@
 import datetime
-from typing import Annotated
+from typing import Annotated, List
 import aio_pika
 import loader
 from api.routers.tasks.freelancer_tasks.dependencies import freelancer_task_parameter
@@ -8,7 +8,9 @@ from db.crud import CommonCRUDOperations
 from db.models import *
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
-from sqlalchemy import and_, or_
+from sqlalchemy import and_, or_, func, case
+from db.database import SessionLocal
+from api.routers.tasks.freelancer_tasks.schemas import PublicTaskSchema
 
 router = APIRouter(tags=['Freelancer tasks'])
 # ответ на запрос если не найден заказ
@@ -180,6 +182,56 @@ async def submit_task(request: Request, token: str, task: Annotated[Task, Depend
     else:
         return JSONResponse({'error': f'You can\'t submit this task. This task has status {task.status.name}'})
 
+
+@router.get('/available', response_model=List[PublicTaskSchema])
+async def get_available_tasks():
+    """
+    Get all available tasks that are accepting offers
+    """
+    session = SessionLocal()
+    try:
+        tasks = (
+            session.query(
+                Task,
+                func.count(Offer.id).label('offers_count'),
+                func.count(
+                    case(
+                        (Offer.status == OfferStatusType.PENDING, 1)
+                    )
+                ).label('pending_offers_count')
+            )
+            .outerjoin(Offer, Task.id == Offer.task_id)
+            .filter(
+                and_(
+                    Task.status == TaskStatusType.ACCEPTSOFFERS,
+                    Task.archived == False
+                )
+            )
+            .group_by(Task.id)
+            .all()
+        )
+        
+        return [
+            {
+                **{
+                    k: v for k, v in task[0].__dict__.items() 
+                    if not k.startswith('_')
+                },
+                'author': {
+                    'id': task[0].author.id,
+                    'username': task[0].author.username,
+                    'full_name': task[0].author.full_name,
+                    'profile_photo_url': task[0].author.profile_photo_url,
+                    'prof_level': task[0].author.prof_level.value if task[0].author.prof_level else None,
+                    'country': task[0].author.country.value if task[0].author.country else None
+                },
+                'offers_count': task[1],
+                'pending_offers_count': task[2]
+            }
+            for task in tasks
+        ]
+    finally:
+        session.close()
 
 
 async def new_freelancer_message(task):

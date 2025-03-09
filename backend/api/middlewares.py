@@ -24,7 +24,7 @@ class FetchUserMiddleware(BaseHTTPMiddleware):
         if path.startswith(root_path):
             path = path[len(root_path):] or '/'
 
-        if path in ['/docs', '/openapi.json', '/segments'] or path.startswith('/segments/freelancer_type_segments/'):
+        if path in ['/docs', '/openapi.json', '/segments', '/tasks/freelancer/available'] or path.startswith('/segments/freelancer_type_segments/'):
             return await call_next(request)
 
         session = SessionLocal()

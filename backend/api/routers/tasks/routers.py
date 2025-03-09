@@ -1,6 +1,5 @@
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
-
 from api.routers.tasks.freelancer_tasks.routers import router as freelancer_tasks_router
 from api.routers.tasks.client_tasks.routers import router as client_tasks_router
 
@@ -18,3 +17,4 @@ router.include_router(
     client_tasks_router,
     prefix='/client'
 )
+

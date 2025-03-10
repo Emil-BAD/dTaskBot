@@ -14,6 +14,7 @@ import { sortExecutors, SortType } from './utils/sorting'
 import { ITEMS_PER_PAGE, BOT_USERNAME } from './constants'
 import type { Executor, SegmentListItem, Task } from './types'
 import ExecutorCard from './components/Card/ExecutorCard'
+import AuthCheck from './components/AuthCheck'
 
 function App() {
   const [activeTab, setActiveTab] = useState<'executors' | 'tasks'>('executors')
@@ -268,77 +269,79 @@ function App() {
   WebApp.expand()
 
   return (
-    <div className="min-h-screen bg-telegram-bg overflow-x-hidden">
-      <Header 
-        activeTab={activeTab} 
-        setActiveTab={setActiveTab} 
-        onSort={activeTab === 'executors' ? handleSort : handleTaskSort} 
-        onSearch={activeTab === 'executors' ? handleSearch : handleTaskSearch}
-        tasks={tasks}  // Передаем задачи
-      />
+    <AuthCheck>
+      <div className="min-h-screen bg-telegram-bg overflow-x-hidden">
+        <Header 
+          activeTab={activeTab} 
+          setActiveTab={setActiveTab} 
+          onSort={activeTab === 'executors' ? handleSort : handleTaskSort} 
+          onSearch={activeTab === 'executors' ? handleSearch : handleTaskSearch}
+          tasks={tasks}  // Передаем задачи
+        />
 
-      {/* Main Content */}
-      <main className="safe-area-x safe-area-bottom">
-        <div className="px-4 py-3 space-y-3">
-          {loading ? (
-            <div className="text-center py-4">Loading...</div>
-          ) : activeTab === 'executors' ? (
-            <>
-              {visibleExecutors.length > 0 ? (
-                <>
-                  {visibleExecutors.map((executor, index) => (
-                    <ExecutorCard key={`${executor.name}-${index}`} executor={executor} />
-                  ))}
-                  
-                  {/* Load More Button */}
-                  {visibleItems < sortedExecutors.length && (
-                    <button
-                      onClick={handleLoadMore}
-                      className="w-full py-2 px-4 bg-telegram-button text-telegram-buttonText rounded-lg text-sm hover:opacity-90 transition-opacity"
-                    >
-                      Загрузить ещё ({sortedExecutors.length - visibleItems})
-                    </button>
-                  )}
-                </>
-              ) : (
-                <div className="text-center py-4 text-telegram-hint">
-                  Ничего не найдено
-                </div>
-              )}
-            </>
-          ) : (
-            <>
-              {tasksLoading ? (
-                <div className="text-center py-4">Loading...</div>
-              ) : filteredTasks.length > 0 ? (
-                <>
-                  {filteredTasks.slice(0, visibleTasks).map((task) => (
-                    <TaskCard 
-                      key={task.id} 
-                      task={task} 
-                      botUsername={BOT_USERNAME}
-                    />
-                  ))}
-                  
-                  {visibleTasks < filteredTasks.length && (
-                    <button
-                      onClick={handleLoadMoreTasks}
-                      className="w-full py-2 px-4 bg-telegram-button text-telegram-buttonText rounded-lg text-sm hover:opacity-90 transition-opacity"
-                    >
-                      Загрузить ещё ({filteredTasks.length - visibleTasks})
-                    </button>
-                  )}
-                </>
-              ) : (
-                <div className="text-center py-4 text-telegram-hint">
-                  Нет доступных задач
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </main>
-    </div>
+        {/* Main Content */}
+        <main className="safe-area-x safe-area-bottom">
+          <div className="px-4 py-3 space-y-3">
+            {loading ? (
+              <div className="text-center py-4">Loading...</div>
+            ) : activeTab === 'executors' ? (
+              <>
+                {visibleExecutors.length > 0 ? (
+                  <>
+                    {visibleExecutors.map((executor, index) => (
+                      <ExecutorCard key={`${executor.name}-${index}`} executor={executor} />
+                    ))}
+                    
+                    {/* Load More Button */}
+                    {visibleItems < sortedExecutors.length && (
+                      <button
+                        onClick={handleLoadMore}
+                        className="w-full py-2 px-4 bg-telegram-button text-telegram-buttonText rounded-lg text-sm hover:opacity-90 transition-opacity"
+                      >
+                        Загрузить ещё ({sortedExecutors.length - visibleItems})
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <div className="text-center py-4 text-telegram-hint">
+                    Ничего не найдено
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                {tasksLoading ? (
+                  <div className="text-center py-4">Loading...</div>
+                ) : filteredTasks.length > 0 ? (
+                  <>
+                    {filteredTasks.slice(0, visibleTasks).map((task) => (
+                      <TaskCard 
+                        key={task.id} 
+                        task={task} 
+                        botUsername={BOT_USERNAME}
+                      />
+                    ))}
+                    
+                    {visibleTasks < filteredTasks.length && (
+                      <button
+                        onClick={handleLoadMoreTasks}
+                        className="w-full py-2 px-4 bg-telegram-button text-telegram-buttonText rounded-lg text-sm hover:opacity-90 transition-opacity"
+                      >
+                        Загрузить ещё ({filteredTasks.length - visibleTasks})
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <div className="text-center py-4 text-telegram-hint">
+                    Нет доступных задач
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </main>
+      </div>
+    </AuthCheck>
   )
 }
 

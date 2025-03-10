@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [react()],
   base: '/webapp/',
   server: {
+    allowedHosts: ['social-stirred-polliwog.ngrok-free.app'],
     host: true,
     port: 5173
   },

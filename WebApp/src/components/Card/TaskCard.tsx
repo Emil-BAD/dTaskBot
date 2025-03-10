@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { 
   PaperAirplaneIcon,
   CurrencyDollarIcon,
@@ -16,13 +16,105 @@ interface TaskCardProps {
 
 const TaskCard: React.FC<TaskCardProps> = ({ task, botUsername }) => {
   const [showModal, setShowModal] = useState(false)
+  const [translateY, setTranslateY] = useState(0)
+  const [isDragging, setIsDragging] = useState(false)
+  const [isAnimatingIn, setIsAnimatingIn] = useState(false)
+  const modalRef = useRef<HTMLDivElement>(null)
+  const contentRef = useRef<HTMLDivElement>(null)
+  let startY = 0
+  let startScrollTop = 0
+
+  const DRAG_THRESHOLD = 20
+  const CLOSE_THRESHOLD = 150
+
+  // Блокировка прокрутки body при открытом модальном окне
+  useEffect(() => {
+    if (showModal) {
+      document.body.style.overflow = 'hidden'
+    } else {
+      document.body.style.overflow = ''
+    }
+    return () => {
+      document.body.style.overflow = ''
+    }
+  }, [showModal])
+
+  // Обработчики для свайпа
+  const handleTouchStart = (e: React.TouchEvent) => {
+    const target = e.target as HTMLElement
+    if (target.closest('button')) {
+      return
+    }
+
+    startY = e.touches[0].clientY
+    startScrollTop = contentRef.current?.scrollTop || 0
+    setIsDragging(false)
+  }
+
+  const handleTouchMove = (e: React.TouchEvent) => {
+    const target = e.target as HTMLElement
+    if (target.closest('button')) {
+      return
+    }
+
+    if (!contentRef.current) return
+
+    const currentY = e.touches[0].clientY
+    const deltaY = currentY - startY
+    const isScrolledToTop = contentRef.current.scrollTop === 0
+
+    if (isScrolledToTop && deltaY > 0) {
+      if (deltaY > DRAG_THRESHOLD || isDragging) {
+        setIsDragging(true)
+        setTranslateY(deltaY * 0.3)
+        e.preventDefault()
+      }
+    }
+  }
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    const target = e.target as HTMLElement
+    if (target.closest('button')) {
+      return
+    }
+
+    e.preventDefault()
+    
+    if (translateY > CLOSE_THRESHOLD) {
+      setTranslateY(window.innerHeight)
+      setTimeout(() => {
+        setShowModal(false)
+        setTranslateY(0)
+      }, 300)
+    } else {
+      setTranslateY(0)
+    }
+    setIsDragging(false)
+  }
 
   const handleTaskClick = () => {
     setShowModal(true)
+    setTranslateY(window.innerHeight)
+    requestAnimationFrame(() => {
+      setIsAnimatingIn(true)
+      setTranslateY(0)
+    })
+  }
+
+  const handleClose = () => {
+    setTranslateY(window.innerHeight)
+    setTimeout(() => {
+      setShowModal(false)
+      setTranslateY(0)
+      setIsAnimatingIn(false)
+    }, 300)
   }
 
   const handleApply = () => {
-    WebApp.openTelegramLink(`https://t.me/${botUsername}?start=task${task.id}`)
+    handleClose()
+    setTimeout(() => {
+      WebApp.openTelegramLink(`https://t.me/${botUsername}?start=task${task.id}`)
+    }, 100)
   }
 
   const formatNumber = (num: number): string => {
@@ -123,14 +215,28 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, botUsername }) => {
       {createPortal(
         showModal && (
           <div 
-            className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 transition-opacity"
+            className={`fixed inset-0 z-50 flex items-end justify-center transition-opacity duration-300 modal-container ${
+              isAnimatingIn ? 'opacity-100' : 'opacity-0'
+            }`}
+            style={{ backgroundColor: `rgba(0, 0, 0, ${0.5 - (translateY / 1000)})` }}
             onClick={(e) => {
               if (e.target === e.currentTarget) {
-                setShowModal(false)
+                handleClose()
               }
             }}
+            ref={modalRef}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
           >
-            <div className="w-full bg-telegram-bg rounded-t-xl overflow-hidden max-h-[85vh] flex flex-col transform transition-transform duration-300 ease-out translate-y-0">
+            <div 
+              className="w-full bg-telegram-bg rounded-t-xl overflow-hidden max-h-[85vh] flex flex-col transform transition-all duration-300 ease-out modal-content"
+              style={{ 
+                transform: `translateY(${translateY}px)`,
+                transition: 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)'
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
               {/* Индикатор для перетаскивания */}
               <div className="w-full flex justify-center p-2">
                 <div className="w-8 h-1 bg-telegram-hint/20 rounded-full" />
@@ -140,7 +246,7 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, botUsername }) => {
               <div className="flex justify-between items-start px-4 py-2">
                 <h2 className="text-lg font-bold">{task.title}</h2>
                 <button 
-                  onClick={() => setShowModal(false)}
+                  onClick={handleClose}
                   className="p-1 hover:bg-telegram-text/10 rounded-lg transition-colors"
                 >
                   <XMarkIcon className="w-5 h-5" />
@@ -148,7 +254,10 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, botUsername }) => {
               </div>
 
               {/* Контент с прокруткой */}
-              <div className="overflow-y-auto flex-1">
+              <div 
+                className="overflow-y-auto flex-1 overscroll-contain"
+                ref={contentRef}
+              >
                 <div className="px-4 pb-12 space-y-4">
                   {/* Информация о заказчике */}
                   <div>
@@ -198,10 +307,14 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, botUsername }) => {
               </div>
 
               {/* Кнопка внизу */}
-              <div className="px-4 pb-12 py-3 border-t border-telegram-text/10">
+              <div className="px-4 
+              pb-8
+              py-3.5 
+              border-telegram-text/10"
+              >
                 <button
                   onClick={handleApply}
-                  className="w-full py-2 bg-telegram-button text-telegram-buttonText rounded-lg text-sm hover:opacity-90 transition-opacity"
+                  className="w-full py-4 bg-telegram-button text-telegram-buttonText rounded-lg text-sm hover:opacity-90 transition-opacity"
                 >
                   Откликнуться
                 </button>

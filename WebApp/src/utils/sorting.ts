@@ -12,9 +12,13 @@ export const sortExecutors = (
     case 'desc':
       return [...executors].sort((a, b) => b.rating - a.rating)
     case 'new':
-      return [...executors].sort((a, b) => 
-        new Date(b.registrationDate).getTime() - new Date(a.registrationDate).getTime()
-      )
+      return [...executors].sort((a, b) => {
+        if (!a.originalRegistrationDate) return 1
+        if (!b.originalRegistrationDate) return -1
+        
+        return new Date(b.originalRegistrationDate).getTime() - 
+               new Date(a.originalRegistrationDate).getTime()
+      })
     default:
       return executors
   }

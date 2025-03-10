@@ -38,6 +38,7 @@ export interface Executor {
   location: string
   rating: number
   registrationDate: string
+  originalRegistrationDate: string
   daysRegistered: string
   tags: string[]
   stats: {

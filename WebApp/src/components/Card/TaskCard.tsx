@@ -22,7 +22,6 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, botUsername }) => {
   const modalRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   let startY = 0
-  let startScrollTop = 0
 
   const DRAG_THRESHOLD = 20
   const CLOSE_THRESHOLD = 150
@@ -47,7 +46,6 @@ const TaskCard: React.FC<TaskCardProps> = ({ task, botUsername }) => {
     }
 
     startY = e.touches[0].clientY
-    startScrollTop = contentRef.current?.scrollTop || 0
     setIsDragging(false)
   }
 

@@ -1,6 +1,7 @@
 stages:
   - docker
   - frontend
+  - webapp
   - nginx
 
 build_docker:
@@ -34,6 +35,24 @@ build_frontend:
     paths:
       - frontend/build/
 
+build_webapp:
+  stage: webapp
+  only:
+    - main
+  tags:
+    - main-runner
+  cache:
+    paths:
+      - WebApp/node_modules/
+  before_script:
+    - cd WebApp/
+    - yarn install
+  script:
+    - yarn build
+  artifacts:
+    paths:
+      - WebApp/dist/
+
 deploy_frontend:
   stage: frontend
   only:
@@ -49,6 +68,21 @@ deploy_frontend:
     - rm -rf /var/www/deadlinetaskbot/*
   script:
     - cp -r frontend/build/* /var/www/deadlinetaskbot/
+
+deploy_webapp:
+  stage: webapp
+  only:
+    - main
+  tags:
+    - main-runner
+  needs:
+    - job: build_webapp
+      artifacts: true
+  before_script:
+    - mkdir -p /var/www/webapp
+    - rm -rf /var/www/webapp/*
+  script:
+    - cp -r WebApp/dist/* /var/www/webapp/
 
 conf_nginx:
   stage: nginx

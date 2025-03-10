@@ -124,3 +124,12 @@ services:
       BACKUP_ALERT_BOT_TOKEN: ${BACKUP_ALERT_BOT_TOKEN}
       BACKUP_ALERT_CHAT_ID: ${BACKUP_ALERT_CHAT_ID}
       PGDUMP_EXTRA_OPTS: '--exclude-table-data=events'
+
+  webapp:
+    build: ./WebApp
+    restart: always
+    environment:
+      - VITE_API_BASE_URL=${VITE_API_BASE_URL}
+      - VITE_BOT_USERNAME=${VITE_BOT_USERNAME}
+    depends_on:
+      - backend

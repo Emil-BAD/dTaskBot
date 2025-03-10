@@ -112,6 +112,20 @@ URL фронт, апи, админер
     localhost/adminer
 
 
+#### WebApp
+
+    **Создать папку webapp в /var/www**
+    ```sudo mkdir /var/www/webapp```
+    **Перейти в папку WebApp**
+    ```cd WebApp```
+    **Установить зависимости**
+    ```yarn install```
+    **Собрать проект**
+    ```yarn build```
+    **Переместить содержимое build в папку webapp**
+    ```sudo cp -r dist/* /var/www/webapp```
+
+
 ## PRODUCTION
 ### Список зависимостей:
   1. **gitlab-runner** 

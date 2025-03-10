@@ -86,6 +86,17 @@ https://classic.yarnpkg.com/lang/en/docs/install/#debian-stable
 
 Если возникают ошибки - проверьте своё окружение на наличее переменных (логи можно посмотреть через `docker compose logs`)
 
+#### WebApp
+В папке WebApp выполнить
+
+    yarn install
+    yarn build
+
+Создать папку webapp в /var/www и копировать содержимое dist
+
+    sudo mkdir /var/www/webapp
+    sudo cp -r dist/* /var/www/webapp
+
 
 ####  Frontend 
 В папке frontend выполнить
@@ -110,18 +121,7 @@ URL фронт, апи, админер
     localhost
     localhost/api/v1
     localhost/adminer
-
-#### WebApp
-В папке WebApp выполнить
-
-    yarn install
-    yarn build
-
-Создать папку webapp в /var/www и копировать содержимое dist
-
-    sudo mkdir /var/www/webapp
-    sudo cp -r dist/* /var/www/webapp
-
+    localhost/webapp
 
 ## PRODUCTION
 ### Список зависимостей:

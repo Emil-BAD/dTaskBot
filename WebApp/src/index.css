@@ -53,3 +53,14 @@ input,
 [role="button"] {
   touch-action: manipulation;
 }
+
+/* Контроль инерции для модальных окон */
+.modal-container {
+  overscroll-behavior: contain;
+  touch-action: none;
+}
+
+.modal-content {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}

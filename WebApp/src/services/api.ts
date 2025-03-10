@@ -94,6 +94,7 @@ export function convertApiResponseToExecutor(response: SegmentResponse) {
     location: formatLocation(response.user.country),
     rating: response.user.rating || 0,
     registrationDate: formatRegistrationDate(response.user.registered_at),
+    originalRegistrationDate: response.user.registered_at || '',
     daysRegistered: calculateDaysRegistered(response.user.registered_at),
     tags: response.user.skills || [],
     stats: {
@@ -109,32 +110,53 @@ export function convertApiResponseToExecutor(response: SegmentResponse) {
   }
 }
 
-// Получаем всех фрилансеров для популярных сегментов
-export async function fetchAllFreelancers(): Promise<AllFreelancers> {
+// Добавим новый тип для событий загрузки
+export type LoadingCallback = (
+  segment: string, 
+  type: FreelancerType, 
+  data: SegmentResponse[]
+) => void
+
+export async function fetchAllFreelancers(
+  onPartialLoad?: LoadingCallback
+): Promise<AllFreelancers> {
   try {
-    // Получаем все сегменты
     const segments = await fetchSegments()
-    
-    // Фильтруем только популярные сегменты
     const popularSegments = segments.filter(segment => segment.users >= MIN_USERS_THRESHOLD)
-    
     const allFreelancers: AllFreelancers = {}
 
-    // Загружаем данные последовательно для каждого сегмента
-    for (const segment of popularSegments) {
+    const segmentPromises = popularSegments.map(async (segment) => {
       const types: FreelancerType[] = ['WANT', 'WILL', 'IN']
-      
       allFreelancers[segment.name] = {
         WANT: [],
         WILL: [],
         IN: []
       }
 
-      for (const type of types) {
+      const typePromises = types.map(async (type) => {
         const data = await fetchFreelancersBySegment(segment.name, type)
-        allFreelancers[segment.name][type] = data
+        // Уведомляем о загрузке части данных
+        if (onPartialLoad) {
+          onPartialLoad(segment.name, type, data)
+        }
+        return { type, data }
+      })
+
+      const results = await Promise.all(typePromises)
+      
+      return {
+        segment: segment.name,
+        data: results.reduce((acc, { type, data }) => {
+          acc[type] = data
+          return acc
+        }, {} as Record<FreelancerType, SegmentResponse[]>)
       }
-    }
+    })
+
+    const results = await Promise.all(segmentPromises)
+    results.forEach(({ segment, data }) => {
+      allFreelancers[segment] = data
+    })
 
     return allFreelancers
   } catch (error) {
@@ -188,5 +210,24 @@ export async function fetchAvailableTasks(): Promise<Task[]> {
   } catch (error) {
     console.error('Error fetching available tasks:', error)
     return []
+  }
+}
+
+interface CheckRegistrationResponse {
+  is_registered: boolean
+}
+
+// Добавляем функцию проверки регистрации
+export async function checkUserRegistration(telegramId: number): Promise<boolean> {
+  try {
+    const response = await fetch(`${API_BASE_URL}/users/check/${telegramId}`)
+    if (!response.ok) {
+      return false
+    }
+    const data: CheckRegistrationResponse = await response.json()
+    return data.is_registered
+  } catch (error) {
+    console.error('Failed to check registration:', error)
+    return false
   }
 } 

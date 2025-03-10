@@ -111,18 +111,17 @@ URL фронт, апи, админер
     localhost/api/v1
     localhost/adminer
 
-
 #### WebApp
 
-    **Создать папку webapp в /var/www**
+**Создать папку webapp в /var/www**
     ```sudo mkdir /var/www/webapp```
-    **Перейти в папку WebApp**
+**Перейти в папку WebApp**
     ```cd WebApp```
-    **Установить зависимости**
+**Установить зависимости**
     ```yarn install```
-    **Собрать проект**
+**Собрать проект**
     ```yarn build```
-    **Переместить содержимое build в папку webapp**
+**Переместить содержимое build в папку webapp**
     ```sudo cp -r dist/* /var/www/webapp```
 
 

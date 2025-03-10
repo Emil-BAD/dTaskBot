@@ -1,6 +1,7 @@
 stages:
   - docker
   - frontend
+  - webapp
   - nginx
 
 build_docker:
@@ -10,7 +11,7 @@ build_docker:
   tags:
     - main-runner
   before_script:
-    - export S3_BACKUPS_ACCESSKEY="$S3_BACKUPS_ACCESSKEY" S3_BACKUPS_SECRETKEY="$S3_BACKUPS_SECRETKEY" S3_SECRET_KEY="$S3_SECRET_KEY" S3_ENDPOINT_URL="$S3_ENDPOINT_URL" S3_KEY_ID="$S3_KEY_ID" BOT_ADDRESS="$BOT_ADDRESS" ADMINS="$ADMINS" DB_NAME="$DB_NAME" DB_HOST="$DB_HOST" DB_PORT="$DB_PORT" DB_USER="$DB_USER" DB_PASSWORD="$DB_PASSWORD" TOKEN="$TOKEN" URL="$URL" RABBIT_HOST="$RABBIT_HOST" BACKUP_ALERT_PROJECT_NAME="$BACKUP_ALERT_PROJECT_NAME" BACKUP_ALERT_BOT_TOKEN="$BACKUP_ALERT_BOT_TOKEN" BACKUP_ALERT_CHAT_ID="$BACKUP_ALERT_CHAT_ID"
+    - export S3_BACKUPS_ACCESSKEY="$S3_BACKUPS_ACCESSKEY" S3_BACKUPS_SECRETKEY="$S3_BACKUPS_SECRETKEY" S3_SECRET_KEY="$S3_SECRET_KEY" S3_ENDPOINT_URL="$S3_ENDPOINT_URL" S3_KEY_ID="$S3_KEY_ID" BOT_ADDRESS="$BOT_ADDRESS" ADMINS="$ADMINS" DB_NAME="$DB_NAME" DB_HOST="$DB_HOST" DB_PORT="$DB_PORT" DB_USER="$DB_USER" DB_PASSWORD="$DB_PASSWORD" TOKEN="$TOKEN" URL="$URL" RABBIT_HOST="$RABBIT_HOST" BACKUP_ALERT_PROJECT_NAME="$BACKUP_ALERT_PROJECT_NAME" BACKUP_ALERT_BOT_TOKEN="$BACKUP_ALERT_BOT_TOKEN" BACKUP_ALERT_CHAT_ID="$BACKUP_ALERT_CHAT_ID" VITE_API_BASE_URL="$VITE_API_BASE_URL" VITE_BOT_USERNAME="$VITE_BOT_USERNAME"
     - docker compose build
   script:
     - docker compose up -d --force-recreate
@@ -34,6 +35,24 @@ build_frontend:
     paths:
       - frontend/build/
 
+build_webapp:
+  stage: webapp
+  only:
+    - main
+  tags:
+    - main-runner
+  cache:
+    paths:
+      - WebApp/node_modules/
+  before_script:
+    - cd WebApp/
+    - yarn install
+  script:
+    - VITE_API_BASE_URL="$VITE_API_BASE_URL" VITE_BOT_USERNAME="$VITE_BOT_USERNAME" yarn build
+  artifacts:
+    paths:
+      - WebApp/dist/
+
 deploy_frontend:
   stage: frontend
   only:
@@ -49,6 +68,21 @@ deploy_frontend:
     - rm -rf /var/www/deadlinetaskbot/*
   script:
     - cp -r frontend/build/* /var/www/deadlinetaskbot/
+
+deploy_webapp:
+  stage: webapp
+  only:
+    - main
+  tags:
+    - main-runner
+  needs:
+    - job: build_webapp
+      artifacts: true
+  before_script:
+    - mkdir -p /var/www/webapp
+    - rm -rf /var/www/webapp/*
+  script:
+    - cp -r WebApp/dist/* /var/www/webapp/
 
 conf_nginx:
   stage: nginx

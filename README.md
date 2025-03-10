@@ -111,6 +111,17 @@ URL фронт, апи, админер
     localhost/api/v1
     localhost/adminer
 
+#### WebApp
+В папке WebApp выполнить
+
+    yarn install
+    yarn build
+
+Создать папку webapp в /var/www и копировать содержимое dist
+
+    sudo mkdir /var/www/webapp
+    sudo cp -r dist/* /var/www/webapp
+
 
 ## PRODUCTION
 ### Список зависимостей:

@@ -133,7 +133,35 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
             return await continue_registration(msg=msg, state=state, user=user)
 
     await state.clear()
-    if not user or not user.is_registered:
+    if 'task' in msg.text:
+        try:
+            task_id = int(msg.text.replace('/start task', ''))
+            task = db_session.query(Task).filter(Task.id == task_id).first()
+
+            if task:
+                formatted_text = (
+                    f'<b>Количество уведомлений</b>: {task.number_of_reminders or "Не указано"}\n\n'
+                    if task.number_of_reminders and task.number_of_reminders > 0 else ''
+                )
+
+                await msg.answer(
+                    f"<b>Задача</b>:  {task.title}\n\n"
+                    f'<b>Разместил:</b> {task.author.full_name + (" @" + task.author.username if task.author.username else "")}\n\n'
+                    f'<b>Заголовок:</b> {escape(task.title)}\n\n'
+                    f'<b>Описание:</b> {escape(task.description) if task.description else "Это быстрая задача"}\n\n'
+                    f"<b>Бюджет</b>: {str(task.budget_from) + ' - ' + str(task.budget_to) + ' руб.' if task.budget_from else 'по договору'}\n\n"
+                    f"<b>Срок в днях</b>: {task.deadline_days}\n"
+                    f'<b>Тип задачи:</b> {"Сложная задача, вам будут приходить уведомления о дедлайне." if task.is_hard else "Обычная задача"}\n'
+                    f"{formatted_text}"
+                    f"<b>Теги</b>: {', '.join(task.tags)}\n",
+                )
+                await msg.bot.send_message(msg.chat.id, "Для начать выполнения задачи зарегистрируйтесь вызвав команду /start")
+
+                return  # Выходим из функции, чтобы не показывать стандартное меню
+
+        except ValueError:
+            await msg.answer("❌ Ошибка: неверный формат ссылки.")
+    elif not user or not user.bio:
         await state.update_data(open_task=None)
         if not user:
             user = User(
@@ -190,31 +218,7 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
         )
         await state.update_data(last_message={'text': message.text, 'reply_markup': message.reply_markup})
     else:
-        if 'task' in msg.text:  # проверяем открывает ли пользователь ссылку заказа
-            try:
-                task_id = int(msg.text.replace('/start task', ''))
-                task = db_session.query(Task).filter(Task.id == task_id).first()
-                if task:
-                    formatted_text = f'<b>Количество уведомлений на весь срок задачи</b>: {task.number_of_reminders or "Не указано"}\n\n' if task.number_of_reminders and task.number_of_reminders > 0 else ''
-                    message = await msg.answer(
-                        f"<b>Задача</b>:  {task.title}\n\n"
-                        f'<b>Разместил:</b> {task.author.full_name + (" @" + task.author.username if task.author.username else "")}\n\n'
-                        f'<b>Заголовок:</b> {escape(task.title)}\n\n'
-                        f'<b>Описание:</b> {escape(task.description) if task.description else "Это быстрая задача"}\n\n'
-                        f"<b>Бюджет</b>: {str(task.budget_from) + ' - ' + str(task.budget_to) + 'руб.' if task.budget_from else 'по договору'}\n\n"
-                        f"<b>Срок в днях</b>: {task.deadline_days}\n"
-                        f'<b>Тип задачи: </b> {"Сложная задача, вам будут приходить уведомления о дедлайне." if task.is_hard else "Обычная задача"}\n'
-                        f"{formatted_text}"
-                        f"<b>Теги</b>: {', '.join(task.tags)}\n",
-                        reply_markup=open_task(task),
-                    )
-                else:
-                    await msg.answer('Вы уже откликнулись')
-            except ValueError:
-                pass
-        else:
-            await msg.answer('Главное меню')
-
+        await msg.answer('Главное меню')
 
 @r.message(Registration.phone, F.contact)
 async def get_phone(msg: types.Message, state: FSMContext, db_session: Session, user: User):

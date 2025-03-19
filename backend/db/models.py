@@ -154,6 +154,7 @@ class ContractStatusType(enum.StrEnum):
     ATWORK = 'ATWORK'
     COMPLETED = 'COMPLETED'
     CANCELLED = 'CANCELLED'
+    INSPECTED = 'INSPECTED'
 
 
 class TokenStatus(enum.StrEnum):

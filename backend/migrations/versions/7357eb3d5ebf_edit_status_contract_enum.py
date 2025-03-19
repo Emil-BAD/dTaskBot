@@ -4,7 +4,7 @@ from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision = '7357eb3d5ebf'
-down_revision = '254106546609'
+down_revision = '36963a2a105e'
 branch_labels = None
 depends_on = None
 

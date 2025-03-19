@@ -92,6 +92,10 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
 
 
     if status == "pass":
+        if contract.status == ContractStatusType.INSPECTED:
+            await cb.message.answer(
+                "Задача уже сдана.")
+            return
         if not contract.comment_freelancer or contract.comment_freelancer == "false":
             await cb.message.answer(
                 "Приложите обязательный комментарий.")
@@ -113,7 +117,8 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
             f"Согласованная сумма договора: {contract.budget} руб.{points_text}\n\n"
             f'{text_comment_freelancer}',
         )
-
+        contract.status = ContractStatusType.INSPECTED
+        db_session.commit()
         # Сообщение заказчику
         await cb.bot.send_message(
             contract.task.author.telegram_id,
@@ -335,6 +340,7 @@ async def customer_contract_callback(cb: types.CallbackQuery, db_session: Sessio
         if status == 'return':
             contract.task.status = TaskStatusType.ATWORK
             db_session.commit()
+
             
             await cb.message.edit_text(
                 f"<b>Задача выполнена</b>.\n\n"

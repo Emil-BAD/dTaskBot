@@ -5,12 +5,14 @@ import loader
 from aiogram import Router, F, types, Bot
 from bot.keyboards.task_offer_keyboards import task_offer_keyboard_for_author, task_offer_apply, task_offer_keyboard_for_freelancer
 from bot.keyboards.contract_keyboard import contract_executor_keyboard
+from bot.keyboards.start_keyboards import send_phone_number_keyboard
 from bot.states.task_offer_states import *
 from db.crud import CommonCRUDOperations as crud
 from db.models import Message, MessageContextType, MessageSourceType, MessageType, OfferStatusType, \
     TaskStatusType, Contract, User, ContractStatusType, CountryType, PaymentType, JuridicalType
 
 from bot.services.services_manager import service_manager
+from bot.states.start_states import Registration
 
 user_services = service_manager.get_user_services()
 deadline_services = service_manager.get_deadline_services()
@@ -20,7 +22,15 @@ r = Router()
 @r.callback_query(F.data.startswith('make_offer'))
 async def make_offer_handler(cb, state, db_session, user):
     await state.clear()
-
+    # Если пользователь не зарегистрирован – отправляем его в процесс регистрации
+    if not user or not user.bio:
+        await state.set_state(Registration.phone)
+        await cb.message.answer(
+            "❗ Чтобы откликнуться на задачу, сначала зарегистрируйтесь.\n\n"
+            "📌 Отправьте свой номер телефона, нажав кнопку ниже:",
+            reply_markup=send_phone_number_keyboard()
+        )
+        return
     task_id = int(cb.data.replace('make_offer:', ''))
     offers = crud.get_offer_by_task_id(session=db_session, task_id=task_id)
     await user_services.unblock_user(user_id=user.id)
@@ -128,8 +138,8 @@ async def get_deadline(msg: types.Message, state, db_session, user):
 
 @r.callback_query(F.data.startswith('lite_make_offer'))
 async def make_offer_lite_handler(cb, state, db_session, user):
-    await state.clear()
 
+    await state.clear()
     task_id = int(cb.data.replace('lite_make_offer:', ''))
     offers = crud.get_offer_by_task_id(session=db_session, task_id=task_id)
     task = crud.get_task_by_id(session=db_session, task_id=task_id)

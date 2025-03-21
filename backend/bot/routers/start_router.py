@@ -5,6 +5,7 @@ from aiogram.filters.command import Command
 from aiogram.fsm.context import FSMContext
 from sqlalchemy.orm.session import Session
 from datetime import datetime, timedelta
+
 from bot.keyboards.rating_service_keyboards import info_rating_keyboard
 from bot.services.s3_services import S3Services
 from db.crud import CommonCRUDOperations as crud
@@ -17,6 +18,7 @@ from db.models import *
 from aiogram.fsm.context import FSMContext
 from aiogram.exceptions import TelegramBadRequest
 import loader
+
 
 
 r = Router(name='start_router')
@@ -154,8 +156,8 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
                     f'<b>Тип задачи:</b> {"Сложная задача, вам будут приходить уведомления о дедлайне." if task.is_hard else "Обычная задача"}\n'
                     f"{formatted_text}"
                     f"<b>Теги</b>: {', '.join(task.tags)}\n",
+                    reply_markup=open_task(task)
                 )
-                await msg.bot.send_message(msg.chat.id, "Для начать выполнения задачи зарегистрируйтесь вызвав команду /start")
 
                 return  # Выходим из функции, чтобы не показывать стандартное меню
 

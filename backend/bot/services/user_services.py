@@ -82,7 +82,6 @@ class UserServices:
 
         with SessionLocal() as session:
             telegram_ids = self.crud.get_not_registered_users_hour_ago(session=session)
-            print('telegram_ids', telegram_ids)
             for x in telegram_ids:
                 try:
                     await loader.bot.send_message(

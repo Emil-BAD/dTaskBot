@@ -361,6 +361,9 @@ async def new_user_notification(bot, user):
     :param bot: инстанс бота
     :param user: пользователь
     """
+
+    bio_text = user.bio
+
     for admin in loader.ADMINS:
         await bot.send_message(
             admin,
@@ -368,7 +371,7 @@ async def new_user_notification(bot, user):
             f'Адрес: <b>{user.username}</b>\n'
             f'ID Telegram: <b>{user.telegram_id}</b>\n'
             f'ID в базе: <b>{user.id}</b>\n'
-            f'Краткое описание: <i>{user.bio}</i>'
+            f'Краткое описание: <i>{bio_text[0:401]}</i>'
         )
 
 

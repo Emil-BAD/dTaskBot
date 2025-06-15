@@ -26,5 +26,5 @@ segment_update = {
 hourly_not_registered_users = {
     'func': "hourly_not_registered_users",
     'trigger': 'interval',
-    'minutes': 1,
+    'minutes': 5,
 }

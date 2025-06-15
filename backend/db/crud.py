@@ -162,20 +162,44 @@ class CommonCRUDOperations:
                 )
         return result
 
-    @staticmethod
-    def get_not_registered_users_hour_ago(session: Session):
+    # @staticmethod
+    # def get_not_registered_users_hour_ago(session: Session):
+    #
+    #     hour_ago = datetime.now() - timedelta(hours=1)
+    #     print(hour_ago.year, hour_ago.month, hour_ago.hour, hour_ago.minute)
+    #     query = session.query(User.telegram_id).filter(
+    #         and_(
+    #             User.telegram_id > 0,
+    #             hour_ago.year == extract('year', User.created_at),
+    #             hour_ago.month == extract('month', User.created_at),
+    #             hour_ago.day == extract('day', User.created_at),
+    #             hour_ago.hour == extract('hour', User.created_at),
+    #             hour_ago.minute == extract('minute', User.created_at),
+    #         )
+    #     )
+    #     return session.scalars(query).all()
 
-        hour_ago = datetime.now() - timedelta(hours=1)
-        print(hour_ago.year, hour_ago.month, hour_ago.hour, hour_ago.minute)
+    @staticmethod
+    def get_not_registered_users_hour_ago(session: Session, time_window_minutes: int = 5):
+        """
+        Возвращает telegram_id пользователей, которые:
+        - начали регистрацию (telegram_id > 0),
+        - не завершили её (is_registered = False),
+        - были созданы примерно 1 час назад (±time_window_minutes минут).
+
+        Параметры:
+            session: SQLAlchemy сессия
+            time_window_minutes: Допустимое отклонение в минутах (по умолчанию ±5 минут)
+        """
+        now = datetime.now()
+        exact_hour_ago = now - timedelta(hours=1)
+        start_time = exact_hour_ago - timedelta(minutes=time_window_minutes)
+        end_time = exact_hour_ago + timedelta(minutes=time_window_minutes)
+
         query = session.query(User.telegram_id).filter(
-            and_(
-                User.telegram_id > 0,
-                hour_ago.year == extract('year', User.created_at),
-                hour_ago.month == extract('month', User.created_at),
-                hour_ago.day == extract('day', User.created_at),
-                hour_ago.hour == extract('hour', User.created_at),
-                hour_ago.minute == extract('minute', User.created_at),
-            )
+            User.telegram_id > 0,
+            User.is_registered == False,
+            User.created_at.between(start_time, end_time)  # Диапазон: 1 час назад ±5 мин
         )
         return session.scalars(query).all()
 

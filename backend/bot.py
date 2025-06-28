@@ -22,7 +22,7 @@ from bot.routers.resume_router import r as resume_router
 from bot.middlewares.default_middleware import DefaultMiddleware
 from bot.middlewares.is_registration_check_middleware import IsRegistrationCheckMiddleware
 from bot.middlewares.rating_middleware_block_handlers import RatingCheckMiddleware
-from bot.middlewares.subscription_check_middleware import SubscriptionCheckMiddleware
+from bot.middlewares.user_registration_middleware import UserRegistrationMiddleware
 from bot.middlewares.db_middleware import DatabaseMiddleware
 import loader
 import asyncio
@@ -61,8 +61,8 @@ async def main():
     dp.callback_query.outer_middleware(DatabaseMiddleware())
     
     # подключаем middleware для проверки подписки
-    dp.message.outer_middleware(SubscriptionCheckMiddleware())
-    dp.callback_query.outer_middleware(SubscriptionCheckMiddleware())
+    dp.message.outer_middleware(UserRegistrationMiddleware())
+    dp.callback_query.outer_middleware(UserRegistrationMiddleware())
     
     service_manager = ServicesManager()
     await service_manager.load_scheduler_jobs()

@@ -24,19 +24,12 @@ import loader
 r = Router(name='start_router')
 
 @r.callback_query(F.data == "continue")
-async def continue_after_subscription(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):
-    """Проверяем подписку после нажатия кнопки продолжить"""
+async def continue_handler(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):
+    """Обработчик продолжения после любых действий"""
     try:
-        # Проверяем статус подписки
-        member = await cb.bot.get_chat_member(
-            chat_id=loader.REQUIRED_CHANNEL_ID,
-            user_id=cb.from_user.id
-        )
-        
-        if member.status in ['left', 'kicked', 'banned']:
-            await cb.answer("Вы все еще не подписаны на канал!", show_alert=True)
+        if not isinstance(cb, types.CallbackQuery):
             return
-            
+
         # Если подписан - удаляем сообщение с кнопками
         await cb.message.delete()
         

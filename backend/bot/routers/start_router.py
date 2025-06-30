@@ -1,43 +1,44 @@
+import logging
+import loader
+from datetime import datetime, timedelta
 from html import escape
 
 from aiogram import Router, F, types
 from aiogram.filters.command import Command
 from aiogram.fsm.context import FSMContext
+from aiogram.exceptions import TelegramBadRequest
 from sqlalchemy.orm.session import Session
-from datetime import datetime, timedelta
 
 from bot.keyboards.rating_service_keyboards import info_rating_keyboard
 from bot.services.s3_services import S3Services
-from db.crud import CommonCRUDOperations as crud
 from bot.constants.rating import *
 from bot.keyboards.start_keyboards import *
 from bot.states.start_states import *
 from bot.services.rating_services import RatingService
 from bot.routers.subscribe_router import set_subscription
 from db.models import *
-from aiogram.fsm.context import FSMContext
-from aiogram.exceptions import TelegramBadRequest
-import loader
-
+from db.crud import CommonCRUDOperations as crud
 
 
 r = Router(name='start_router')
 
 @r.callback_query(F.data == "continue")
 async def continue_handler(cb: types.CallbackQuery, state: FSMContext, db_session: Session, user: User):
-    """Обработчик продолжения после любых действий"""
-    try:
-        if not isinstance(cb, types.CallbackQuery):
-            return
+    """
+    Обработчик продолжения после любых действий
 
-        # Если подписан - удаляем сообщение с кнопками
-        await cb.message.delete()
-        
+    :param cb: Объект callback-запроса от Telegram
+    :param state: Контекст машины состояний (Finite State Machine)
+    :param db_session: Сессия для работы с базой данных SQLAlchemy
+    :param user: Пользователь из базы данных
+    """
+    try:
         # Получаем последнюю команду пользователя
         data = await state.get_data()
         last_command = data.get('last_command')
-        
+        logging.info(f"Last command for user {user.telegram_id}: {last_command}")
         if not user.is_registered:
+            logging.info(f"Starting registration for user {user.telegram_id}")
             # Если пользователь не зарегистрирован, начинаем регистрацию
             await state.set_state(Registration.phone)
             await cb.message.answer(
@@ -48,12 +49,16 @@ async def continue_handler(cb: types.CallbackQuery, state: FSMContext, db_sessio
         elif last_command:
             await cb.message.answer(f"Выполняю команду: {last_command}")
             if last_command == '/start':
+                logging.debug("Redirecting to start_handler")
                 await start_handler(cb.message, state, db_session, user)
         else:
+            logging.debug(f"No last command found for user {user.telegram_id}, showing main menu")
             await cb.message.answer("Главное меню")
+
+        logging.info(f"Successfully processed continue request for user {user.telegram_id}")
         
     except Exception as e:
-        print(f"Error in continue handler: {e}")
+        logging.error(f"Error in continue handler for user {user.telegram_id}: {str(e)}", exc_info=True)
         await cb.answer("Произошла ошибка, попробуйте позже", show_alert=True)
 
 async def continue_registration(msg: types.Message, state: FSMContext, user: User):
@@ -122,7 +127,6 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
     Приветствие и запрос телефона номера для регистрации. Если юзер уже в системе, просто главное меню.
     Если юзер в системе, но не заполнил свои данные (is_registered = False), предлагаем заполнить.
     """
-
     if msg.text == '/start continue':
         if user or not user.is_registered:
             return await continue_registration(msg=msg, state=state, user=user)

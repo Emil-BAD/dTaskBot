@@ -1,3 +1,6 @@
+import logging
+
+
 REGISRATION_RATING_INCREASE = 10
 REGISRATION_RATING_INCREASE_COMMENT = "Увеличение рейтинга за регистрацию."
 WEEKLY_RATING_DECREASE = 1
@@ -25,3 +28,9 @@ TEXT_RATING_INFO = (
     "Как восстановить рейтинг, если он обнулился? Пригласите вашего знакомого и получите <b>0.1 балл</b> на ваш счет.\n"
     "Минимальное количество для отклика или создания задачи <b>5 баллов</b>."
 )
+
+LOGGING = {
+    'level': logging.INFO,
+    'format': '[%(asctime)s] %(levelname)-8s %(message)s',
+    'datefmt': '%d.%m.%y %I:%M:%S',
+}

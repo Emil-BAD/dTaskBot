@@ -1,7 +1,10 @@
-from xml.sax.saxutils import escape
+import logging
+import asyncio
 
-from aiogram import Bot, Dispatcher
+import loader
+from aiogram import Dispatcher
 
+from bot.constants.rating import LOGGING
 from bot.functions.send_message_safely import SafeBot
 from bot.services.services_manager import ServicesManager
 from bot.routers.start_router import r as start_router
@@ -18,14 +21,14 @@ from bot.routers.error_handlers import r as error_handlers
 from bot.routers.unban_contract_router import r as unban_contract_router
 from bot.routers.loyalty_router import r as loyalty_router
 from bot.routers.resume_router import r as resume_router
-
 from bot.middlewares.default_middleware import DefaultMiddleware
 from bot.middlewares.is_registration_check_middleware import IsRegistrationCheckMiddleware
 from bot.middlewares.rating_middleware_block_handlers import RatingCheckMiddleware
 from bot.middlewares.user_registration_middleware import UserRegistrationMiddleware
 from bot.middlewares.db_middleware import DatabaseMiddleware
-import loader
-import asyncio
+
+
+logging.basicConfig(**LOGGING)
 
 
 # Инициализация бота и диспетчера
@@ -38,7 +41,7 @@ async def main():
     Мейн функция запуска бота.
     Добавляем роутеры в диспетчера, регистрируем миддлвари и начинаем проверять обновления.
     """
-    print((await bot.get_me()))
+    logging.info(await bot.get_me())
     dp.include_routers(
         error_handlers,
         rating_router,

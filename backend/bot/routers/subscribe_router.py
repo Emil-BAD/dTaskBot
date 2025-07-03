@@ -225,3 +225,4 @@ async def publish_search_task_message(subscription):
             aio_pika.Message(body=str(subscription.id).encode()),
             routing_key=routing_key
         )
+        

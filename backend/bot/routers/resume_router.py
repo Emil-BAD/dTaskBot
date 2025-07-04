@@ -183,7 +183,7 @@ async def handle_resume_question_yes(callback: types.CallbackQuery, state : FSMC
     )
 
     db_session.add(subscription)
-    logger.info(f"[ResumeQuestionYes] Subsctiption created for user {user.id} with tags: {skills}")
+    logger.info(f"[ResumeQuestionYes] Subscription created for user {user.id} with tags: {skills}")
 
     skills_lower = [s.lower() for s in skills]
 

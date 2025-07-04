@@ -230,7 +230,7 @@ class User(Base):
     :param updated_at: дата последнего изменения пользователя
     :param chat_id: идентификатор чата пользователя
     :param profile_photo_url: url фото профиля пользователя из хранилища S3
-    :param checked_resume: просмотрено ли резюме
+    :param fromme: разрешил ли пользователь создать подписку
     """
     __tablename__ = 'users'
 
@@ -331,6 +331,7 @@ class Subscription(Base):
     :param type: тип подписки (и, или)
     :param created_at: дата добавления подписки
     :param updated_at: дата последнего изменения подписки
+    :param fromme: разрешил ли пользователь создать подписку
     """
     __tablename__ = 'subscriptions'
 

@@ -25,6 +25,7 @@ from bot.keyboards.unban_keyboards import (
     unban_contract_keyboard,
     myblocks_unban_contract_keyboard
 )
+from bot.utils.deadline_utils import deadline_converted_output
 from bot.states.loyalty_states import LoyaltyStates
 
 r = Router()
@@ -293,7 +294,7 @@ async def customer_contract_callback(cb: types.CallbackQuery, db_session: Sessio
                 f"Вы приняли работу у: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
                 f"ID задачи: {contract.task.id}\n"
                 f"Согласованная сумма договора: {contract.budget} руб.{points_text}\n"
-                f"Время на реализацию задачи (план): {contract.deadline_days} д.\n"
+                f"Время на реализацию задачи (план): {deadline_converted_output(contract.deadline_days)}\n"
                 f"Время на реализацию задачи (факт): {time_for_work.days*24 + time_for_work.seconds//3600} ч., "
                 f"{time_for_work.seconds%3600//60} м.\n"
                 f"Сорван дедлайн: {'Да' if contract.deadline_at<str(datetime.now()) else 'Нет'}\n"
@@ -557,7 +558,7 @@ async def handle_notifications_count(message: types.Message, state: FSMContext, 
             f"Вы приняли работу у: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
             f"ID задачи: {contract.task.id}\n"
             f"Согласованная сумма договора: {contract.budget} руб. {points_text}\n"
-            f"Время на реализацию задачи (план): {contract.deadline_days} д.\n"
+            f"Время на реализацию задачи (план): {deadline_converted_output(contract.deadline_days)}.\n"
             f"Время на реализацию задачи (факт): {time_for_work.days*24 + time_for_work.seconds//3600} ч., "
             f"{time_for_work.seconds%3600//60} м.\n"
             f"Сорван дедлайн: {deadline_missed}\n"

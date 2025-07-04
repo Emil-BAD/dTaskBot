@@ -11,6 +11,7 @@ from db.crud import CommonCRUDOperations as crud
 from db.models import Message, MessageContextType, MessageSourceType, MessageType, OfferStatusType, \
     TaskStatusType, Contract, User, ContractStatusType, CountryType, PaymentType, JuridicalType
 
+from bot.utils.deadline_utils import deadline_message_validate, str_to_hours_converter, deadline_converted_output
 from bot.services.services_manager import service_manager
 from bot.states.start_states import Registration
 
@@ -77,17 +78,16 @@ async def get_budget(msg, state):
         await msg.answer('Неправильный формат. Число должно быть ЦЕЛЫМ, БЕЗ ПРОБЕЛОВ, ЗАПЯТЫХ И ТОЧЕК')
     else:
         await state.set_state(MakeOfferState.deadline)
-        await msg.answer('Укажите срок в днях, в течении которого вы собираетесь сделать проект')
+        await msg.answer('Укажите срок (пример 10д 2ч, 12д, 5ч), в течении которого вы собираетесь сделать проект')
 
 
 @r.message(MakeOfferState.deadline)
 async def get_deadline(msg: types.Message, state, db_session, user):
-    
-    try:
-        await state.update_data(deadline_days=int(msg.text))
-    except ValueError:
-        await msg.answer('Неправильный формат. Напишите целое число дней.')
+    msg_validated = deadline_message_validate(msg.text)
+    if not msg_validated:
+        await msg.answer('Неправильный формат.')
     else:
+        await state.update_data(deadline_days=str_to_hours_converter(msg_validated))
         await msg.answer('Создаем и отправляем ваш отклик...')
 
         data = await state.get_data()

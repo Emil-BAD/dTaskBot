@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 
 from db.models import *
+from bot.utils.deadline_utils import deadline_converted_output
 from bot.keyboards.new_task_keyboards import new_task
 from distributors.common_filters import filter_task_notif_by_relations
 
@@ -72,7 +73,7 @@ async def send_tasks(subscription, session):
                     str(task.budget_from) + " - " + str(task.budget_to) + "₽" if task.budget_from else "по договору"
                 ).replace(
                     '%DEADLINE%',
-                    str(task.deadline_days)
+                    deadline_converted_output(str(task.deadline_days))
                 ).replace(
                     '%TAGS%',
                     ', '.join(task.tags)

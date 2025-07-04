@@ -9,6 +9,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.exceptions import TelegramBadRequest
 from sqlalchemy.orm.session import Session
 
+from bot.utils.deadline_utils import deadline_converted_output
 from bot.keyboards.rating_service_keyboards import info_rating_keyboard
 from bot.services.s3_services import S3Services
 from bot.constants.rating import *
@@ -149,7 +150,7 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
                     f'<b>Заголовок:</b> {escape(task.title)}\n\n'
                     f'<b>Описание:</b> {escape(task.description) if task.description else "Это быстрая задача"}\n\n'
                     f"<b>Бюджет</b>: {str(task.budget_from) + ' - ' + str(task.budget_to) + ' руб.' if task.budget_from else 'по договору'}\n\n"
-                    f"<b>Срок в днях</b>: {task.deadline_days}\n"
+                    f"<b>Срок</b>: {deadline_converted_output(task.deadline_days)}\n"
                     f'<b>Тип задачи:</b> {"Сложная задача, вам будут приходить уведомления о дедлайне." if task.is_hard else "Обычная задача"}\n'
                     f"{formatted_text}"
                     f"<b>Теги</b>: {', '.join(task.tags)}\n",
@@ -427,7 +428,7 @@ async def get_notifications(cb, state, db_session, user):
                                f"<b>Разместил:</b> {task.author.full_name + (' @' + task.author.username if task.author.username else '')}\n" \
                                f"<b>Описание:</b> {task.description}\n" \
                                f"<b>Бюджета:</b> {str(task.budget_from) + ' - ' + str(task.budget_to) + '₽' if task.budget_from else 'по договору'}\n" \
-                               f"<b>Срок в днях:</b> {task.deadline_days}\n" \
+                               f"<b>Срок</b> {deadline_converted_output(task.deadline_days)}\n" \
                                f"<b>Теги</b>: {', '.join(task.tags)}"
                 await cb.bot.send_message(cb.from_user.id, message_text, reply_markup=open_task(task))
 

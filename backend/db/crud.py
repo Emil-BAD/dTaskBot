@@ -5,6 +5,8 @@ from sqlalchemy import or_
 from sqlalchemy.sql import func
 from sqlalchemy.orm import Session
 
+from bot.utils.deadline_utils import deadline_converted_output
+
 from .models import *
 from .models import Contract, Task, Offer
 
@@ -23,7 +25,7 @@ class CommonCRUDOperations:
             context=MessageContextType.OFFER,
             source=MessageSourceType.BOT,
             type=MessageType.MESSAGE,
-            text=f"{offer.description}\n\nБюджет: {offer.budget}₽\nСрок: {offer.deadline_days}",
+            text=f"{offer.description}\n\nБюджет: {offer.budget}₽\nСрок: {deadline_converted_output(offer.deadline_days)}",
             offer_id=offer.id
         )
 

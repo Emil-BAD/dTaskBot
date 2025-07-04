@@ -3,6 +3,8 @@ from db.models import CountryType, PaymentType, JuridicalType
 from html import escape
 import loader
 
+from bot.utils.deadline_utils import deadline_message_validate, str_to_hours_converter, deadline_converted_output
+
 
 class UtilsServices:
     def time_until(self, time_left):
@@ -43,7 +45,7 @@ class UtilsServices:
                 return endings[2]
 
     def get_reply_offer_msg(self, session, user, offer, profile_photo, is_private_chat):
-        days_word = self._get_ending(number=offer.deadline_days, endings=["день", "дня", "дней"])
+        #days_word = self._get_ending(number=offer.deadline_days, endings=["день", "дня", "дней"])
 
         # Проверяем источник таска (группа/личка)
         is_from_group = str(offer.task.author.telegram_id).startswith('-100')
@@ -53,7 +55,7 @@ class UtilsServices:
             f'<b>У вас новый отклик на задачу!</b>\n\n'
             f'<b>Название задачи</b>: {escape(offer.task.title)}\n'
             f'<b>Исполнитель</b>: {user.full_name} @{user.username}\n'
-            f'<b>Срок</b>: {offer.deadline_days} {days_word}\n'
+            f'<b>Срок</b>: {deadline_converted_output(offer.deadline_days)}\n'
             f'<b>Бюджет</b>: {offer.budget} руб.\n'
         )
 

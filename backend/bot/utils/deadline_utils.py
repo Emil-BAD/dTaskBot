@@ -2,6 +2,7 @@ import re
 
 
 def str_to_hours_converter(message: str) -> int:
+    """Конвертируем сообщение пользователя в часы"""
     message = message.lower()
     message = message.split(' ')
     hours_sum = 0
@@ -15,6 +16,7 @@ def str_to_hours_converter(message: str) -> int:
 
 
 def deadline_message_validate(msg: str) -> str | None:
+    """Проверяем введенное время"""
     msg = msg.lower()
     pattern = re.compile(r'''
         ^\s*
@@ -40,4 +42,5 @@ def deadline_message_validate(msg: str) -> str | None:
 
 
 def deadline_converted_output(hours: int) -> str:
+    """Переводим общее количество часов в формат 'дни часы'"""
     return f"{hours//24}д {hours%24}ч"

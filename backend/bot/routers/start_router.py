@@ -209,11 +209,11 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
         # добавляем минимальные данные юзера в базу
         db_session.commit()
         # состояние в ожидании номера
-        await state.set_state(Registration.phone)
+        await state.set_state(Registration.role)
         message = await msg.answer(
             'Добро пожаловать в Deadline bot! Для продолжения вам нужно зарегистрироваться.\n'
-            'Для регистрации отправьте ваш номер телефона.',
-            reply_markup=send_phone_number_keyboard()
+            'Для регистрации выберите базовую информацию о себе.',
+            reply_markup=choose_role_keyboard(user.roles)
         )
         await state.update_data(last_message={'text': message.text, 'reply_markup': message.reply_markup})
     else:
@@ -224,12 +224,12 @@ async def get_phone(msg: types.Message, state: FSMContext, db_session: Session, 
     """Получение номера телефона и переход к выбору роли"""
     user.phone = msg.contact.phone_number
     db_session.commit()
-    await state.set_state(Registration.role)
+    await state.set_state(Registration.notifications)
     message = await msg.answer('Ваш номер записан.', reply_markup=types.ReplyKeyboardRemove())
     await state.update_data(last_message={'text': message.text, 'reply_markup': message.reply_markup})
     message = await msg.answer(
-        'Вы успешно зарегистрированы. Пожалуйста, выберите базовую информацию о себе:',
-        reply_markup=choose_role_keyboard(user.roles)
+        'Выберите оповещения который будут приходить от системы:',
+        reply_markup=choose_notification_type(user.notification_types)
     )
     await state.update_data(last_message={'text': message.text, 'reply_markup': message.reply_markup})
 
@@ -344,10 +344,11 @@ async def get_bio(msg: types.Message, state: FSMContext, db_session: Session, us
     """Получение описания и предложение выбрать тип уведомлений"""
     user.bio = msg.text
     db_session.commit()
-    await state.set_state(Registration.notifications)
+    await state.set_state(Registration.phone)
     message = await msg.answer(
-        'Готово. Выберите оповещения, которые будут приходить из системы:',
-        reply_markup=choose_notification_type(user.notification_types)
+        f'''Готово. Для подтверждения что вы не бот,отправьте свой телефон по кнопке ниже.
+        \n<b>Внимание, не присылайте свой телефон в формате цифр, работает только по кнопке</b>:''',
+        reply_markup=send_phone_number_keyboard()
     )
     await state.update_data(last_message={'text': message.text, 'reply_markup': message.reply_markup})
 
@@ -449,12 +450,12 @@ async def get_notifications(cb, state, db_session, user):
         db_session.commit()
         await cb.message.edit_reply_markup(reply_markup=choose_notification_type(user.notification_types))
 
-@r.message(Registration.phone, F.contact)
 @r.message(Registration.role)
 @r.message(Registration.country)
 @r.message(Registration.juridical_type)
 @r.message(Registration.payment_types)
 @r.message(Registration.prof_level)
+@r.message(Registration.phone, F.contact)
 @r.message(Registration.notifications)
 async def handle_unselected_message(msg: types.Message, state: FSMContext):
     """

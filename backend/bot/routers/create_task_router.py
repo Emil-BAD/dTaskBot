@@ -100,7 +100,7 @@ async def price_message_handler(msg, state):
     else:
         await state.update_data(budget_from=budget_from, budget_to=budget_to)
         await state.set_state(CreateTaskState.deadline)
-        await msg.answer('Отправьте срок задачи в днях.')
+        await msg.answer('Отправьте срок задачи (пример 10д 2ч, 12д, 5ч).')
 
 
 @r.callback_query(CreateTaskState.price)

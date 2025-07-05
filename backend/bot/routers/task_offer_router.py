@@ -272,7 +272,8 @@ async def apply_offer_handler(cb, db_session, user, bot):
             task_id=offer_task.id,
             budget=offer.budget,
             deadline_days=offer.deadline_days,
-            deadline_at=datetime.now() + timedelta(days=offer.deadline_days),
+            #измененно на hours, потому что теперь задачи сохраняются в часах.
+            deadline_at=datetime.now() + timedelta(hours=offer.deadline_days),
             work_started_at=datetime.now()
         )
 

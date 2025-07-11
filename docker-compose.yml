@@ -11,7 +11,7 @@ services:
     command: postgres -c config_file=/etc/postgresql.conf
     restart: always
     volumes:
-      - /database:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql/data
       - ./backend/config/custom_pg_hba.conf:/etc/postgres/pg_hba.conf
       - ./backend/config/custom_postgresql.conf:/etc/postgresql.conf
     ports:
@@ -133,3 +133,6 @@ services:
       - VITE_BOT_USERNAME=${VITE_BOT_USERNAME}
     depends_on:
       - backend
+
+volumes:
+  pgdata:

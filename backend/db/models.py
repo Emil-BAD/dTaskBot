@@ -230,6 +230,7 @@ class User(Base):
     :param updated_at: дата последнего изменения пользователя
     :param chat_id: идентификатор чата пользователя
     :param profile_photo_url: url фото профиля пользователя из хранилища S3
+    :param fromme: разрешил ли пользователь создать подписку
     """
     __tablename__ = 'users'
 
@@ -263,6 +264,7 @@ class User(Base):
     rating = relationship("Rating", uselist=False, back_populates="user")
     rating_history = relationship("RatingHistory", back_populates="user")
     profile_photo_url = Column(String, nullable=True)
+    fromme = Column(Boolean, default=False, nullable=False)
 
     @hybrid_property
     def completed_tasks_count(self):
@@ -329,6 +331,7 @@ class Subscription(Base):
     :param type: тип подписки (и, или)
     :param created_at: дата добавления подписки
     :param updated_at: дата последнего изменения подписки
+    :param fromme: разрешил ли пользователь создать подписку
     """
     __tablename__ = 'subscriptions'
 
@@ -343,6 +346,7 @@ class Subscription(Base):
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
     segments_processed = Column(Boolean, default=False)
+    fromme = Column(Boolean, default=False, nullable=False)
 
 
 class UserRelation(Base):
@@ -704,7 +708,7 @@ class UserSegment(Base):
     segment = relationship('Segment', backref='users', foreign_keys=[segment_id])
     claimed_tasks = Column(Integer, default=0)
     completed_tasks = Column(Integer, default=0)
-
+    fromme = Column(Boolean, default=False, nullable=False)
 
 class LoyaltyPoints(Base):
     """

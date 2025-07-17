@@ -360,19 +360,32 @@ async def new_user_notification(bot, user):
     :param bot: инстанс бота
     :param user: пользователь
     """
+    try:    
 
-    bio_text = user.bio
+        if not loader.ADMINS:
+            logging.warning("Список ADMINS пуст!")
+            return
+            
+        bio_text = user.bio
 
-    for admin in loader.ADMINS:
-        await bot.send_message(
-            admin,
-            f'Новый пользователь в базе: <b>{user.full_name}</b>\n'
-            f'Адрес: <b>{user.username}</b>\n'
-            f'ID Telegram: <b>{user.telegram_id}</b>\n'
-            f'ID в базе: <b>{user.id}</b>\n'
-            f'Краткое описание: <i>{bio_text[0:401]}</i>'
-        )
-
+        for admin in loader.ADMINS:
+            try:
+                await bot.send_message(
+                    admin,
+                    f'Новый пользователь в базе: <b>{user.full_name}</b>\n'
+                    f'Адрес: <b>{user.username}</b>\n'
+                    f'ID Telegram: <b>{user.telegram_id}</b>\n'
+                    f'ID в базе: <b>{user.id}</b>\n'
+                    f'Краткое описание: <i>{bio_text[0:401]}</i>'
+                )
+                logging.info(f"Send notification per {user.username} for {admin}")
+            except TelegramBadRequest as e:
+                logging.error(f"error sending to admin {admin}: {e}")
+            except Exception as e:
+                logging.error(f"Unknown error with admin {admin}: {e}")
+    
+    except Exception as e:
+        logging.error(f"Critical error in new_user_notification: {e}")
 
 @r.callback_query(Registration.notifications)
 async def get_notifications(cb, state, db_session, user):
@@ -389,6 +402,7 @@ async def get_notifications(cb, state, db_session, user):
             await state.clear()
         else:
             # если новичок, отмечаем что уже зареган
+            await new_user_notification(cb.bot, user)
             user.is_registered = True
             user.registered_at = datetime.now()
             user_rating = db_session.query(Rating).where(Rating.user_id == user.id).one_or_none()
@@ -442,7 +456,6 @@ async def get_notifications(cb, state, db_session, user):
                     cb.from_user.id,
                     'Для создания нового заказа отправьте команду /newtask'
                 )
-            await new_user_notification(cb.bot, user)
     else:
         if NotificationType[cb.data] in user.notification_types:
             user.notification_types.remove(NotificationType[cb.data])
@@ -625,3 +638,4 @@ async def sort_performers(callback: types.CallbackQuery, state: FSMContext):
             raise
 
     await callback.answer()
+

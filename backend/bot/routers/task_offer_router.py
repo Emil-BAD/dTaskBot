@@ -3,7 +3,7 @@ import logging
 from datetime import datetime, timedelta
 from html import escape
 from typing import Optional
-
+ 
 import loader
 
 from aiogram import Router, F, types, Bot, filters
@@ -36,14 +36,9 @@ r = Router()
 async def make_offer_handler(cb, state, db_session, user):
     await state.clear()
     # Если пользователь не зарегистрирован – отправляем его в процесс регистрации
-    if not user or not user.bio:
-        await state.set_state(Registration.role)
-        await cb.message.answer(
-            "❗ Чтобы откликнуться на задачу, сначала зарегистрируйтесь.\n\n"
-            "📌 Выберите роли ниже:",
-            reply_markup=choose_role_keyboard(user.roles)
-        )
-        return
+    if not await check_registration(cb, state, db_session, user):
+        return # пользователь не зарегистрирован
+
     task_id = int(cb.data.replace('make_offer:', ''))
     offers = crud.get_offer_by_task_id(session=db_session, task_id=task_id)
     await user_services.unblock_user(user_id=user.id)
@@ -152,15 +147,11 @@ async def get_deadline(msg: types.Message, state, db_session, user):
 async def make_offer_lite_handler(cb, state, db_session, user):
 
     await state.clear()
-    
-    if not user or not user.bio:
-        await state.set_state(Registration.role)
-        await cb.message.answer(
-            "❗ Чтобы откликнуться на задачу, сначала зарегистрируйтесь.\n\n"
-            "📌 Выберите роли ниже:",
-            reply_markup=choose_role_keyboard(user.roles)
-        )
-        return
+
+    # Проверка регистрации пользователя
+    if not await check_registration(cb, state, db_session, user):
+        return # Пользователь не зарегистрирован
+
     task_id = int(cb.data.replace('lite_make_offer:', ''))
     offers = crud.get_offer_by_task_id(session=db_session, task_id=task_id)
     task = crud.get_task_by_id(session=db_session, task_id=task_id)
@@ -391,15 +382,10 @@ async def show_all_waiting_freelancers(msg: types.Message, state: FSMContext, db
     """Выводим заказчику всех ожидающих исполнителей"""
     try:
         # Проверка зарегистрирован ли пользователь
-        if not user:
-            await state.set_state(Registration.role)
-            await msg.answer(
-                "Чтобы посмотреть ожидающих исолнителей, сначала зарегистрируйтесь.\n\n"
-                "Выберите базовую информацию о себе:",
-                reply_markup=choose_role_keyboard(user.roles)
-            )
-            return
-        
+        await state.clear()
+
+        if not await check_registration(msg, state, db_session, user):
+            return # Пользватель не зарегистрирован
         
         # Проверка есть ли пользователь в бд
         user_db = db_session.query(User).filter_by(id=user.id).first()
@@ -468,3 +454,38 @@ def format_timedelta(updated_time):
 
     return f"{date_part} ({time_passed})"
 
+
+
+async def check_registration(
+        message_or_cb: types.Message | types.CallbackQuery,
+        state: FSMContext,
+        db_session: Session,
+        user: User,
+) -> bool:
+    """Проверяет завершил ли пользователь регистрацию. Если нет - запускает её."""
+    
+    if not user:
+        user = User(telegram_id=message_or_cb.from_user.id)
+        db_session.add(user)
+        db_session.commit()
+
+    if user.is_registered:
+        return True
+    
+    if isinstance(message_or_cb, types.CallbackQuery):
+
+        await message_or_cb.message.answer(
+        "❗ Для использования этой функции нужно завершить регистрацию.\n\n"
+        "📌 Выберите роли ниже:",
+        reply_markup=choose_role_keyboard(user.roles)
+    )
+    else:
+        await message_or_cb.answer(
+        "❗ Для использования этой функции нужно завершить регистрацию.\n\n"
+        "📌 Выберите роли ниже:",
+        reply_markup=choose_role_keyboard(user.roles)
+        
+        )
+
+    await state.set_state(Registration.role)
+    return False

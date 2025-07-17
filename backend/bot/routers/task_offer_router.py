@@ -1,18 +1,27 @@
+import asyncio
+import logging
 from datetime import datetime, timedelta
 from html import escape
+from typing import Optional
 
 import loader
-from aiogram import Router, F, types, Bot
-from bot.keyboards.task_offer_keyboards import task_offer_keyboard_for_author, task_offer_apply, task_offer_keyboard_for_freelancer
-from bot.keyboards.contract_keyboard import contract_executor_keyboard
-from bot.keyboards.start_keyboards import send_phone_number_keyboard
-from bot.states.task_offer_states import *
-from db.crud import CommonCRUDOperations as crud
-from db.models import Message, MessageContextType, MessageSourceType, MessageType, OfferStatusType, \
-    TaskStatusType, Contract, User, ContractStatusType, CountryType, PaymentType, JuridicalType
-
+from aiogram import Bot, F, Router, filters, types
+from aiogram.fsm.context import FSMContext
+from bot.keyboards.contract_keyboard import (contract_customer_keyboard,
+                                             contract_executor_keyboard)
+from bot.keyboards.start_keyboards import choose_role_keyboard, send_phone_number_keyboard
+from bot.keyboards.task_offer_keyboards import (
+    task_offer_apply, task_offer_keyboard_for_author,
+    task_offer_keyboard_for_freelancer)
 from bot.services.services_manager import service_manager
 from bot.states.start_states import Registration
+from bot.states.task_offer_states import *
+from db.crud import CommonCRUDOperations as crud
+from db.models import (Contract, ContractStatusType, CountryType,
+                       JuridicalType, Message, MessageContextType,
+                       MessageSourceType, MessageType, OfferStatusType,
+                       PaymentType, RoleType, Task, TaskStatusType, User)
+from sqlalchemy.orm import Session
 
 user_services = service_manager.get_user_services()
 deadline_services = service_manager.get_deadline_services()
@@ -24,11 +33,11 @@ async def make_offer_handler(cb, state, db_session, user):
     await state.clear()
     # Если пользователь не зарегистрирован – отправляем его в процесс регистрации
     if not user or not user.bio:
-        await state.set_state(Registration.phone)
+        await state.set_state(Registration.role)
         await cb.message.answer(
             "❗ Чтобы откликнуться на задачу, сначала зарегистрируйтесь.\n\n"
-            "📌 Отправьте свой номер телефона, нажав кнопку ниже:",
-            reply_markup=send_phone_number_keyboard()
+            "📌 Выберите роли ниже:",
+            reply_markup=choose_role_keyboard(user.roles)
         )
         return
     task_id = int(cb.data.replace('make_offer:', ''))
@@ -363,3 +372,86 @@ async def apply_offer_handler(cb, db_session, user, bot):
                 f'<b>Договор подписан</b>: {offer.task.title}\n'
                 f'<b>Исполнитель:</b> {contract.freelancer.full_name} @{contract.freelancer.username}'
             )
+
+@r.message(filters.Command('restart'))
+async def show_all_waiting_freelancers(msg: types.Message, state: FSMContext, db_session: Session, user: Optional[User]) -> None:
+    """Выводим заказчику всех ожидающих исполнителей"""
+    try:
+        # Проверка зарегистрирован ли пользователь
+        if not user or not user.bio:
+            await state.set_state(Registration.role)
+            await msg.answer(
+                "Чтобы посмотреть ожидающих исолнителей, сначала зарегистрируйтесь.\n\n"
+                "Выберите базовую информацию о себе:",
+                reply_markup=choose_role_keyboard(user.roles)
+            )
+            return
+        
+        
+        # Проверка есть ли пользователь в бд
+        user_db = db_session.query(User).filter_by(id=user.id).first()
+        if not user_db:
+            await msg.answer("Пользователь не найден")
+            return 
+        
+        # Является ли пользователь заказчиком
+        if RoleType.CLIENT not in user_db.roles:
+            await msg.answer(f"Вы не являетесь заказчиком")
+            return 
+        
+        # Получение всех ожидающих ипсолнителей
+        contracts = db_session.query(Contract).filter_by(client_id=user_db.id, status=ContractStatusType.INSPECTED).all()
+
+        if not contracts:
+            await msg.answer(f"У вас нет ожидающих исполнителей")
+            return
+
+        # Формирование сообщений заказчику
+        for idx, contract in enumerate(contracts):
+            if idx % 5 == 0 and idx != 0:
+                asyncio.sleep(1) # что бы не было флуда обрабатываем пачками по 5
+
+            # Получение очков лояльности
+            loyalty_points = crud.get_latest_active_loyalty_points(
+                db_session, 
+                contract.freelancer_id,
+                client_id=contract.task.author_id 
+            )
+            points_text = f" + {loyalty_points.amount} баллов" if loyalty_points else ""        
+            
+            text_comment_freelancer = f"Комментарий исполнителя: {contract.comment_freelancer}" if contract.comment_freelancer else ""
+    
+            time_passed = format_timedelta(contract.updated_at)
+
+            # Отправка оформленного сообщения
+            await msg.answer(
+                f"<b>Задача выполнена</b>.\n\n"
+                f"<b>Название задачи</b>:  {escape(contract.task.title)}\n\n"
+                f"<b>Описание задачи</b>:  {escape(contract.task.description) if contract.task.description else ''}\n\n"
+                f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
+                f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
+                f"Согласованная сумма договора: {contract.budget} руб.{points_text}\n\n"
+                f'{text_comment_freelancer}\n\n'
+                f"Сдано от {time_passed}",
+                reply_markup=contract_customer_keyboard(contract)
+            )
+            
+    except Exception as e:
+        logging.error(f"Error in show_all_waiting_freelancers: {str(e)}")
+        await msg.answer("Произошла ошибка при обработке вашего запроса")
+
+def format_timedelta(updated_time):
+    """Формирование времени от которого сдана задача"""
+
+    delta = datetime.now() - updated_time
+
+    days = delta.days
+    seconds = delta.seconds 
+    hours = seconds // 3600
+    minutes = (seconds % 3600) // 60
+
+    date_part = updated_time.strftime("%d.%m.%Y")
+    time_passed = f"{days}д {hours}ч {minutes}м" 
+
+    return f"{date_part} ({time_passed})"
+

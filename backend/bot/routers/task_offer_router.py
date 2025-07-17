@@ -152,6 +152,15 @@ async def get_deadline(msg: types.Message, state, db_session, user):
 async def make_offer_lite_handler(cb, state, db_session, user):
 
     await state.clear()
+    
+    if not user or not user.bio:
+        await state.set_state(Registration.role)
+        await cb.message.answer(
+            "❗ Чтобы откликнуться на задачу, сначала зарегистрируйтесь.\n\n"
+            "📌 Выберите роли ниже:",
+            reply_markup=choose_role_keyboard(user.roles)
+        )
+        return
     task_id = int(cb.data.replace('lite_make_offer:', ''))
     offers = crud.get_offer_by_task_id(session=db_session, task_id=task_id)
     task = crud.get_task_by_id(session=db_session, task_id=task_id)

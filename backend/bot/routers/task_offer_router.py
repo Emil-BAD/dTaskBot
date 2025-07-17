@@ -382,7 +382,7 @@ async def show_all_waiting_freelancers(msg: types.Message, state: FSMContext, db
     """Выводим заказчику всех ожидающих исполнителей"""
     try:
         # Проверка зарегистрирован ли пользователь
-        if not user or not user.bio:
+        if not user:
             await state.set_state(Registration.role)
             await msg.answer(
                 "Чтобы посмотреть ожидающих исолнителей, сначала зарегистрируйтесь.\n\n"

@@ -61,13 +61,13 @@ class UtilsServices:
         )
 
         # Если таск из группы - возвращаем краткую информацию + компактные ссылки
-        if is_from_group:
-            return basic_info + (
-                f'\n<a href="{loader.URL}/offers?token={offer.task.author.token}&task_id={offer.task_id}">отклики задачи</a> / '
-                f'<a href="{loader.URL}/offers?token={offer.task.author.token}">все отклики</a> / '
-                f'<a href="{loader.URL}/tasks?token={offer.task.author.token}">все задачи</a> / '
-                f'<a href="{loader.URL}/docs">api</a>'
-            )
+        # if is_from_group:
+        #     return basic_info + (
+        #         f'\n<a href="{loader.URL}/offers?token={offer.task.author.token}&task_id={offer.task_id}">отклики задачи</a> / '
+        #         f'<a href="{loader.URL}/offers?token={offer.task.author.token}">все отклики</a> / '
+        #         f'<a href="{loader.URL}/tasks?token={offer.task.author.token}">все задачи</a> / '
+        #         f'<a href="{loader.URL}/docs">api</a>'
+        #     )
         
         # Для тасков из личных сообщений возвращаем полную информацию
         user_country = user.country if user.country else ''
@@ -141,6 +141,7 @@ class UtilsServices:
         avg_nps = round(sum_nps/cnt_nps, 1) if cnt_nps else 0
 
         # количество откликов
+
         responses_count = session.query(Offer).where(
             and_(
                 Offer.author_id == user.id

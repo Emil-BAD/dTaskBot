@@ -1,6 +1,6 @@
 from sqlalchemy import and_
 from db.crud import CommonCRUDOperations as crud
-from db.models import ContractStatusType, CountryType, Message, MessageContextType, MessageSourceType, Offer, PaymentType, JuridicalType
+from db.models import Contract, ContractStatusType, CountryType, Message, MessageContextType, MessageSourceType, Offer, PaymentType, JuridicalType
 from html import escape
 import loader
 
@@ -133,9 +133,7 @@ class UtilsServices:
             if contract.status == ContractStatusType.CANCELLED:
                 cnt_cancel_contracts += 1
 
-            # подписанные договора
-            elif contract.status == ContractStatusType.ATWORK or contract.status == ContractStatusType.INSPECTED:
-                contracts_with += f'{contract.client.full_name} -> @{contract.client.username} за {contract.budget}руб.\n' 
+            
 
 
         avg_nps = round(sum_nps/cnt_nps, 1) if cnt_nps else 0
@@ -148,13 +146,18 @@ class UtilsServices:
             )
         ).count()
 
+        contract_c = session.query(Contract).where(and_(Contract.task_id == offer.task.id,
+                                                  Contract.status != ContractStatusType.CANCELLED)).all()
 
+        for contract in contract_c:
+            contracts_with += f"{contract.freelancer.full_name} -> @{contract.freelancer.username} {contract.budget} руб.\n"
                 
+        t = "Нет подписаных договоров\n"
+        
         return basic_info + (
             f'<b>Описание задачи</b>: {escape(offer.description)}\n\n'
             f'<b>Фото</b>: {"есть" if profile_photo else "нет"}\n'
             f'<b>Локация</b>: {location}\n'
-            f'<b>Тип оплаты</b>: {payment_types or "Тип оплаты не указан"}\n'
             f'<b>Тип лица</b>: {juridical_type or "Тип лица не указан"}\n'
             f'<b>Количество договоров</b>: {crud.get_contract_count_by_user_id(session, user.id)}\n'
             f'<b>Количество откликов</b>: {crud.get_offer_count_by_user_id(session, user.id)}\n'
@@ -168,7 +171,7 @@ class UtilsServices:
             f'<b>Количество откликов прошлых</b>: {responses_count-1 if  responses_count-1 > -1 else 0}\n'
             f'<b>Количество откликов с учетом текущей</b>: {responses_count}\n'
             f'<b>Количество договоров всего</b>: {len(contracts)}\n'
-            f'<b>Уже подписаны договора с</b>: \n{"Нет подписаных договоров" if not len(contracts) else contracts_with}'
+            f'<b>Уже подписаны договора с</b>: \n{t if contracts_with == "" else contracts_with}'
             f'<b>Заказчик</b>: {offer.task.author.full_name} @{offer.task.author.username}\n'
             f'<b>Согласованная сумма договора</b>: {offer.budget} руб.\n'
             f'Дата регистрации: {user.created_at.strftime("%d.%m.%Y")}\n\n'

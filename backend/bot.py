@@ -26,7 +26,8 @@ from bot.middlewares.is_registration_check_middleware import IsRegistrationCheck
 from bot.middlewares.rating_middleware_block_handlers import RatingCheckMiddleware
 from bot.middlewares.user_registration_middleware import UserRegistrationMiddleware
 from bot.middlewares.db_middleware import DatabaseMiddleware
-
+from db.schedulers import job_auto_archiving_task
+from bot.services.auto_archiving import archive_task
 
 logging.basicConfig(**LOGGING)
 
@@ -71,6 +72,8 @@ async def main():
     await service_manager.load_scheduler_jobs()
     await service_manager.load_cron_jobs()
     await service_manager.start_scheduler()
+    await archive_task(bot)
+    job_auto_archiving_task(bot)
     dp.message.outer_middleware(IsRegistrationCheckMiddleware())
     dp.message.outer_middleware(DefaultMiddleware())
     dp.callback_query.outer_middleware(DefaultMiddleware())

@@ -26,6 +26,8 @@ from db.models import (Contract, ContractStatusType, CountryType,
                        MessageSourceType, MessageType, OfferStatusType,
                        PaymentType, RoleType, Task, TaskStatusType, User)
 from sqlalchemy.orm import Session
+from bot.services.auto_archiving import unarchive_task
+
 
 user_services = service_manager.get_user_services()
 deadline_services = service_manager.get_deadline_services()
@@ -376,6 +378,18 @@ async def apply_offer_handler(cb, db_session, user, bot):
                 f'<b>Договор подписан</b>: {offer.task.title}\n'
                 f'<b>Исполнитель:</b> {contract.freelancer.full_name} @{contract.freelancer.username}'
             )
+
+
+@r.callback_query(F.data.startswith('return_task:'))
+async def return_task_to_cloud(cb, db_session):
+    task_id = cb.data.split(':')[1]
+    unarchive_task(
+        session=db_session,
+        task_id=int(task_id))
+    await cb.answer()
+    await cb.message.delete_reply_markup()
+    await cb.message.edit_text("Задача возвращена в облако.\nИсполнитель сброшен")
+
 
 @r.message(filters.Command('restart'))
 async def show_all_waiting_freelancers(msg: types.Message, state: FSMContext, db_session: Session, user: Optional[User]) -> None:

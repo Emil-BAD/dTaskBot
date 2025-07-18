@@ -1,5 +1,6 @@
+from sqlalchemy import and_
 from db.crud import CommonCRUDOperations as crud
-from db.models import CountryType, PaymentType, JuridicalType
+from db.models import ContractStatusType, CountryType, Message, MessageContextType, MessageSourceType, Offer, PaymentType, JuridicalType
 from html import escape
 import loader
 
@@ -97,6 +98,57 @@ class UtilsServices:
 
         ).strip(', ')
 
+        contracts = crud.get_contracts_by_user_id(session, user.id)
+
+        last_nps = 0
+        sum_nps = 0
+        cnt_nps = 0
+
+        cnt_contracts = 0
+        cnt_miss_contracts = 0
+
+        cnt_cancel_contracts = 0
+
+
+        contracts_with = ""
+        # Находим последнюю оценку
+        for contract in reversed(contracts):
+            if contract.evaluate is not None:
+                last_nps = contract.evaluate
+                break
+        
+        # Вычисляем среднюю оценку
+        for contract in contracts:
+            if contract.evaluate is not None:
+                sum_nps += contract.evaluate
+                cnt_nps += 1
+                
+            # Соравны сроки и зданы в срок    
+            if not contract.miss_deadline and contract.status == ContractStatusType.COMPLETED:
+                cnt_contracts += 1
+            elif contract.miss_deadline:
+                cnt_miss_contracts += 1
+            
+            # отменено после оффера
+            if contract.status == ContractStatusType.CANCELLED:
+                cnt_cancel_contracts += 1
+
+            # подписанные договора
+            elif contract.status == ContractStatusType.ATWORK or contract.status == ContractStatusType.INSPECTED:
+                contracts_with += f'{contract.client.full_name} -> @{contract.client.username} за {contract.budget}руб.\n' 
+
+
+        avg_nps = round(sum_nps/cnt_nps, 1) if cnt_nps else 0
+
+        # количество откликов
+        responses_count = session.query(Offer).where(
+            and_(
+                Offer.author_id == user.id
+            )
+        ).count()
+
+
+                
         return basic_info + (
             f'<b>Описание задачи</b>: {escape(offer.description)}\n\n'
             f'<b>Фото</b>: {"есть" if profile_photo else "нет"}\n'
@@ -107,6 +159,17 @@ class UtilsServices:
             f'<b>Количество откликов</b>: {crud.get_offer_count_by_user_id(session, user.id)}\n'
             f'<b>Сделал задач для вас</b>: {crud.get_contract_count_by_user_and_client(session, user.id, offer.task.author_id)}\n'
             f'<b>Сделал задач для вас на сумму</b>: {crud.get_contract_sum_by_user_and_client(session, user.id, offer.task.author_id)}\n\n'
+            f'<b>Последний NPS текущего откликнувшегося</b>: {last_nps}\n'
+            f'<b>Средний NPS текущего откликнувшегося</b>: {avg_nps}\n'
+            f'<b>Сдано задач в срок</b>: {cnt_contracts}\n'
+            f'<b>Порваны дедлайны на задачах</b>: {cnt_miss_contracts}\n'
+            f'<b>Отказ от задач после получения оффера</b>: {cnt_cancel_contracts}\n\n'
+            f'<b>Количество откликов прошлых</b>: {responses_count-1 if  responses_count-1 > -1 else 0}\n'
+            f'<b>Количество откликов с учетом текущей</b>: {responses_count}\n'
+            f'<b>Количество договоров всего</b>: {len(contracts)}\n'
+            f'<b>Уже подписаны договора с</b>: \n{"Нет подписаных договоров" if not len(contracts) else contracts_with}'
+            f'<b>Заказчик</b>: {offer.task.author.full_name} @{offer.task.author.username}\n'
+            f'<b>Согласованная сумма договора</b>: {offer.budget} руб.\n'
             f'Дата регистрации: {user.created_at.strftime("%d.%m.%Y")}\n\n'
             f'Статистика:\n{offer.task.emoji_status}\n\n'
             f'Отклики по данной задаче: {loader.URL}/offers?token={offer.task.author.token}&task_id={offer.task_id}\n\n'

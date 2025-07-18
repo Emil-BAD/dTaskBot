@@ -87,6 +87,7 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
     contract_id = int(cb.data.split(':')[1])
     status = cb.data.split(':')[2]
     contract = crud.get_contract_by_id(session=db_session, contract_id=contract_id)
+    task = crud.get_task_by_id(session=db_session, task_id=contract.task_id)
     await state.update_data(contract_id=contract_id)
 
     text_comment_freelancer = f"Комментарий исполнителя: {contract.comment_freelancer}" if contract.comment_freelancer else ""
@@ -172,7 +173,13 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
 
         contract.status = ContractStatusType.CANCELLED
         contract.cancelled_by_freelancer = True
-
+        all_contracts_by_task_id = crud.get_contracts_by_taks_id(session=db_session, task_id=task.id)
+        if all_contracts_by_task_id:
+            states = []
+            for contract in all_contracts_by_task_id:
+                states.append(contract.status)
+            if not set(states).__contains__("ATWORK"):
+                task.status = TaskStatusType.ACCEPTSOFFERS
         try:
             await scheduler_services.remove_job(contract_id=contract_id)
         except Exception as e:

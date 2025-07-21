@@ -158,6 +158,7 @@ class UtilsServices:
             f'<b>Описание задачи</b>: {escape(offer.description)}\n\n'
             f'<b>Фото</b>: {"есть" if profile_photo else "нет"}\n'
             f'<b>Локация</b>: {location}\n'
+            f'<b>Тип оплаты</b>: {payment_types or "Тип оплаты не указан"}\n'
             f'<b>Тип лица</b>: {juridical_type or "Тип лица не указан"}\n'
             f'<b>Количество договоров</b>: {crud.get_contract_count_by_user_id(session, user.id)}\n'
             f'<b>Количество откликов</b>: {crud.get_offer_count_by_user_id(session, user.id)}\n'

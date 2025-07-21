@@ -346,6 +346,7 @@ async def customer_contract_callback(cb: types.CallbackQuery, db_session: Sessio
             db_session.commit()
 
         if status == 'return':
+            contract.status = ContractStatusType.ATWORK
             contract.task.status = TaskStatusType.ATWORK
             db_session.commit()
 

@@ -115,11 +115,15 @@ class DeadlineServices:
             # Параметры рабочего времени
             start_time = time(9, 0)  # 9:00 утра
             end_time = time(22, 0)  # 22:00 вечера
-            # Если текущее время в пределах рабочего времени, отправляем уведомление
+            # Если текущее время в пределах рабочего времени, отпр                                     авляем уведомление
             if start_time <= now.time() <= end_time:
 
                 deadline_time = self.utils_services.time_until(time_left)
 
+                # Проверяем что контракт в статусе работы
+                if contract is None or contract.status != ContractStatusType.ATWORK: 
+                    return
+                
                 # Удаление старого сообщения
                 if job.last_message_id:
                     try:

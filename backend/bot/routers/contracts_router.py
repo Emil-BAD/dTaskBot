@@ -276,15 +276,27 @@ async def customer_contract_callback(cb: types.CallbackQuery, db_session: Sessio
         await state.update_data(contract_id=contract_id)
 
         if status == 'loyalty':
+            contract.status = ContractStatusType.COMPLETED
+            contract.task.status = TaskStatusType.COMPLETED
+            contract.work_stopped_at = datetime.now()
+
             try:
-                await state.set_state(LoyaltyStates.waiting_for_amount)
+                await scheduler_services.remove_job(contract_id=contract_id)
+            except Exception as e:
+                print(f'Не удалось удалить джоб {e}')
+
+            db_session.commit()
+
+            try:
+                await state.set_state(ContractStates.work_evaluate)
                 await state.update_data(
+                    loyalty_mode=True,
+                    contract_id=contract.id,
                     work_started_at=contract.work_started_at,
                     deadline_at=contract.deadline_at
                 )
-                await cb.message.edit_text(
-                    "Пожалуйста, пришлите сумму баллов, которую нужно начислить на счет исполнителя."
-                )
+                await cb.message.delete()
+                await cb.message.answer('Оцените работу от 0 до 10')
             except Exception as e:
                 await cb.message.answer(
                     "Пожалуйста, пришлите сумму баллов, которую нужно начислить на счет исполнителя."
@@ -413,31 +425,23 @@ async def contract_work_evaluate(msg, state: FSMContext, db_session: Session):
     """Стэйт получения оценки и отправки ответа исполнителю"""
 
     try:
-        if 10 >= int(msg.text) >= 0:
-            await state.update_data(evaluate=int(msg.text))
+        evaluate = int(msg.text)
+        if not (0 <= evaluate <= 10):
+            raise ValueError
+        
     except ValueError:
         return await msg.answer(
             'Неправильный формат. Число должно быть ЦЕЛЫМ, БЕЗ ПРОБЕЛОВ, ЗАПЯТЫХ И ТОЧЕК, от 0 до 10'
         )
 
     data = await state.get_data()
-
     contract_id = data.get('contract_id')
-    evaluate = data.get("evaluate")
-    contract = crud.get_contract_by_id(session=db_session, contract_id=contract_id)
+    loyalty_mode = data.get("loyalty_mode", False)
 
-    await msg.answer('Результат отправлен исполнителю.')
-    await msg.bot.send_message(
-        chat_id=contract.freelancer.telegram_id,
-        text=
-        f"<b>Заказчик принял задачу</b>.\n\n"
-        f"<b>Название задачи</b>:  {escape(contract.task.title)}\n\n"
-        f"<b>Описание задачи</b>:  {escape(contract.task.description) if contract.task.description else ''}\n\n"
-        f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
-        f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
-        f"Согласованная сумма договора: {contract.budget} руб.\n\n"
-        f"Комментарий исполнителя: {contract.comment_freelancer if contract.comment_freelancer else 'Нет'}",
-    )
+    contract = crud.get_contract_by_id(session=db_session, contract_id=contract_id)
+    contract.evaluate = evaluate
+    db_session.commit()
+
     await RatingService.user_rating_change(
         session=db_session,
         users_id=contract.freelancer_id,
@@ -446,12 +450,25 @@ async def contract_work_evaluate(msg, state: FSMContext, db_session: Session):
         comment=FINISH_WORK_RATING_INCREASE_COMMENT
 
     )
-
-
-    contract.evaluate = evaluate
-
-    db_session.commit()
-    await state.clear()
+    
+    if loyalty_mode:
+        await state.set_state(LoyaltyStates.waiting_for_amount)
+        await msg.answer("Введите бонусные баллы")
+    else:
+        await msg.answer('Результат отправлен исполнителю.')
+        await msg.bot.send_message(
+            chat_id=contract.freelancer.telegram_id,
+            text=
+            f"<b>Заказчик принял задачу</b>.\n\n"
+            f"<b>Название задачи</b>:  {escape(contract.task.title)}\n\n"
+            f"<b>Описание задачи</b>:  {escape(contract.task.description) if contract.task.description else ''}\n\n"
+            f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
+            f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
+            f"Согласованная сумма договора: {contract.budget} руб.\n\n"
+            f"Комментарий исполнителя: {contract.comment_freelancer if contract.comment_freelancer else 'Нет'}",
+        )
+    
+        await state.clear()
 
 
 @r.message(ContractStates.contract_return_comment)

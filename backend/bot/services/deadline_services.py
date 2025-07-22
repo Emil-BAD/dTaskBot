@@ -115,7 +115,7 @@ class DeadlineServices:
             # Параметры рабочего времени
             start_time = time(9, 0)  # 9:00 утра
             end_time = time(22, 0)  # 22:00 вечера
-            # Если текущее время в пределах рабочего времени, отпр                                     авляем уведомление
+            # Если текущее время в пределах рабочего времени, отправляем уведомление
             if start_time <= now.time() <= end_time:
 
                 deadline_time = self.utils_services.time_until(time_left)

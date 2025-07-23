@@ -228,7 +228,7 @@ async def executor_contract_handle_comment(msg, state, db_session):
 
 # Новые обработчики для разблокировки
 @r.callback_query(F.data.startswith('unban_event:'))
-async def handle_unban_event(cb: types.CallbackQuery, db_session: Session):
+async def handle_unban_event(cb: types.CallbackQuery, db_session: Session, state: FSMContext):
     data = cb.data.split(':')
     user_id = int(data[1])
     action = data[2]
@@ -240,6 +240,21 @@ async def handle_unban_event(cb: types.CallbackQuery, db_session: Session):
     elif action == "skip":
         await cb.message.edit_text("⏩ Действие пропущено")
         await cb.answer()
+
+    data = await state.get_data()
+    loyalty_mode = data.get('loyalty_mode', False)
+    contract_id = data.get('contract_id')
+    work_started_at = data.get('work_started_at')
+    deadline_at = data.get('deadline_at')
+    
+    await state.set_state(ContractStates.work_evaluate)
+    await state.update_data(
+                    loyalty_mode=loyalty_mode,
+                    contract_id=contract_id,
+                    work_started_at=work_started_at,
+                    deadline_at=deadline_at
+                )
+    await cb.message.answer("Введите оценку от 0 до 10")
     
     db_session.commit()
 
@@ -338,8 +353,13 @@ async def customer_contract_callback(cb: types.CallbackQuery, db_session: Sessio
                 )
                 await state.update_data(
                     user_id=contract.freelancer.id,
-                    msg_id=msg.message_id
+                    msg_id=msg.message_id,
+                    loyalty_mode=False,
+                    contract_id=contract.id,
+                    work_started_at=contract.work_started_at,
+                    deadline_at=contract.deadline_at
                 )
+                
                 await state.set_state(UnbanState.unban_or_not)
             else:
                 await cb.message.answer('Оцените работу от 0 до 10')
@@ -413,12 +433,12 @@ async def handle_unban_decision(msg: types.Message, state: FSMContext, db_sessio
     if msg.text == "Разблокировать":
         await user_services.unban_user(user_id)
         await msg.answer("✅ Пользователь успешно разблокирован")
+        
     else:
         await msg.answer("⏩ Действие пропущено")
 
-    # Очистка состояния
     await msg.bot.delete_message(chat_id=msg.chat.id, message_id=data['msg_id'])
-    await state.clear()
+    
 
 @r.message(ContractStates.work_evaluate)
 async def contract_work_evaluate(msg, state: FSMContext, db_session: Session):

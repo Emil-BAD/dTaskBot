@@ -441,8 +441,9 @@ async def handle_unban_decision(msg: types.Message, state: FSMContext, db_sessio
     else:
         await msg.answer("⏩ Действие пропущено")
 
+    # Очистка состояния
     await msg.bot.delete_message(chat_id=msg.chat.id, message_id=data['msg_id'])
-    
+    await state.clear()
 
 @r.message(ContractStates.work_evaluate)
 async def contract_work_evaluate(msg, state: FSMContext, db_session: Session):

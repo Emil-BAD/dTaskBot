@@ -99,8 +99,12 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
                 "Задача уже сдана.")
             return
         if not contract.comment_freelancer or contract.comment_freelancer == "false":
-            await cb.message.answer(
+            msg = await cb.message.answer(
                 "Приложите обязательный комментарий.")
+            await state.set_state(ContractComment.comment)
+            await state.update_data(comment_msg_to_delete=msg.message_id,
+                                    contract_id=contract.id)
+            await cb.message.delete()
             return
         loyalty_points = crud.get_latest_active_loyalty_points(
             db_session, 

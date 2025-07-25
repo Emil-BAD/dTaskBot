@@ -20,7 +20,7 @@ send_message() {
 }
 
 echo "Creating backup of $POSTGRES_DATABASE database..."
-pg_dump --format=custom \
+pg_dump --format=plain \
         -h $POSTGRES_HOST \
         -p $POSTGRES_PORT \
         -U $POSTGRES_USER \
@@ -60,25 +60,35 @@ send_message "<b>🛡️ Backup database #${POSTGRES_DATABASE} in project #${PRO
 
 if [ -n "$BACKUP_KEEP_DAYS" ]; then
   echo "Cleaning up old backups..."
-
-  backups=$(aws $aws_args s3api list-objects \
+  # Получаем список всех бэкапов
+  backups_json=$(aws $aws_args s3api list-objects \
     --bucket "${S3_BUCKET}" \
     --prefix "${S3_PREFIX}" \
     --query "Contents[?ends_with(Key, '.sql') || ends_with(Key, '.sql.gpg')].{Key: Key, LastModified: LastModified}" \
     --output json)
 
-  echo "$backups" | jq -r '.[] | "\(.Key) \(.LastModified)"' | while read -r key last_modified; do
-    backup_date=$(date -d "$last_modified" +"%Y-%m-%d")
-    backup_time=$(date -d "$last_modified" +"%H:%M:%S")
+  mapfile -t keep_keys < <(echo "$backups_json" | jq -r '.[] | "\(.Key) \(.LastModified)"' | \
+    awk '{split($2, a, "T"); print a[1], $1, $2}' | \
+    sort -k1,1 -k3,3 | \
+    awk '{day=$1; key=$2; time=$3; if (time > times[day] || !(day in times)) { times[day]=time; keys[day]=key } } END { for (d in keys) print keys[d] }')
 
+  echo "$backups_json" | jq -r '.[] | "\(.Key) \(.LastModified)"' | while read -r key last_modified; do
+    backup_date=$(date -d "$last_modified" +"%Y-%m-%d")
+    keep=false
+    for keep_key in "${keep_keys[@]}"; do
+      if [[ "$key" == "$keep_key" ]]; then
+        keep=true
+        break
+      fi
+    done
     if [[ "$backup_date" < "$cutoff" ]]; then
       echo "Deleting backup (older than $BACKUP_KEEP_DAYS days): $key"
       aws $aws_args s3 rm "s3://${S3_BUCKET}/${key}"
-    elif [ "$backup_date" != "$today" ] && [ "$backup_time" != "23:00:00" ]; then
+    elif [ "$keep" = false ] && [ "$backup_date" != "$today" ]; then
       echo "Deleting old backup: $key"
       aws $aws_args s3 rm "s3://${S3_BUCKET}/${key}"
     else
-      echo "Keeping backup: $key (Date: $backup_date, Time: $backup_time)"
+      echo "Keeping backup: $key (Date: $backup_date)"
     fi
   done
 

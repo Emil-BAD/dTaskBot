@@ -231,6 +231,7 @@ async def confirm_task_handler(cb, state, db_session, user, bot):
             'Ваша задача сброшена. Создать заново: /newtask',
             reply_markup=None
         )
+        await state.clear()
 
 
 

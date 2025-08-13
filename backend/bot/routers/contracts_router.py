@@ -17,9 +17,7 @@ from db.crud import CommonCRUDOperations as crud
 from db.models import User, ContractStatusType, RaitingChangeDirection, TaskStatusType
 from bot.constants.rating import (
     FINISH_WORK_RATING_INCREASE,
-    FINISH_WORK_RATING_INCREASE_COMMENT,
-    CANCELTASK_RATING_DECREASE,
-    CANCELTASK_RATING_DECREASE_COMMENT
+    FINISH_WORK_RATING_INCREASE_COMMENT
 )
 from bot.services.rating_services import RatingService
 from bot.services.services_manager import service_manager
@@ -179,7 +177,7 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
 
         contract.status = ContractStatusType.CANCELLED
         contract.cancelled_by_freelancer = True
-        all_contracts_by_task_id = crud.get_contracts_by_task_id(session=db_session, task_id=task.id)
+        all_contracts_by_task_id = crud.get_contracts_by_taks_id(session=db_session, task_id=task.id)
         if all_contracts_by_task_id:
             states = []
             for contract in all_contracts_by_task_id:
@@ -190,14 +188,6 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
             await scheduler_services.remove_job(contract_id=contract_id)
         except Exception as e:
             print(f'Не удалось удалить джоб {e}')
-
-        await RatingService.user_rating_change(
-            session=db_session,
-            users_id=contract.client_id,
-            change_direction=RaitingChangeDirection.MINUS,
-            score=CANCELTASK_RATING_DECREASE,
-            comment=CANCELTASK_RATING_DECREASE_COMMENT
-        )
 
         db_session.commit()
 

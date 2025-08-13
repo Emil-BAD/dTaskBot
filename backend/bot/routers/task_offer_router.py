@@ -197,20 +197,11 @@ async def make_offer_lite_handler(cb, state, db_session, user):
             profile_photo=pfp,
             is_private_chat=True
         )
-
-        if not task.all_auto_responses:
-
-            await bot.send_message(
-                offer.task.author.telegram_id,
-                reply_msg,
-                reply_markup=task_offer_keyboard_for_author(offer),
-            )
-        
-        else:
-            return await cb.message.answer('Ваш отклик будет принят автоматически.',
-                             reply_markup=task_offer_keyboard_for_freelancer(offer))
-
-
+        await bot.send_message(
+            offer.task.author.telegram_id,
+            reply_msg,
+            reply_markup=task_offer_keyboard_for_author(offer),
+        )
 
         await bot.send_message(user.telegram_id, 'Ваш отклик успешно отправлен.')
         await state.clear()

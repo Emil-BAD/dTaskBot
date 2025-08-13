@@ -709,8 +709,6 @@ class UserSegment(Base):
     claimed_tasks = Column(Integer, default=0)
     completed_tasks = Column(Integer, default=0)
     fromme = Column(Boolean, default=False, nullable=False)
-    created_at = Column(DateTime, default=datetime.now, server_default=func.now())
-    updated_at = Column(DateTime, onupdate=datetime.now, server_onupdate=func.now())
 
 class LoyaltyPoints(Base):
     """

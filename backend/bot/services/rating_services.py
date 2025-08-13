@@ -49,11 +49,8 @@ class RatingService:
         if user_rating.score > 0 and change_direction == RaitingChangeDirection.MINUS:
             user_rating.score = (
                         user_rating.score - score) if user_rating.score > score else 0
-        else:
-            return
-        if change_direction == RaitingChangeDirection.PLUS:
+        elif change_direction == RaitingChangeDirection.PLUS:
             user_rating.score += Decimal(score)
-        
         session.add(RatingHistory(
             user_id=users_id,
             change_direction=change_direction,

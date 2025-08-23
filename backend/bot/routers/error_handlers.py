@@ -4,7 +4,7 @@ from aiogram.filters import ExceptionTypeFilter
 from aiogram.types import ErrorEvent, Message
 
 from db.database import SessionLocal
-from db.models import User
+from db.models import User, RatingHistory, RaitingChangeDirection
 
 r = Router()
 

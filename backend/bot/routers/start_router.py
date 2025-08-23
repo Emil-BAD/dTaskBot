@@ -20,6 +20,7 @@ from bot.routers.subscribe_router import set_subscription
 from db.models import *
 from db.crud import CommonCRUDOperations as crud
 
+from bot.services.services_manager import service_manager
 
 r = Router(name='start_router')
 
@@ -128,6 +129,10 @@ async def start_handler(msg: types.Message, state: FSMContext, db_session: Sessi
     Приветствие и запрос телефона номера для регистрации. Если юзер уже в системе, просто главное меню.
     Если юзер в системе, но не заполнил свои данные (is_registered = False), предлагаем заполнить.
     """
+
+    if user.telegram_id < 0:
+        return await msg.answer('Главное меню')
+
     if msg.text == '/start continue':
         if user or not user.is_registered:
             return await continue_registration(msg=msg, state=state, user=user)
@@ -388,7 +393,7 @@ async def new_user_notification(bot, user):
         logging.error(f"Critical error in new_user_notification: {e}")
 
 @r.callback_query(Registration.notifications)
-async def get_notifications(cb, state, db_session, user):
+async def get_notifications(cb, state, db_session, user, service_manager):
     """Получение типов уведомлений (такой же множественный выбор как при выборе ролей и оплат).
     Последний этап регистрации после которого уже функционал бота"""
     if cb.data == 'next':
@@ -424,6 +429,9 @@ async def get_notifications(cb, state, db_session, user):
 
                 )
                 await cb.bot.send_message(cb.from_user.id, 'Вам начислено 10 баллов за регистрацию.\n', reply_markup=info_rating_keyboard())
+            
+            await service_manager.rating_services.add_weekly_rating_tasks(user.id)
+
             if user.reff_telegram_id:
                 ref = db_session.query(User).where(User.telegram_id == user.reff_telegram_id).first()
                 if ref:
@@ -639,3 +647,47 @@ async def sort_performers(callback: types.CallbackQuery, state: FSMContext):
 
     await callback.answer()
 
+
+# This is test command for test notifications
+# @r.message(Command("testallnotif"))
+# async def test_all_notifications(message: Message, user: User):
+#     """Тест всех уведомлений разом с интервалом в 2 секунды"""
+#     now = datetime.now()
+    
+#     # Создаем задачи для всех типов уведомлений
+#     notifications = [
+#         ("first_weekly_rating_advance_notification", "Первое уведомление (через 2 сек)"),
+#         ("second_weekly_rating_advance_notification", "Второе уведомление (через 4 сек)"),
+#         ("third_weekly_rating_advance_notification", "Третье уведомление (через 6 сек)"),
+#         ("fourth_weekly_rating_advance_notification", "Четвертое уведомление (через 8 сек)"),
+#         ("fifth_weekly_rating_advance_notification", "Пятое уведомление (через 10 сек)"),
+#         ("sixth_weekly_rating_advance_notification", "Шестое уведомление (через 12 сек)"),
+#         ("rating_weekly_update", "Уведмоление о списании (через 14 сек)"),
+#     ]
+    
+#     for i, (method_name, description) in enumerate(notifications, 1):
+#         test_time = now + timedelta(seconds=i * 2)
+        
+#         # Получаем метод по имени
+#         method = getattr(service_manager.rating_services, method_name)
+        
+#         await service_manager.scheduler_services.add_job(
+#             user.id,
+#             description,
+#             test_time,
+#             method,
+#             f"test_{method_name}",
+#         )
+    
+#     await message.answer(
+#         "✅ Все тестовые уведомления созданы!\n\n"
+#         "📅 Расписание:\n"
+#         "• Через 2 сек - Первое уведомление\n"
+#         "• Через 4 сек - Второе уведомление\n"  
+#         "• Через 6 сек - Третье уведомление\n"
+#         "• Через 8 сек - Четвертое уведомление\n"
+#         "• Через 10 сек - Пятое уведомление\n"
+#         "• Через 12 сек - Шестое уведомление\n"
+#         "• Через 14 сек - Еженедельное списание\n\n"
+#         "Ждите сообщения! ✅"
+#     )

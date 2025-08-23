@@ -17,7 +17,9 @@ from db.crud import CommonCRUDOperations as crud
 from db.models import User, ContractStatusType, RaitingChangeDirection, TaskStatusType
 from bot.constants.rating import (
     FINISH_WORK_RATING_INCREASE,
-    FINISH_WORK_RATING_INCREASE_COMMENT
+    FINISH_WORK_RATING_INCREASE_COMMENT,
+    CANCELTASK_RATING_DECREASE,
+    CANCELTASK_RATING_DECREASE_COMMENT
 )
 from bot.services.rating_services import RatingService
 from bot.services.services_manager import service_manager
@@ -80,7 +82,7 @@ async def active_contract(msg: types.Message, db_session: Session, user: User):
 
 
 @r.callback_query(F.data.startswith('executor_contract_event:'))
-async def executor_contract_callback(cb: types.CallbackQuery, db_session: Session, user: User, state):
+async def executor_contract_callback(cb: types.CallbackQuery, db_session: Session, user: User, state, service_manager):
     """
     Коллбэк хэндлер исполнителя, сдать контракт заказчику или отказаться от контракта.
     """
@@ -123,6 +125,9 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
             f"Согласованная сумма договора: {contract.budget} руб.{points_text}\n\n"
             f'{text_comment_freelancer}',
         )
+
+        await service_manager.rating_services.update_rating_weekly_tasks(user.id)
+
         contract.status = ContractStatusType.INSPECTED
         db_session.commit()
         # Сообщение заказчику
@@ -177,7 +182,18 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
 
         contract.status = ContractStatusType.CANCELLED
         contract.cancelled_by_freelancer = True
-        all_contracts_by_task_id = crud.get_contracts_by_taks_id(session=db_session, task_id=task.id)
+
+        await service_manager.rating_sevices.update_rating_weekly_tasks()
+
+        all_contracts_by_task_id = crud.get_contracts_by_task_id(session=db_session, task_id=task.id)
+        await RatingService.user_rating_change(
+            session=db_session,
+            users_id=contract.freelancer.id,
+            change_direction=RaitingChangeDirection.MINUS,
+            score=CANCELTASK_RATING_DECREASE,
+            comment=CANCELTASK_RATING_DECREASE_COMMENT
+        )
+
         if all_contracts_by_task_id:
             states = []
             for contract in all_contracts_by_task_id:
@@ -272,7 +288,7 @@ async def handle_myblocks_unban_event(call: types.CallbackQuery, db_session: Ses
 
 
 @r.callback_query(F.data.startswith('customer_contract_event:'))
-async def customer_contract_callback(cb: types.CallbackQuery, db_session: Session, state: FSMContext):
+async def customer_contract_callback(cb: types.CallbackQuery, db_session: Session, state: FSMContext, user, service_manager):
     """
     Коллбэк хэндлер заказчика
     """
@@ -341,12 +357,14 @@ async def customer_contract_callback(cb: types.CallbackQuery, db_session: Sessio
 
             await RatingService.user_rating_change(
                 session=db_session,
-                users_id=contract.client_id,
+                users_id=contract.freelancer_id,
                 change_direction=RaitingChangeDirection.PLUS,
                 score=FINISH_WORK_RATING_INCREASE,
                 comment=FINISH_WORK_RATING_INCREASE_COMMENT
 
             )
+
+            await service_manager.rating_services.update_rating_weekly_tasks(user.id)
 
             user_data = crud.get_user_by_id(session=db_session, user_id=contract.freelancer_id)
             if user_data.is_blocked:
@@ -397,6 +415,8 @@ async def customer_contract_callback(cb: types.CallbackQuery, db_session: Sessio
                 f"Комментарий исполнителя: {contract.comment_freelancer if contract.comment_freelancer else 'Нет'}",
                 reply_markup=contract_customer_comment_keyboard(contract),
             )
+
+            await service_manager.rating_services.update_rating_weekly_tasks(user.id)
 
         if status == 'comment':
             await cb.message.delete()
@@ -467,14 +487,6 @@ async def contract_work_evaluate(msg, state: FSMContext, db_session: Session):
     contract.evaluate = evaluate
     db_session.commit()
 
-    await RatingService.user_rating_change(
-        session=db_session,
-        users_id=contract.freelancer_id,
-        change_direction=RaitingChangeDirection.PLUS,
-        score=FINISH_WORK_RATING_INCREASE,
-        comment=FINISH_WORK_RATING_INCREASE_COMMENT
-
-    )
     
     if loyalty_mode:
         await state.set_state(LoyaltyStates.waiting_for_amount)

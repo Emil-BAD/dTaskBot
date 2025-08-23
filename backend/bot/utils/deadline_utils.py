@@ -43,4 +43,7 @@ def deadline_message_validate(msg: str) -> str | None:
 
 def deadline_converted_output(hours: int) -> str:
     """Переводим общее количество часов в формат 'дни часы'"""
-    return f"{hours//24}д {hours%24}ч"
+    try:
+        return f"{hours//24}д {hours%24}ч"
+    except TypeError:
+        return f"0д 0ч"

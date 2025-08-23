@@ -197,11 +197,16 @@ async def make_offer_lite_handler(cb, state, db_session, user):
             profile_photo=pfp,
             is_private_chat=True
         )
-        await bot.send_message(
-            offer.task.author.telegram_id,
-            reply_msg,
-            reply_markup=task_offer_keyboard_for_author(offer),
-        )
+        if not task.all_auto_responses:
+            await bot.send_message(
+                offer.task.author.telegram_id,
+                reply_msg,
+                reply_markup=task_offer_keyboard_for_author(offer),
+            )
+        else:
+            return await cb.message.answer('Ваш отклик будет принят автоматически.',
+                             reply_markup=task_offer_keyboard_for_freelancer(offer))
+
 
         await bot.send_message(user.telegram_id, 'Ваш отклик успешно отправлен.')
         await state.clear()
@@ -259,7 +264,7 @@ async def get_budget(msg, state, db_session, bot):
 
 
 @r.callback_query(F.data.startswith('finish_apply_offer:'))
-async def apply_offer_handler(cb, db_session, user, bot):
+async def apply_offer_handler(cb, db_session, user, bot, service_manager):
     offer_id = int(cb.data.split(':')[1])
     status = cb.data.split(':')[2]
     if status == "apply" or status == "fast":
@@ -312,6 +317,9 @@ async def apply_offer_handler(cb, db_session, user, bot):
 
         if offer.task.number_of_reminders and offer.task.number_of_reminders > 0:
             await deadline_services.set_deadline_notification(contract_id=contract.id, task_id= offer.task.id, task_name='notification', method_name='deadline_notification_message')
+
+        await service_manager.rating_services.remove_weekly_rating_tasks(user.id)
+        await service_manager.rating_services.remove_weekly_rating_tasks(contract.freelancer.id)
 
         if status == "fast":
                 await bot.edit_message_reply_markup(

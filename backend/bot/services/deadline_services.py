@@ -24,10 +24,11 @@ from sqlalchemy import and_
 
 
 class DeadlineServices:
-    def __init__(self, user_services: UserServices, scheduler_services: SchedulerServices, utils_services: UtilsServices):
+    def __init__(self, user_services: UserServices, scheduler_services: SchedulerServices, utils_services: UtilsServices, rating_services: RatingService):
         self.user_services = user_services
         self.scheduler_services = scheduler_services
         self.utils_services = utils_services
+        self.rating_services = rating_services
         self.bot = loader.bot
         self.moscow_tz = pytz.timezone("Europe/Moscow")
         self.crud = CommonCRUDOperations()
@@ -60,6 +61,8 @@ class DeadlineServices:
                     session.commit()
                 except Exception as e:
                     print(f'Не удалось удалить джоб {e}')
+            await self.rating_services.update_rating_weekly_tasks(contract.freelancer_id)
+            await self.rating_services.update_rating_weekly_tasks(contract.client_id)
 
     async def set_deadline_notification(self, contract_id: int, task_id: int, task_name: str, method_name: str):
         with SessionLocal() as session:

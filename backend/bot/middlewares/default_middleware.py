@@ -7,6 +7,8 @@ from aiogram.types import Message, CallbackQuery
 from db.database import SessionLocal
 from db.models import User
 
+from bot.services.services_manager import service_manager
+
 
 class DefaultMiddleware(BaseMiddleware):
     """
@@ -37,6 +39,7 @@ class DefaultMiddleware(BaseMiddleware):
             # Передаём данные в хендлер
             data['db_session'] = session
             data['user'] = user
+            data['service_manager'] = service_manager
 
             logging.debug(f"Middleware передаёт управление хендлеру (user={user})")
             return await handler(event, data)

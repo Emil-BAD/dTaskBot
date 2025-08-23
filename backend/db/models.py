@@ -709,7 +709,10 @@ class UserSegment(Base):
     claimed_tasks = Column(Integer, default=0)
     completed_tasks = Column(Integer, default=0)
     fromme = Column(Boolean, default=False, nullable=False)
+    created_at = Column(DateTime, default=datetime.now)
+    updated_at = Column(DateTime, onupdate=datetime.now)
 
+    
 class LoyaltyPoints(Base):
     """
     Model for storing loyalty points

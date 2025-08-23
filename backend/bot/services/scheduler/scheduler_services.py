@@ -10,7 +10,7 @@ from db.database import SessionLocal
 from db.models import Resume, SchedulerTask, LoyaltyPoints, User
 from sqlalchemy import and_
 
-from bot.services.scheduler.cron_jobs import monthly_rating_bonus, rating_weekly_update, segment_update, hourly_not_registered_users
+from bot.services.scheduler.cron_jobs import monthly_rating_bonus, segment_update, hourly_not_registered_users
 import loader 
 
 
@@ -81,6 +81,7 @@ class SchedulerServices:
         with SessionLocal() as session:
             scheduler_tasks = session.query(SchedulerTask).filter_by(is_completed=False).all()
             now = datetime.utcnow()
+            
 
             for scheduler_task in scheduler_tasks:
                 method_name = scheduler_task.method_name
@@ -126,8 +127,6 @@ class SchedulerServices:
 
 
     async def load_cron_jobs(self, methods_dict):
-        rating_weekly_update['func'] = methods_dict.get('rating_weekly_update')
-        self.scheduler.add_job(**rating_weekly_update)
         monthly_rating_bonus['func'] = methods_dict.get('monthly_rating_bonus')
         self.scheduler.add_job(**monthly_rating_bonus)
         segment_update['func'] = methods_dict.get('segment_update')

@@ -201,7 +201,7 @@ async def confirm_task_sender(event, state):
 
 
 @r.callback_query(CreateTaskState.confirm)
-async def confirm_task_handler(cb, state, db_session, user, bot):
+async def confirm_task_handler(cb, state, db_session, user, bot, service_manager):
     """
     Метод для обработки подтверждения. В случае подтверждения заказа создает заказ и отправляет на рассылку. В случае сброса, сбрасывает
     """
@@ -226,6 +226,7 @@ async def confirm_task_handler(cb, state, db_session, user, bot):
         await state.clear()
         await state.set_state(AutoResponseState.select)
         await state.update_data(task_id=task.id)
+        await service_manager.rating_services.update_rating_weekly_tasks(user.id)
     else:
         await cb.message.edit_text(
             'Ваша задача сброшена. Создать заново: /newtask',

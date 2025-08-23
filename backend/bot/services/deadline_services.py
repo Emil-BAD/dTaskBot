@@ -6,11 +6,20 @@ from html import escape
 from aiogram.exceptions import TelegramForbiddenError, TelegramBadRequest
 
 from db.database import SessionLocal
-from db.models import Contract, User, ContractStatusType, RaitingChangeDirection, SchedulerTask
+from db.models import (
+    Contract,
+    User,
+    ContractStatusType,
+    RaitingChangeDirection,
+    SchedulerTask,
+)
 
 from db.crud import CommonCRUDOperations
 
-from bot.constants.rating import DEADLINE_RATING_DECREASE, DEADLINE_RATING_DECREASE_COMMENT
+from bot.constants.rating import (
+    DEADLINE_RATING_DECREASE,
+    DEADLINE_RATING_DECREASE_COMMENT,
+)
 from bot.services.scheduler.scheduler_services import SchedulerServices
 from bot.services.user_services import UserServices
 import pytz
@@ -47,30 +56,38 @@ class DeadlineServices:
                     contract.freelancer_id,
                     RaitingChangeDirection.MINUS,
                     DEADLINE_RATING_DECREASE,
-                    DEADLINE_RATING_DECREASE_COMMENT
+                    DEADLINE_RATING_DECREASE_COMMENT,
                 )
                 await self.user_services.auto_block_user(contract.freelancer_id)
 
-            job = session.query(SchedulerTask).filter(and_(SchedulerTask.job_id == job_id)).first()
+            job = (
+                session.query(SchedulerTask)
+                .filter(and_(SchedulerTask.job_id == job_id))
+                .first()
+            )
 
             job.is_completed = True
             session.commit()
             if job.is_completed:
                 try:
-                    session.query(SchedulerTask).filter(SchedulerTask.job_id == job_id).delete()
+                    session.query(SchedulerTask).filter(
+                        SchedulerTask.job_id == job_id
+                    ).delete()
                     session.commit()
                 except Exception as e:
                     print(f'Не удалось удалить джоб {e}')
             await self.rating_services.update_rating_weekly_tasks(contract.freelancer_id)
             await self.rating_services.update_rating_weekly_tasks(contract.client_id)
 
-    async def set_deadline_notification(self, contract_id: int, task_id: int, task_name: str, method_name: str):
+    async def set_deadline_notification(
+        self, contract_id: int, task_id: int, task_name: str, method_name: str
+    ):
         with SessionLocal() as session:
             contract = self.crud.get_contract_by_id(session, contract_id)
             task = self.crud.get_task_by_id(session, task_id)
 
             # Дата дедлайна
-            deadline_at = datetime.strptime(contract.deadline_at, "%Y-%m-%d %H:%M:%S.%f").astimezone(self.moscow_tz)
+            deadline_at = contract.deadline_at.astimezone(self.moscow_tz)
 
             # Рассчитываем текущее время
             now = datetime.now(pytz.utc).astimezone(self.moscow_tz)
@@ -100,19 +117,24 @@ class DeadlineServices:
         with SessionLocal() as session:
             sent_message = None
 
-            job = session.query(SchedulerTask).filter(
-                and_(
-                    SchedulerTask.job_id == job_id,
-                    SchedulerTask.task_name == 'notification'  # Дополнительный критерий
+            job = (
+                session.query(SchedulerTask)
+                .filter(
+                    and_(
+                        SchedulerTask.job_id == job_id,
+                        SchedulerTask.task_name
+                        == "notification",  # Дополнительный критерий
+                    )
                 )
-            ).first()
+                .first()
+            )
 
             contract = self.crud.get_contract_by_id(session, job.object_id)
 
             # Текущее время в Москве
             now = datetime.now(pytz.utc).astimezone(self.moscow_tz)
 
-            deadline_at = datetime.strptime(contract.deadline_at, "%Y-%m-%d %H:%M:%S.%f")
+            deadline_at = contract.deadline_at
             time_left = deadline_at - self.current_date
 
             # Параметры рабочего времени
@@ -170,11 +192,19 @@ class DeadlineServices:
 
             # Убедимся, что следующее время попадет в рабочие часы (если оно выходит за пределы, переназначаем на следующий день)
             if next_run_time.time() < start_time:
-                next_run_time = next_run_time.replace(hour=start_time.hour, minute=start_time.minute, second=0,
-                                                      microsecond=0)
+                next_run_time = next_run_time.replace(
+                    hour=start_time.hour,
+                    minute=start_time.minute,
+                    second=0,
+                    microsecond=0,
+                )
             elif next_run_time.time() > end_time:
-                next_run_time = next_run_time.replace(hour=start_time.hour, minute=start_time.minute, second=0,
-                                                      microsecond=0) + timedelta(days=1)
+                next_run_time = next_run_time.replace(
+                    hour=start_time.hour,
+                    minute=start_time.minute,
+                    second=0,
+                    microsecond=0,
+                ) + timedelta(days=1)
             if sent_message:
                 message_id = sent_message.message_id
             else:
@@ -188,26 +218,33 @@ class DeadlineServices:
                 method=self.deadline_notification_message,
                 method_name=job.method_name,
                 interval=interval_seconds,
-                message_id=message_id
+                message_id=message_id,
             )
             job.is_completed = True
             session.commit()
             if job.is_completed:
                 try:
-                    session.query(SchedulerTask).filter(SchedulerTask.job_id == job_id).delete()
+                    session.query(SchedulerTask).filter(
+                        SchedulerTask.job_id == job_id
+                    ).delete()
                     session.commit()
                 except Exception as e:
-                    print(f'Не удалось удалить джоб {e}')
+                    print(f"Не удалось удалить джоб {e}")
 
-    async def set_deadline(self, contract_id: int, task_name: str, deadline_date: datetime, method_name: str):
+    async def set_deadline(
+        self,
+        contract_id: int,
+        task_name: str,
+        deadline_date: datetime,
+        method_name: str,
+    ):
         await self.scheduler_services.add_job(
             object_id=contract_id,
             task_name=task_name,
             method=self.trigger_deadline_actions,
             run_date=deadline_date,
-            method_name=method_name
+            method_name=method_name,
         )
-
 
     @property
     def current_date(self):

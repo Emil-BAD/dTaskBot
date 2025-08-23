@@ -13,7 +13,15 @@ from db.database import SessionLocal
 
 import loader
 
-from db.models import User, Task, Contract, Rating, RatingHistory, RaitingChangeDirection, SchedulerTask
+from db.models import (
+    User,
+    Task,
+    Contract,
+    Rating,
+    RatingHistory,
+    RaitingChangeDirection,
+    SchedulerTask,
+)
 from sqlalchemy import or_, and_
 from sqlalchemy.orm import Session
 from bot.constants.rating import *
@@ -29,9 +37,13 @@ class RatingService:
         self.scheduler_services = scheduler_services
 
     @staticmethod
-    async def user_rating_change(session: Session, users_id: int | List[int],
-                                 change_direction: str, score: int,
-                                 comment: str) -> None:
+    async def user_rating_change(
+        session: Session,
+        users_id: int | List[int],
+        change_direction: str,
+        score: int,
+        comment: str,
+    ) -> None:
         """
         Изменение рейтинга пользователя
         :session: сессия
@@ -42,7 +54,9 @@ class RatingService:
         """
         if isinstance(users_id, List):
             for user_id in users_id:
-                await RatingService.user_rating_change(session, user_id, change_direction, score, comment)
+                await RatingService.user_rating_change(
+                    session, user_id, change_direction, score, comment
+                )
             return
         user_rating = session.query(Rating).where(
             Rating.user_id == users_id).one_or_none()
@@ -69,22 +83,27 @@ class RatingService:
             comment=comment
         ))
         session.commit()
+
         user = session.query(User).where(User.id == users_id).one_or_none()
         try:
             await loader.bot.send_message(
                 user.telegram_id,
                 f"Ваш рейтинг изменен.\n"
                 f"{change_direction} {score} - {comment}\n"
-                f"Рейтинг - {round(user_rating.score, 2)}"
+                f"Рейтинг - {round(user_rating.score, 2)}",
             )
         except (TelegramForbiddenError, TelegramBadRequest) as e:
-            print(f"Пользователь {user.full_name} ({user.telegram_id}) заблокировал бота или чат не найден!\n{e}")
-
+            print(
+                f"Пользователь {user.full_name} ({user.telegram_id}) заблокировал бота или чат не найден!\n{e}"
+            )
 
     @staticmethod
     async def complete_job(session: Session, job_id):
-        job = session.query(SchedulerTask).where(
-            SchedulerTask.job_id == job_id).one_or_none()
+        job = (
+            session.query(SchedulerTask)
+            .where(SchedulerTask.job_id == job_id)
+            .one_or_none()
+        )
         if job is None:
             return
         job.is_completed = True
@@ -92,10 +111,11 @@ class RatingService:
         if job.is_completed:
             try:
                 session.query(SchedulerTask).filter(
-                    SchedulerTask.job_id == job_id).delete()
+                    SchedulerTask.job_id == job_id
+                ).delete()
                 session.commit()
             except Exception as e:
-                print(f'Не удалось удалить джоб {e}')
+                print(f"Не удалось удалить джоб {e}")
 
     async def monthly_rating_bonus_message(self, user_id: int, job_id):
         with SessionLocal() as session:
@@ -105,12 +125,13 @@ class RatingService:
                     user.telegram_id,
                     f"Забери бонус сейчас и получи {MONTHLY_RATING_BONUS} балл к рейтингу\n"
                     f"Предложение действительно в течении 1 часа",
-                    reply_markup=rating_bonus_button(datetime.now())
+                    reply_markup=rating_bonus_button(datetime.now()),
                 )
             except (TelegramForbiddenError, TelegramBadRequest) as e:
-                print(f"Пользователь {user.full_name} ({user.telegram_id}) заблокировал бота или чат не найден!\n{e}")
+                print(
+                    f"Пользователь {user.full_name} ({user.telegram_id}) заблокировал бота или чат не найден!\n{e}"
+                )
             await self.complete_job(session, job_id)
-
 
     async def monthly_rating_advance_notification(self, user_id: int, job_id):
         with SessionLocal() as session:
@@ -118,25 +139,37 @@ class RatingService:
             try:
                 await loader.bot.send_message(
                     user.telegram_id,
-                    f"Сегодня Вы получите сообщение с бонусом. Предложение будет активно в течении 1 часа. Не упусти его!!!"
+                    f"Сегодня Вы получите сообщение с бонусом. Предложение будет активно в течении 1 часа. Не упусти его!!!",
                 )
             except (TelegramForbiddenError, TelegramBadRequest) as e:
-                print(f"Пользователь {user.full_name} ({user.telegram_id}) заблокировал бота или чат не найден!\n{e}")
+                print(
+                    f"Пользователь {user.full_name} ({user.telegram_id}) заблокировал бота или чат не найден!\n{e}"
+                )
             await self.complete_job(session, job_id)
-
 
     async def monthly_rating_bonus(self):
         month = datetime.now().month
         year = datetime.now().year
         last_day = calendar.monthrange(year, month)[1]
         with SessionLocal() as session:
-            users = session.query(User).where(and_(User.is_dead == False, User.is_blocked == False, User.owner_id == None)).all()
+            users = (
+                session.query(User)
+                .where(
+                    and_(
+                        User.is_dead == False,
+                        User.is_blocked == False,
+                        User.owner_id == None,
+                    )
+                )
+                .all()
+            )
             for user in users:
                 day = randint(1, last_day)
                 hour = randint(WORKING_HOURS[0], WORKING_HOURS[1])
                 minute = randint(0, 59)
-                date = datetime(year=year, month=month,
-                                day=day, hour=hour, minute=minute)
+                date = datetime(
+                    year=year, month=month, day=day, hour=hour, minute=minute
+                )
                 await self.scheduler_services.add_job(
                     user.id,
                     f"Ежемесячный бонус к рейтингу пользователя {user.id}",
@@ -144,9 +177,9 @@ class RatingService:
                     self.monthly_rating_bonus_message,
                     "monthly_rating_bonus_message",
                 )
-                notif_date = datetime(year=year, month=month,
-                                      day=day, hour=WORKING_HOURS[0],
-                                      minute=0)
+                notif_date = datetime(
+                    year=year, month=month, day=day, hour=WORKING_HOURS[0], minute=0
+                )
                 await self.scheduler_services.add_job(
                     user.id,
                     f"Предупреждение о ежемесячном бонусе пользователя {user.id}",

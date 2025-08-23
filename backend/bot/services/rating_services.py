@@ -301,6 +301,7 @@ class RatingService:
             await self.add_weekly_rating_tasks(user_id)
 
 
+
     async def first_weekly_rating_advance_notification(self, user_id: int, job_id):
         with SessionLocal() as session:
             user = session.query(User).where(User.id == user_id).one_or_none()

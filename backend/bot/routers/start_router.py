@@ -9,6 +9,7 @@ from aiogram.fsm.context import FSMContext
 from aiogram.exceptions import TelegramBadRequest
 from sqlalchemy.orm.session import Session
 
+from bot.utils.deadline_utils import deadline_converted_output
 from bot.keyboards.rating_service_keyboards import info_rating_keyboard
 from bot.services.s3_services import S3Services
 from bot.constants.rating import *
@@ -19,6 +20,7 @@ from bot.routers.subscribe_router import set_subscription
 from db.models import *
 from db.crud import CommonCRUDOperations as crud
 
+from bot.services.services_manager import service_manager
 
 r = Router(name="start_router")
 
@@ -156,7 +158,11 @@ async def start_handler(
     Приветствие и запрос телефона номера для регистрации. Если юзер уже в системе, просто главное меню.
     Если юзер в системе, но не заполнил свои данные (is_registered = False), предлагаем заполнить.
     """
-    if msg.text == "/start continue":
+
+    if user.telegram_id < 0:
+        return await msg.answer('Главное меню')
+
+    if msg.text == '/start continue':
         if user or not user.is_registered:
             return await continue_registration(msg=msg, state=state, user=user)
 
@@ -179,7 +185,7 @@ async def start_handler(
                     f"<b>Заголовок:</b> {escape(task.title)}\n\n"
                     f'<b>Описание:</b> {escape(task.description) if task.description else "Это быстрая задача"}\n\n'
                     f"<b>Бюджет</b>: {str(task.budget_from) + ' - ' + str(task.budget_to) + ' руб.' if task.budget_from else 'по договору'}\n\n"
-                    f"<b>Срок в днях</b>: {task.deadline_days}\n"
+                    f"<b>Срок</b>: {deadline_converted_output(task.deadline_days)}\n"
                     f'<b>Тип задачи:</b> {"Сложная задача, вам будут приходить уведомления о дедлайне." if task.is_hard else "Обычная задача"}\n'
                     f"{formatted_text}"
                     f"<b>Теги</b>: {', '.join(task.tags)}\n",
@@ -241,14 +247,11 @@ async def start_handler(
         # добавляем минимальные данные юзера в базу
         db_session.commit()
         # состояние в ожидании номера
-        await state.set_state(Registration.phone)
+        await state.set_state(Registration.role)
         message = await msg.answer(
-            "Добро пожаловать в Deadline bot! Для продолжения вам нужно зарегистрироваться.\n"
-            "Для регистрации отправьте ваш номер телефона.",
-            reply_markup=send_phone_number_keyboard(),
-        )
-        await state.update_data(
-            last_message={"text": message.text, "reply_markup": message.reply_markup}
+            'Добро пожаловать в Deadline bot! Для продолжения вам нужно зарегистрироваться.\n'
+            'Для регистрации выберите базовую информацию о себе.',
+            reply_markup=choose_role_keyboard(user.roles)
         )
     else:
         await msg.answer("Главное меню")
@@ -261,19 +264,12 @@ async def get_phone(
     """Получение номера телефона и переход к выбору роли"""
     user.phone = msg.contact.phone_number
     db_session.commit()
-    await state.set_state(Registration.role)
+    await state.set_state(Registration.notifications)
+    message = await msg.answer('Ваш номер записан.', reply_markup=types.ReplyKeyboardRemove())
+    await state.update_data(last_message={'text': message.text, 'reply_markup': message.reply_markup})
     message = await msg.answer(
-        "Ваш номер записан.", reply_markup=types.ReplyKeyboardRemove()
-    )
-    await state.update_data(
-        last_message={"text": message.text, "reply_markup": message.reply_markup}
-    )
-    message = await msg.answer(
-        "Вы успешно зарегистрированы. Пожалуйста, выберите базовую информацию о себе:",
-        reply_markup=choose_role_keyboard(user.roles),
-    )
-    await state.update_data(
-        last_message={"text": message.text, "reply_markup": message.reply_markup}
+        'Выберите оповещения который будут приходить от системы:',
+        reply_markup=choose_notification_type(user.notification_types)
     )
 
 
@@ -426,13 +422,11 @@ async def get_bio(
     """Получение описания и предложение выбрать тип уведомлений"""
     user.bio = msg.text
     db_session.commit()
-    await state.set_state(Registration.notifications)
+    await state.set_state(Registration.phone)
     message = await msg.answer(
-        "Готово. Выберите оповещения, которые будут приходить из системы:",
-        reply_markup=choose_notification_type(user.notification_types),
-    )
-    await state.update_data(
-        last_message={"text": message.text, "reply_markup": message.reply_markup}
+        f'''Готово. Для подтверждения что вы не бот,отправьте свой телефон по кнопке ниже.
+        \n<b>Внимание, не присылайте свой телефон в формате цифр, работает только по кнопке</b>:''',
+        reply_markup=send_phone_number_keyboard()
     )
 
 
@@ -442,22 +436,35 @@ async def new_user_notification(bot, user):
     :param bot: инстанс бота
     :param user: пользователь
     """
+    try:    
 
-    bio_text = user.bio
+        if not loader.ADMINS:
+            logging.warning("Список ADMINS пуст!")
+            return
+            
+        bio_text = user.bio
 
-    for admin in loader.ADMINS:
-        await bot.send_message(
-            admin,
-            f"Новый пользователь в базе: <b>{user.full_name}</b>\n"
-            f"Адрес: <b>{user.username}</b>\n"
-            f"ID Telegram: <b>{user.telegram_id}</b>\n"
-            f"ID в базе: <b>{user.id}</b>\n"
-            f"Краткое описание: <i>{bio_text[0:401]}</i>",
-        )
-
+        for admin in loader.ADMINS:
+            try:
+                await bot.send_message(
+                    admin,
+                    f'Новый пользователь в базе: <b>{user.full_name}</b>\n'
+                    f'Адрес: <b>{user.username}</b>\n'
+                    f'ID Telegram: <b>{user.telegram_id}</b>\n'
+                    f'ID в базе: <b>{user.id}</b>\n'
+                    f'Краткое описание: <i>{bio_text[0:401]}</i>'
+                )
+                logging.info(f"Send notification per {user.username} for {admin}")
+            except TelegramBadRequest as e:
+                logging.error(f"error sending to admin {admin}: {e}")
+            except Exception as e:
+                logging.error(f"Unknown error with admin {admin}: {e}")
+    
+    except Exception as e:
+        logging.error(f"Critical error in new_user_notification: {e}")
 
 @r.callback_query(Registration.notifications)
-async def get_notifications(cb, state, db_session, user):
+async def get_notifications(cb, state, db_session, user, service_manager):
     """Получение типов уведомлений (такой же множественный выбор как при выборе ролей и оплат).
     Последний этап регистрации после которого уже функционал бота"""
     if cb.data == "next":
@@ -471,6 +478,7 @@ async def get_notifications(cb, state, db_session, user):
             await state.clear()
         else:
             # если новичок, отмечаем что уже зареган
+            await new_user_notification(cb.bot, user)
             user.is_registered = True
             user.registered_at = datetime.now()
             user_rating = (
@@ -496,6 +504,10 @@ async def get_notifications(cb, state, db_session, user):
                     "Вам начислено 10 баллов за регистрацию.\n",
                     reply_markup=info_rating_keyboard(),
                 )
+                await cb.bot.send_message(cb.from_user.id, 'Вам начислено 10 баллов за регистрацию.\n', reply_markup=info_rating_keyboard())
+            
+            await service_manager.rating_services.add_weekly_rating_tasks(user.id)
+
             if user.reff_telegram_id:
                 ref = (
                     db_session.query(User)
@@ -515,19 +527,15 @@ async def get_notifications(cb, state, db_session, user):
                         TEXT_RATING_INFO,
                     )
             data = await state.get_data()
-            if data["open_task"]:
-                task = db_session.query(Task).get(data["open_task"])
-                message_text = (
-                    f"<b>Заказ:</b> {task.title}\n\n"
-                    f"<b>Разместил:</b> {task.author.full_name + (' @' + task.author.username if task.author.username else '')}\n"
-                    f"<b>Описание:</b> {task.description}\n"
-                    f"<b>Бюджета:</b> {str(task.budget_from) + ' - ' + str(task.budget_to) + '₽' if task.budget_from else 'по договору'}\n"
-                    f"<b>Срок в днях:</b> {task.deadline_days}\n"
-                    f"<b>Теги</b>: {', '.join(task.tags)}"
-                )
-                await cb.bot.send_message(
-                    cb.from_user.id, message_text, reply_markup=open_task(task)
-                )
+            if data['open_task']:
+                task = db_session.query(Task).get(data['open_task'])
+                message_text = f"<b>Заказ:</b> {task.title}\n\n" \
+                               f"<b>Разместил:</b> {task.author.full_name + (' @' + task.author.username if task.author.username else '')}\n" \
+                               f"<b>Описание:</b> {task.description}\n" \
+                               f"<b>Бюджета:</b> {str(task.budget_from) + ' - ' + str(task.budget_to) + '₽' if task.budget_from else 'по договору'}\n" \
+                               f"<b>Срок</b> {deadline_converted_output(task.deadline_days)}\n" \
+                               f"<b>Теги</b>: {', '.join(task.tags)}"
+                await cb.bot.send_message(cb.from_user.id, message_text, reply_markup=open_task(task))
 
             if RoleType.FREELANCER in user.roles:
                 await state.clear()
@@ -541,7 +549,6 @@ async def get_notifications(cb, state, db_session, user):
                     cb.from_user.id,
                     "Для создания нового заказа отправьте команду /newtask",
                 )
-            await new_user_notification(cb.bot, user)
     else:
         if NotificationType[cb.data] in user.notification_types:
             user.notification_types.remove(NotificationType[cb.data])
@@ -553,12 +560,12 @@ async def get_notifications(cb, state, db_session, user):
         )
 
 
-@r.message(Registration.phone, F.contact)
 @r.message(Registration.role)
 @r.message(Registration.country)
 @r.message(Registration.juridical_type)
 @r.message(Registration.payment_types)
 @r.message(Registration.prof_level)
+@r.message(Registration.phone, F.contact)
 @r.message(Registration.notifications)
 async def handle_unselected_message(msg: types.Message, state: FSMContext):
     """
@@ -753,3 +760,48 @@ async def sort_performers(callback: types.CallbackQuery, state: FSMContext):
             raise
 
     await callback.answer()
+
+
+# This is test command for test notifications
+# @r.message(Command("testallnotif"))
+# async def test_all_notifications(message: Message, user: User):
+#     """Тест всех уведомлений разом с интервалом в 2 секунды"""
+#     now = datetime.now()
+    
+#     # Создаем задачи для всех типов уведомлений
+#     notifications = [
+#         ("first_weekly_rating_advance_notification", "Первое уведомление (через 2 сек)"),
+#         ("second_weekly_rating_advance_notification", "Второе уведомление (через 4 сек)"),
+#         ("third_weekly_rating_advance_notification", "Третье уведомление (через 6 сек)"),
+#         ("fourth_weekly_rating_advance_notification", "Четвертое уведомление (через 8 сек)"),
+#         ("fifth_weekly_rating_advance_notification", "Пятое уведомление (через 10 сек)"),
+#         ("sixth_weekly_rating_advance_notification", "Шестое уведомление (через 12 сек)"),
+#         ("rating_weekly_update", "Уведмоление о списании (через 14 сек)"),
+#     ]
+    
+#     for i, (method_name, description) in enumerate(notifications, 1):
+#         test_time = now + timedelta(seconds=i * 2)
+        
+#         # Получаем метод по имени
+#         method = getattr(service_manager.rating_services, method_name)
+        
+#         await service_manager.scheduler_services.add_job(
+#             user.id,
+#             description,
+#             test_time,
+#             method,
+#             f"test_{method_name}",
+#         )
+    
+#     await message.answer(
+#         "✅ Все тестовые уведомления созданы!\n\n"
+#         "📅 Расписание:\n"
+#         "• Через 2 сек - Первое уведомление\n"
+#         "• Через 4 сек - Второе уведомление\n"  
+#         "• Через 6 сек - Третье уведомление\n"
+#         "• Через 8 сек - Четвертое уведомление\n"
+#         "• Через 10 сек - Пятое уведомление\n"
+#         "• Через 12 сек - Шестое уведомление\n"
+#         "• Через 14 сек - Еженедельное списание\n\n"
+#         "Ждите сообщения! ✅"
+#     )

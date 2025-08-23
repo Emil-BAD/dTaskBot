@@ -18,6 +18,8 @@ from db.models import User, ContractStatusType, RaitingChangeDirection, TaskStat
 from bot.constants.rating import (
     FINISH_WORK_RATING_INCREASE,
     FINISH_WORK_RATING_INCREASE_COMMENT,
+    CANCELTASK_RATING_DECREASE,
+    CANCELTASK_RATING_DECREASE_COMMENT
 )
 from bot.services.rating_services import RatingService
 from bot.services.services_manager import service_manager
@@ -25,6 +27,7 @@ from bot.keyboards.unban_keyboards import (
     unban_contract_keyboard,
     myblocks_unban_contract_keyboard,
 )
+from bot.utils.deadline_utils import deadline_converted_output
 from bot.states.loyalty_states import LoyaltyStates
 
 r = Router()
@@ -87,16 +90,15 @@ async def active_contract(msg: types.Message, db_session: Session, user: User):
         await msg.answer("Нет активных задач.")
 
 
-@r.callback_query(F.data.startswith("executor_contract_event:"))
-async def executor_contract_callback(
-    cb: types.CallbackQuery, db_session: Session, user: User, state
-):
+@r.callback_query(F.data.startswith('executor_contract_event:'))
+async def executor_contract_callback(cb: types.CallbackQuery, db_session: Session, user: User, state, service_manager):
     """
     Коллбэк хэндлер исполнителя, сдать контракт заказчику или отказаться от контракта.
     """
     contract_id = int(cb.data.split(":")[1])
     status = cb.data.split(":")[2]
     contract = crud.get_contract_by_id(session=db_session, contract_id=contract_id)
+    task = crud.get_task_by_id(session=db_session, task_id=contract.task_id)
     await state.update_data(contract_id=contract_id)
 
     text_comment_freelancer = (
@@ -110,7 +112,12 @@ async def executor_contract_callback(
             await cb.message.answer("Задача уже сдана.")
             return
         if not contract.comment_freelancer or contract.comment_freelancer == "false":
-            await cb.message.answer("Приложите обязательный комментарий.")
+            msg = await cb.message.answer(
+                "Приложите обязательный комментарий.")
+            await state.set_state(ContractComment.comment)
+            await state.update_data(comment_msg_to_delete=msg.message_id,
+                                    contract_id=contract.id)
+            await cb.message.delete()
             return
         loyalty_points = crud.get_latest_active_loyalty_points(
             db_session, contract.freelancer_id, client_id=contract.task.author_id
@@ -127,6 +134,9 @@ async def executor_contract_callback(
             f"Согласованная сумма договора: {contract.budget} руб.{points_text}\n\n"
             f"{text_comment_freelancer}",
         )
+
+        await service_manager.rating_services.update_rating_weekly_tasks(user.id)
+
         contract.status = ContractStatusType.INSPECTED
         db_session.commit()
         # Сообщение заказчику
@@ -180,6 +190,23 @@ async def executor_contract_callback(
         contract.status = ContractStatusType.CANCELLED
         contract.cancelled_by_freelancer = True
 
+        await service_manager.rating_sevices.update_rating_weekly_tasks()
+
+        all_contracts_by_task_id = crud.get_contracts_by_task_id(session=db_session, task_id=task.id)
+        await RatingService.user_rating_change(
+            session=db_session,
+            users_id=contract.freelancer.id,
+            change_direction=RaitingChangeDirection.MINUS,
+            score=CANCELTASK_RATING_DECREASE,
+            comment=CANCELTASK_RATING_DECREASE_COMMENT
+        )
+
+        if all_contracts_by_task_id:
+            states = []
+            for contract in all_contracts_by_task_id:
+                states.append(contract.status)
+            if not set(states).__contains__("ATWORK"):
+                task.status = TaskStatusType.ACCEPTSOFFERS
         try:
             await scheduler_services.remove_job(contract_id=contract_id)
         except Exception as e:
@@ -233,9 +260,9 @@ async def executor_contract_handle_comment(msg, state, db_session):
 
 
 # Новые обработчики для разблокировки
-@r.callback_query(F.data.startswith("unban_event:"))
-async def handle_unban_event(cb: types.CallbackQuery, db_session: Session):
-    data = cb.data.split(":")
+@r.callback_query(F.data.startswith('unban_event:'))
+async def handle_unban_event(cb: types.CallbackQuery, db_session: Session, state: FSMContext):
+    data = cb.data.split(':')
     user_id = int(data[1])
     action = data[2]
 
@@ -247,6 +274,21 @@ async def handle_unban_event(cb: types.CallbackQuery, db_session: Session):
         await cb.message.edit_text("⏩ Действие пропущено")
         await cb.answer()
 
+    data = await state.get_data()
+    loyalty_mode = data.get('loyalty_mode', False)
+    contract_id = data.get('contract_id')
+    work_started_at = data.get('work_started_at')
+    deadline_at = data.get('deadline_at')
+    
+    await state.set_state(ContractStates.work_evaluate)
+    await state.update_data(
+                    loyalty_mode=loyalty_mode,
+                    contract_id=contract_id,
+                    work_started_at=work_started_at,
+                    deadline_at=deadline_at
+                )
+    await cb.message.answer("Введите оценку от 0 до 10")
+    
     db_session.commit()
 
 
@@ -259,10 +301,8 @@ async def handle_myblocks_unban_event(call: types.CallbackQuery, db_session: Ses
     db_session.commit()
 
 
-@r.callback_query(F.data.startswith("customer_contract_event:"))
-async def customer_contract_callback(
-    cb: types.CallbackQuery, db_session: Session, state: FSMContext
-):
+@r.callback_query(F.data.startswith('customer_contract_event:'))
+async def customer_contract_callback(cb: types.CallbackQuery, db_session: Session, state: FSMContext, user, service_manager):
     """
     Коллбэк хэндлер заказчика
     """
@@ -282,16 +322,28 @@ async def customer_contract_callback(
 
         await state.update_data(contract_id=contract_id)
 
-        if status == "loyalty":
+        if status == 'loyalty':
+            contract.status = ContractStatusType.COMPLETED
+            contract.task.status = TaskStatusType.COMPLETED
+            contract.work_stopped_at = datetime.now()
+
             try:
-                await state.set_state(LoyaltyStates.waiting_for_amount)
+                await scheduler_services.remove_job(contract_id=contract_id)
+            except Exception as e:
+                print(f'Не удалось удалить джоб {e}')
+
+            db_session.commit()
+
+            try:
+                await state.set_state(ContractStates.work_evaluate)
                 await state.update_data(
+                    loyalty_mode=True,
+                    contract_id=contract.id,
                     work_started_at=contract.work_started_at,
                     deadline_at=contract.deadline_at,
                 )
-                await cb.message.edit_text(
-                    "Пожалуйста, пришлите сумму баллов, которую нужно начислить на счет исполнителя."
-                )
+                await cb.message.delete()
+                await cb.message.answer('Оцените работу от 0 до 10')
             except Exception as e:
                 await cb.message.answer(
                     "Пожалуйста, пришлите сумму баллов, которую нужно начислить на счет исполнителя."
@@ -308,7 +360,7 @@ async def customer_contract_callback(
                 f"Вы приняли работу у: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
                 f"ID задачи: {contract.task.id}\n"
                 f"Согласованная сумма договора: {contract.budget} руб.{points_text}\n"
-                f"Время на реализацию задачи (план): {contract.deadline_days} д.\n"
+                f"Время на реализацию задачи (план): {deadline_converted_output(contract.deadline_days)}\n"
                 f"Время на реализацию задачи (факт): {time_for_work.days*24 + time_for_work.seconds//3600} ч., "
                 f"{time_for_work.seconds%3600//60} м.\n"
                 f"Сорван дедлайн: {'Да' if contract.deadline_at<str(datetime.now()) else 'Нет'}\n"
@@ -317,15 +369,15 @@ async def customer_contract_callback(
 
             await RatingService.user_rating_change(
                 session=db_session,
-                users_id=contract.client_id,
+                users_id=contract.freelancer_id,
                 change_direction=RaitingChangeDirection.PLUS,
                 score=FINISH_WORK_RATING_INCREASE,
                 comment=FINISH_WORK_RATING_INCREASE_COMMENT,
             )
 
-            user_data = crud.get_user_by_id(
-                session=db_session, user_id=contract.freelancer_id
-            )
+            await service_manager.rating_services.update_rating_weekly_tasks(user.id)
+
+            user_data = crud.get_user_by_id(session=db_session, user_id=contract.freelancer_id)
             if user_data.is_blocked:
                 msg = await cb.message.answer(
                     text=f"Исполнитель: {contract.freelancer.full_name}\n"
@@ -333,8 +385,14 @@ async def customer_contract_callback(
                     reply_markup=unban_contract_keyboard(contract.freelancer.id),
                 )
                 await state.update_data(
-                    user_id=contract.freelancer.id, msg_id=msg.message_id
+                    user_id=contract.freelancer.id,
+                    msg_id=msg.message_id,
+                    loyalty_mode=False,
+                    contract_id=contract.id,
+                    work_started_at=contract.work_started_at,
+                    deadline_at=contract.deadline_at
                 )
+                
                 await state.set_state(UnbanState.unban_or_not)
             else:
                 await cb.message.answer("Оцените работу от 0 до 10")
@@ -351,7 +409,8 @@ async def customer_contract_callback(
 
             db_session.commit()
 
-        if status == "return":
+        if status == 'return':
+            contract.status = ContractStatusType.ATWORK
             contract.task.status = TaskStatusType.ATWORK
             db_session.commit()
 
@@ -366,7 +425,9 @@ async def customer_contract_callback(
                 reply_markup=contract_customer_comment_keyboard(contract),
             )
 
-        if status == "comment":
+            await service_manager.rating_services.update_rating_weekly_tasks(user.id)
+
+        if status == 'comment':
             await cb.message.delete()
             await state.update_data(contract_id=contract_id)
             await cb.message.answer("Сообщение комментария.")
@@ -407,6 +468,7 @@ async def handle_unban_decision(
     if msg.text == "Разблокировать":
         await user_services.unban_user(user_id)
         await msg.answer("✅ Пользователь успешно разблокирован")
+        
     else:
         await msg.answer("⏩ Действие пропущено")
 
@@ -420,8 +482,10 @@ async def contract_work_evaluate(msg, state: FSMContext, db_session: Session):
     """Стэйт получения оценки и отправки ответа исполнителю"""
 
     try:
-        if 10 >= int(msg.text) >= 0:
-            await state.update_data(evaluate=int(msg.text))
+        evaluate = int(msg.text)
+        if not (0 <= evaluate <= 10):
+            raise ValueError
+        
     except ValueError:
         return await msg.answer(
             "Неправильный формат. Число должно быть ЦЕЛЫМ, БЕЗ ПРОБЕЛОВ, ЗАПЯТЫХ И ТОЧЕК, от 0 до 10"
@@ -451,11 +515,29 @@ async def contract_work_evaluate(msg, state: FSMContext, db_session: Session):
         score=FINISH_WORK_RATING_INCREASE,
         comment=FINISH_WORK_RATING_INCREASE_COMMENT,
     )
-
+    
     contract.evaluate = evaluate
-
     db_session.commit()
-    await state.clear()
+
+    
+    if loyalty_mode:
+        await state.set_state(LoyaltyStates.waiting_for_amount)
+        await msg.answer("Введите бонусные баллы")
+    else:
+        await msg.answer('Результат отправлен исполнителю.')
+        await msg.bot.send_message(
+            chat_id=contract.freelancer.telegram_id,
+            text=
+            f"<b>Заказчик принял задачу</b>.\n\n"
+            f"<b>Название задачи</b>:  {escape(contract.task.title)}\n\n"
+            f"<b>Описание задачи</b>:  {escape(contract.task.description) if contract.task.description else ''}\n\n"
+            f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
+            f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
+            f"Согласованная сумма договора: {contract.budget} руб.\n\n"
+            f"Комментарий исполнителя: {contract.comment_freelancer if contract.comment_freelancer else 'Нет'}",
+        )
+    
+        await state.clear()
 
 
 @r.message(ContractStates.contract_return_comment)
@@ -585,7 +667,7 @@ async def handle_notifications_count(
             f"Вы приняли работу у: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
             f"ID задачи: {contract.task.id}\n"
             f"Согласованная сумма договора: {contract.budget} руб. {points_text}\n"
-            f"Время на реализацию задачи (план): {contract.deadline_days} д.\n"
+            f"Время на реализацию задачи (план): {deadline_converted_output(contract.deadline_days)}.\n"
             f"Время на реализацию задачи (факт): {time_for_work.days*24 + time_for_work.seconds//3600} ч., "
             f"{time_for_work.seconds%3600//60} м.\n"
             f"Сорван дедлайн: {deadline_missed}\n"

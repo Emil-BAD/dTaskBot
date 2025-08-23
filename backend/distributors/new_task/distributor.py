@@ -2,6 +2,7 @@ from html import escape
 
 from db.models import *
 from loader import bot
+from bot.utils.deadline_utils import deadline_converted_output
 from bot.keyboards.new_task_keyboards import new_task
 from distributors.common_filters import filter_task_notif_by_relations
 
@@ -71,7 +72,7 @@ async def send_new_task(task, session):
                 f'<b>Заголовок:</b> {escape(task.title)}\n\n'
                 f'<b>Описание:</b> {escape(task.description) if task.description else "Это быстрая задача"}\n\n'
                 f'<b>Бюджета:</b> {str(task.budget_from) + " - " + str(task.budget_to) + "₽" if task.budget_from else "По договору"}\n\n'
-                f'<b>Срок в днях:</b> {task.deadline_days if task.deadline_days else "По договору"}\n'
+                f'<b>Срок:</b> {deadline_converted_output(task.deadline_days) if task.deadline_days else "По договору"}\n'
                 f'<b>Тип задачи: </b> {"Сложная задача, вам будут приходить уведомления о дедлайне." if task.is_hard else "Обычная задача"}\n'
                 f"{formatted_text}"
                 f'<b>Теги</b>: {", ".join(task.tags)}\n',

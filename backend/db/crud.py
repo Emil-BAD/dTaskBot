@@ -5,6 +5,8 @@ from sqlalchemy import or_
 from sqlalchemy.sql import func
 from sqlalchemy.orm import Session
 
+from bot.utils.deadline_utils import deadline_converted_output
+
 from .models import *
 from .models import Contract, Task, Offer
 
@@ -23,7 +25,7 @@ class CommonCRUDOperations:
             context=MessageContextType.OFFER,
             source=MessageSourceType.BOT,
             type=MessageType.MESSAGE,
-            text=f"{offer.description}\n\nБюджет: {offer.budget}₽\nСрок: {offer.deadline_days}",
+            text=f"{offer.description}\n\nБюджет: {offer.budget}₽\nСрок: {deadline_converted_output(offer.deadline_days)}",
             offer_id=offer.id
         )
 
@@ -36,6 +38,10 @@ class CommonCRUDOperations:
     @staticmethod
     def get_offer_by_task_id(session: Session, task_id) -> Type[Offer] | None:
         return session.query(Offer).where(Offer.task_id == task_id).first()
+
+    @staticmethod
+    def get_offers_by_task_id(session: Session, task_id) -> List[Offer] | None:
+        return session.query(Offer).where(Offer.task_id == task_id).all()
 
     @staticmethod
     def get_contract_by_offer_id(session: Session, offer_id) -> Type[Contract] | None:
@@ -119,10 +125,24 @@ class CommonCRUDOperations:
     def get_contract_by_task_id(session: Session, task_id: int) -> Type[Contract] | None:
         return session.query(Contract).where(Contract.task_id == task_id).first()
 
+    @staticmethod
+    def get_contracts_by_task_id(session: Session, task_id) -> List[Contract] | None:
+        return session.query(Contract).filter(
+            Contract.task_id == task_id,
+            or_(
+                Contract.status == ContractStatusType.ATWORK,
+                Contract.status == ContractStatusType.INSPECTED
+            )
+        ).all()
+
     # Tasks GRUDs
     @staticmethod
     def get_task_by_id(session: Session, task_id) -> Type[Task] | None:
         return session.query(Task).where(Task.id == task_id).first()
+
+    @staticmethod
+    def get_tasks_by_status(session: Session, status) -> list[Type[Task] | None]:
+        return session.query(Task).filter(Task.status == status).all()
 
     # User GRUDs
     @staticmethod

@@ -1,3 +1,4 @@
+import asyncio
 import calendar
 from datetime import timedelta, datetime
 from decimal import Decimal
@@ -5,6 +6,7 @@ from random import randint
 from typing import List
 
 from aiogram.exceptions import TelegramForbiddenError, TelegramBadRequest
+from aiogram.types import ReplyKeyboardMarkup
 
 from db.crud import CommonCRUDOperations
 from db.database import SessionLocal
@@ -56,25 +58,30 @@ class RatingService:
                     session, user_id, change_direction, score, comment
                 )
             return
-        user_rating = (
-            session.query(Rating).where(Rating.user_id == users_id).one_or_none()
-        )
-        if not user_rating:
-            return
-
-        if change_direction == RaitingChangeDirection.PLUS:
+        user_rating = session.query(Rating).where(
+            Rating.user_id == users_id).one_or_none()
+        
+        if user_rating is None:
+            user_rating = Rating(user_id=users_id, score=Decimal('10'))
+            session.add(user_rating)
+            session.flush()
+            
+        if change_direction == RaitingChangeDirection.MINUS:
+            if user_rating.score >= score:
+                user_rating.score = (
+                            user_rating.score - score) 
+            else:
+                session.rollback()
+                return
+        elif change_direction == RaitingChangeDirection.PLUS:
             user_rating.score += Decimal(score)
-        elif change_direction == RaitingChangeDirection.MINUS:
-            user_rating.score = max(user_rating.score - Decimal(score), Decimal("0.0"))
 
-        session.add(
-            RatingHistory(
-                user_id=users_id,
-                change_direction=change_direction,
-                score=score,
-                comment=comment,
-            )
-        )
+        session.add(RatingHistory(
+            user_id=users_id,
+            change_direction=change_direction,
+            score=score,
+            comment=comment
+        ))
         session.commit()
 
         user = session.query(User).where(User.id == users_id).one_or_none()
@@ -89,54 +96,6 @@ class RatingService:
             print(
                 f"Пользователь {user.full_name} ({user.telegram_id}) заблокировал бота или чат не найден!\n{e}"
             )
-
-    async def rating_weekly_update(self):
-        with SessionLocal() as session:
-            users = (
-                session.query(User)
-                .where(
-                    and_(
-                        User.is_dead == False,
-                        User.is_blocked == False,
-                        User.owner_id == None,
-                    )
-                )
-                .all()
-            )
-            for user in users:
-
-                # для исполнителя
-                seven_days_ago = datetime.now() - timedelta(days=7)
-                if (
-                    session.query(Contract)
-                    .where(
-                        and_(
-                            Contract.freelancer_id == user.id,
-                            or_(
-                                Contract.deadline_at > seven_days_ago,
-                                Contract.work_stopped_at > seven_days_ago,
-                            ),
-                        )
-                    )
-                    .count()
-                    == 0
-                    and session.query(Task)
-                    .where(
-                        and_(
-                            Task.author_id == user.id,
-                            Task.created_at > seven_days_ago,
-                        )
-                    )
-                    .count()
-                    == 0
-                ):
-                    await self.user_rating_change(
-                        session,
-                        user.id,
-                        RaitingChangeDirection.MINUS,
-                        WEEKLY_RATING_DECREASE,
-                        WEEKLY_RATING_DECREASE_COMMENT,
-                    )
 
     @staticmethod
     async def complete_job(session: Session, job_id):
@@ -228,3 +187,206 @@ class RatingService:
                     self.monthly_rating_advance_notification,
                     "monthly_rating_advance_notification",
                 )
+
+
+    @staticmethod
+    async def send_message(user: User, message: str, reply_markup: ReplyKeyboardMarkup = None):
+        try:
+            await loader.bot.send_message(
+                user.telegram_id,
+                message,
+                reply_markup=reply_markup
+            )
+        except (TelegramForbiddenError, TelegramBadRequest) as e:
+            print(
+                f"Пользователь {user.full_name} ({user.telegram_id}) заблокировал бота или чат не найден!\n{e}")
+            raise e
+
+
+    async def add_weekly_rating_tasks(self, user_id: int):
+        weekly_rating_task_names = self.weekly_rating_task_names()
+        with SessionLocal() as session:
+            jobs = session.query(SchedulerTask).where(and_(
+                SchedulerTask.object_id == user_id,
+                SchedulerTask.method_name.in_(weekly_rating_task_names)
+            )).all()
+            if jobs:
+                await self.update_rating_weekly_tasks(user_id)
+                return
+        
+        tasks = []
+        now = datetime.now()
+
+        # Первое предупреждение за 6 дней до списания
+        tasks.append(self.scheduler_services.add_job(
+            user_id,
+            f"Первое предупреждение о бездействии {user_id}",
+            now + timedelta(days=1),
+            self.first_weekly_rating_advance_notification,
+            "first_weekly_rating_advance_notification",
+        ))
+
+        # Второе предупреждение за 5 дней до списания
+        tasks.append(self.scheduler_services.add_job(
+            user_id,
+            f"Второе предупреждение о бездействии {user_id}",
+            now + timedelta(days=2),
+            self.second_weekly_rating_advance_notification,
+            "second_weekly_rating_advance_notification",
+        ))
+
+        # Третье предупреждение за 4 дня до списания
+        tasks.append(self.scheduler_services.add_job(
+            user_id,
+            f"Третье предупреждение о бездействии {user_id}",
+            now + timedelta(days=3),
+            self.third_weekly_rating_advance_notification,
+            "third_weekly_rating_advance_notification",
+        ))
+
+        # Четвертое предупреждение за 3 дня до списания
+        tasks.append(self.scheduler_services.add_job(
+            user_id,
+            f"Четвертое предупреждение о бездействии {user_id}",
+            now + timedelta(days=4),
+            self.fourth_weekly_rating_advance_notification,
+            "fourth_weekly_rating_advance_notification",
+        ))
+
+        # Пятое предупреждение за 2 дня до списания
+        tasks.append(self.scheduler_services.add_job(
+            user_id,
+            f"Пятое предупреждение о бездействии {user_id}",
+            now + timedelta(days=5),
+            self.fifth_weekly_rating_advance_notification,
+            "fifth_weekly_rating_advance_notification",
+        ))
+
+        # Шестое предупреждение за 1 день до списания
+        tasks.append(self.scheduler_services.add_job(
+            user_id,
+            f"Шестое предупреждение о бездействии {user_id}",
+            now + timedelta(days=6),
+            self.sixth_weekly_rating_advance_notification,
+            "sixth_weekly_rating_advance_notification",
+        ))
+        
+        # Само списание через 7 дней
+        tasks.append(self.scheduler_services.add_job(
+            user_id,
+            f"Снижение рейтинга в связи с бездействием {user_id}",
+            now + timedelta(days=7),
+            self.rating_weekly_update,
+            "rating_weekly_update",
+        ))
+        
+        await asyncio.gather(*tasks)
+
+
+    @staticmethod
+    def weekly_rating_task_names():
+        return [
+            "rating_weekly_update",
+            "first_weekly_rating_advance_notification",
+            "second_weekly_rating_advance_notification",
+            "third_weekly_rating_advance_notification",
+            "fourth_weekly_rating_advance_notification",
+            "fifth_weekly_rating_advance_notification",
+            "sixth_weekly_rating_advance_notification"
+        ]
+    
+    async def remove_weekly_rating_tasks(self, user_id: int):
+        weekly_rating_task_names = self.weekly_rating_task_names()
+        with SessionLocal() as session:
+            jobs = session.query(SchedulerTask).where(and_(
+                SchedulerTask.object_id == user_id,
+                SchedulerTask.method_name.in_(weekly_rating_task_names)
+            )).all()
+            for job in jobs:
+                try:
+                    self.scheduler_services.scheduler.remove_job(
+                        job_id=job.job_id)
+                    session.query(SchedulerTask).filter(
+                        and_(SchedulerTask.job_id == job.job_id)).delete()
+                    session.commit()
+                except Exception as e:
+                    print(f'Не удалось удалить джоб {e}')
+
+    async def update_rating_weekly_tasks(self, user_id: id):
+        await self.remove_weekly_rating_tasks(user_id)
+        await self.add_weekly_rating_tasks(user_id)
+
+
+    async def rating_weekly_update(self, user_id: int, job_id):
+        with SessionLocal() as session:
+            user = session.query(User).where(User.id == user_id, User.is_dead == False).one_or_none()
+            if not user:
+                await self.complete_job(session, job_id)
+                return
+            await self.user_rating_change(
+                session,
+                user.id,
+                RaitingChangeDirection.MINUS,
+                WEEKLY_RATING_DECREASE,
+                WEEKLY_RATING_DECREASE_COMMENT
+            )
+            await self.complete_job(session, job_id)
+            await self.add_weekly_rating_tasks(user_id)
+
+
+    async def first_weekly_rating_advance_notification(self, user_id: int, job_id):
+        with SessionLocal() as session:
+            user = session.query(User).where(User.id == user_id).one_or_none()
+            await self.send_message(
+                user,
+                f"Через 6 дней ваш рейтинг будет снижен в связи с бездействием."
+            )
+            await self.complete_job(session, job_id)
+
+    async def second_weekly_rating_advance_notification(self, user_id: int, job_id):
+        with SessionLocal() as session:
+            user = session.query(User).where(User.id == user_id).one_or_none()
+            await self.send_message(
+                user,
+                f"Через 5 дней ваш рейтинг будет снижен в связи с бездействием."
+            )
+            await self.complete_job(session, job_id)
+
+    async def third_weekly_rating_advance_notification(self, user_id: int, job_id):
+        with SessionLocal() as session:
+            user = session.query(User).where(User.id == user_id).one_or_none()
+            await self.send_message(
+                user,
+                f"Через 4 дня ваш рейтинг будет снижен в связи с бездействием."
+            )
+            await self.complete_job(session, job_id)
+
+
+    async def fourth_weekly_rating_advance_notification(self, user_id: int, job_id):
+        with SessionLocal() as session:
+            user = session.query(User).where(User.id == user_id).one_or_none()
+            await self.send_message(
+                user,
+                f"Через 3 дня ваш рейтинг будет снижен в связи с бездействием."
+            )
+            await self.complete_job(session, job_id)
+
+
+    async def fifth_weekly_rating_advance_notification(self, user_id: int, job_id):
+        with SessionLocal() as session:
+            user = session.query(User).where(User.id == user_id).one_or_none()
+            await self.send_message(
+                user,
+                f"Через 2 дня ваш рейтинг будет снижен в связи с бездействием."
+            )
+            await self.complete_job(session, job_id)
+
+
+    async def sixth_weekly_rating_advance_notification(self, user_id: int, job_id):
+        with SessionLocal() as session:
+            user = session.query(User).where(User.id == user_id).one_or_none()
+            await self.send_message(
+                user,
+                f"Через 1 день ваш рейтинг будет снижен в связи с бездействием."
+            )
+            await self.complete_job(session, job_id)

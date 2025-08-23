@@ -11,6 +11,7 @@ from db.crud import CommonCRUDOperations as crud
 import aio_pika
 import loader
 
+from bot.utils.deadline_utils import deadline_message_validate, str_to_hours_converter, deadline_converted_output
 from bot.states.create_task_states import AutoResponseState
 from db.models import TaskAutoResponse
 
@@ -99,7 +100,7 @@ async def price_message_handler(msg, state):
     else:
         await state.update_data(budget_from=budget_from, budget_to=budget_to)
         await state.set_state(CreateTaskState.deadline)
-        await msg.answer('Отправьте срок задачи в днях.')
+        await msg.answer('Отправьте срок задачи (пример 10д 2ч, 12д, 5ч).')
 
 
 @r.callback_query(CreateTaskState.price)
@@ -114,7 +115,7 @@ async def price_handler(cb, state):
         await state.update_data(budget_from=budget[0], budget_to=budget[1])
     await cb.message.delete()
     await state.set_state(CreateTaskState.deadline)
-    await cb.message.answer('Напишите срок задачи в днях')
+    await cb.message.answer('Напишите срок задачи (пример 10д 2ч, 12д, 5ч)')
 
 
 @r.message(CreateTaskState.deadline)
@@ -122,12 +123,11 @@ async def deadline_handler(msg, state):
     """
     Получает срок задачи, запрашивает подтверждение данных заказа.
     """
-    try:
-        int(msg.text)
-    except:
-        await msg.answer('Неправильный формат. Число дней должно быть ЦЕЛЫМ, БЕЗ ПРОБЕЛОВ.')
+    msg_validated = deadline_message_validate(msg.text)
+    if not msg_validated:
+        await msg.answer('Неправильный формат.')
     else:
-        await state.update_data(deadline_days=int(msg.text))
+        await state.update_data(deadline_days=str_to_hours_converter(msg_validated))
         data = await state.get_data()
         if data.get('is_hard'):
             await state.set_state(CreateTaskState.number_of_reminders)
@@ -192,7 +192,7 @@ async def confirm_task_sender(event, state):
         f'<b>Заголовок:</b> {escape(task_data.get("title"))}\n\n'
         f'<b>Описание:</b> {escape(task_data["description"])}\n\n'
         f'<b>Бюджет:</b> {budget}\n\n'
-        f'<b>Срок в днях:</b> {task_data["deadline_days"]}\n\n'
+        f'<b>Срок:</b> {deadline_converted_output(task_data["deadline_days"])}\n\n'
         f'{number_of_reminders}'
         f'{private_content}'
         f'<b>Теги:</b> {", ".join(task_data["tags"])}\n\n',
@@ -201,7 +201,7 @@ async def confirm_task_sender(event, state):
 
 
 @r.callback_query(CreateTaskState.confirm)
-async def confirm_task_handler(cb, state, db_session, user, bot):
+async def confirm_task_handler(cb, state, db_session, user, bot, service_manager):
     """
     Метод для обработки подтверждения. В случае подтверждения заказа создает заказ и отправляет на рассылку. В случае сброса, сбрасывает
     """
@@ -226,11 +226,13 @@ async def confirm_task_handler(cb, state, db_session, user, bot):
         await state.clear()
         await state.set_state(AutoResponseState.select)
         await state.update_data(task_id=task.id)
+        await service_manager.rating_services.update_rating_weekly_tasks(user.id)
     else:
         await cb.message.edit_text(
             'Ваша задача сброшена. Создать заново: /newtask',
             reply_markup=None
         )
+        await state.clear()
 
 
 
@@ -303,9 +305,8 @@ async def budget_message_handler(msg, state):
     else:
         await state.update_data(budget_from=budget_from, budget_to=budget_to)
         await state.set_state(AutoResponseState.deadline_days)
-        await msg.answer('Отправьте максимальный срок выполнения проекта в днях, '
-                         'в рамках которого будет автоматический прием откликов.'
-                         'Число должно быть целым от 1 до 10.')
+        await msg.answer('Отправьте максимальный срок выполнения проекта(пример 10д 2ч, 12д, 5ч), '
+                         'в рамках которого будет автоматический прием откликов.')
 
 
 @r.callback_query(AutoResponseState.budget)
@@ -321,9 +322,8 @@ async def budget_handler(cb, state):
         await state.update_data(budget_from=budget[0], budget_to=budget[1])
     await cb.message.delete()
     await state.set_state(AutoResponseState.deadline_days)
-    await cb.message.answer('Отправьте максимальный срок выполнения проекта в днях, '
-                         'в рамках которого будет автоматический прием откликов.'
-                         'Число должно быть целым от 1 до 10.')
+    await cb.message.answer('Отправьте максимальный срок выполнения проекта(пример 10д 2ч, 12д, 5ч), '
+                            'в рамках которого будет автоматический прием откликов.')
 
 
 @r.message(AutoResponseState.deadline_days)
@@ -332,13 +332,11 @@ async def deadline_days_message_handler(msg, state):
     Получает срок выполнения задачи в рамках которого будет автоматический прием откликов
     (через ручное написание), запрашивает количество исполнителей.
     """
-    try:
-        int(msg.text)
-        assert 1 <= int(msg.text) <= 100
-    except:
-        await msg.answer('Неправильный формат. Число дней должно быть ЦЕЛЫМ, от 1 до 10.')
+    msg_validated = deadline_message_validate(msg.text)
+    if not msg_validated:
+        await msg.answer('Неправильный формат.')
     else:
-        await state.update_data(deadline_days=int(msg.text))
+        await state.update_data(deadline_days=str_to_hours_converter(msg_validated))
         await state.set_state(AutoResponseState.qty_freelancers)
         await msg.answer('Отправьте максимальное количество исполнителей.')
 
@@ -371,7 +369,7 @@ async def confirm_auto_response_sender(event, state):
         event.chat.id,
         f'<b>Подтвердите данные Автоматического приема откликов:</b>\n\n'
         f'<b>Бюджет:</b> {budget}\n\n'
-        f'<b>Срок в днях:</b> {auto_response_data["deadline_days"]}\n\n'
+        f'<b>Срок:</b> {deadline_converted_output(auto_response_data["deadline_days"])}\n\n'
         f'<b>Количество исполнителей:</b> {auto_response_data["qty_freelancers"]}\n\n',
         reply_markup=confirm_task()
     )

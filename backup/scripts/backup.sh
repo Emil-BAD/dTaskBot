@@ -7,6 +7,8 @@ source ./env.sh
 
 export TZ="Europe/Moscow"
 
+: "${aws_args:=--region ${S3_REGION} --endpoint-url ${S3_ENDPOINT}}"
+
 send_message() {
     local message="$1"
 
@@ -20,11 +22,11 @@ send_message() {
 }
 
 echo "Creating backup of $POSTGRES_DATABASE database..."
-pg_dump --format=custom \
-        -h $POSTGRES_HOST \
-        -p $POSTGRES_PORT \
-        -U $POSTGRES_USER \
-        -d $POSTGRES_DATABASE \
+pg_dump --format=plain \
+        -h "$POSTGRES_HOST" \
+        -p "$POSTGRES_PORT" \
+        -U "$POSTGRES_USER" \
+        -d "$POSTGRES_DATABASE" \
         $PGDUMP_EXTRA_OPTS \
         > db.sql
 
@@ -36,7 +38,7 @@ cutoff=$(date -d "$today - $BACKUP_KEEP_DAYS days" +"%Y-%m-%d")
 backupName="${POSTGRES_DATABASE}_${timestamp}.sql"
 s3_uri_base="s3://${S3_BUCKET}/${S3_PREFIX}/${backupName}"
 
-if [ -n "$PASSPHRASE" ]; then
+if [ -n "${PASSPHRASE:-}" ]; then
   echo "Encrypting backup..."
   rm -f db.sql.gpg
   gpg --symmetric --batch --passphrase "$PASSPHRASE" db.sql
@@ -60,25 +62,36 @@ send_message "<b>🛡️ Backup database #${POSTGRES_DATABASE} in project #${PRO
 
 if [ -n "$BACKUP_KEEP_DAYS" ]; then
   echo "Cleaning up old backups..."
-
-  backups=$(aws $aws_args s3api list-objects \
+  backups_json=$(aws $aws_args s3api list-objects \
     --bucket "${S3_BUCKET}" \
     --prefix "${S3_PREFIX}" \
     --query "Contents[?ends_with(Key, '.sql') || ends_with(Key, '.sql.gpg')].{Key: Key, LastModified: LastModified}" \
     --output json)
 
-  echo "$backups" | jq -r '.[] | "\(.Key) \(.LastModified)"' | while read -r key last_modified; do
-    backup_date=$(date -d "$last_modified" +"%Y-%m-%d")
-    backup_time=$(date -d "$last_modified" +"%H:%M:%S")
+  mapfile -t keep_keys < <(echo "$backups_json" | \
+    jq -r '.[] | "\(.LastModified) \(.Key)"' | \
+    while read -r last_modified key; do
+      local_date=$(TZ="Europe/Moscow" date -d "$last_modified" +"%Y-%m-%d")
+      echo "$local_date $last_modified $key"
+    done | sort -k1,1 -k2,2r | awk '!seen[$1]++ { print $3 }')
 
+  echo "$backups_json" | jq -r '.[] | "\(.Key) \(.LastModified)"' | while read -r key last_modified; do
+    backup_date=$(TZ="Europe/Moscow" date -d "$last_modified" +"%Y-%m-%d")
+    keep=false
+    for keep_key in "${keep_keys[@]}"; do
+      if [[ "$key" == "$keep_key" ]]; then
+        keep=true
+        break
+      fi
+    done
     if [[ "$backup_date" < "$cutoff" ]]; then
       echo "Deleting backup (older than $BACKUP_KEEP_DAYS days): $key"
       aws $aws_args s3 rm "s3://${S3_BUCKET}/${key}"
-    elif [ "$backup_date" != "$today" ] && [ "$backup_time" != "23:00:00" ]; then
+    elif [ "$keep" = false ] && [ "$backup_date" != "$today" ]; then
       echo "Deleting old backup: $key"
       aws $aws_args s3 rm "s3://${S3_BUCKET}/${key}"
     else
-      echo "Keeping backup: $key (Date: $backup_date, Time: $backup_time)"
+      echo "Keeping backup: $key (Date: $backup_date)"
     fi
   done
 

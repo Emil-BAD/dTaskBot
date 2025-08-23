@@ -1,18 +1,33 @@
+import asyncio
+import logging
 from datetime import datetime, timedelta
 from html import escape
-
+from typing import Optional
+ 
 import loader
-from aiogram import Router, F, types, Bot
+
+from aiogram import Router, F, types, Bot, filters
+from aiogram.fsm.context import FSMContext
 from bot.keyboards.task_offer_keyboards import task_offer_keyboard_for_author, task_offer_apply, task_offer_keyboard_for_freelancer
-from bot.keyboards.contract_keyboard import contract_executor_keyboard
-from bot.keyboards.start_keyboards import send_phone_number_keyboard
+from bot.keyboards.contract_keyboard import contract_customer_keyboard, contract_executor_keyboard
+from bot.keyboards.start_keyboards import choose_role_keyboard, send_phone_number_keyboard
 from bot.states.task_offer_states import *
 from db.crud import CommonCRUDOperations as crud
 from db.models import Message, MessageContextType, MessageSourceType, MessageType, OfferStatusType, \
     TaskStatusType, Contract, User, ContractStatusType, CountryType, PaymentType, JuridicalType
 
+from bot.utils.deadline_utils import deadline_message_validate, str_to_hours_converter, deadline_converted_output
 from bot.services.services_manager import service_manager
 from bot.states.start_states import Registration
+from bot.states.task_offer_states import *
+from db.crud import CommonCRUDOperations as crud
+from db.models import (Contract, ContractStatusType, CountryType,
+                       JuridicalType, Message, MessageContextType,
+                       MessageSourceType, MessageType, OfferStatusType,
+                       PaymentType, RoleType, Task, TaskStatusType, User)
+from sqlalchemy.orm import Session
+from bot.services.auto_archiving import unarchive_task
+
 
 user_services = service_manager.get_user_services()
 deadline_services = service_manager.get_deadline_services()
@@ -23,14 +38,9 @@ r = Router()
 async def make_offer_handler(cb, state, db_session, user):
     await state.clear()
     # Если пользователь не зарегистрирован – отправляем его в процесс регистрации
-    if not user or not user.bio:
-        await state.set_state(Registration.phone)
-        await cb.message.answer(
-            "❗ Чтобы откликнуться на задачу, сначала зарегистрируйтесь.\n\n"
-            "📌 Отправьте свой номер телефона, нажав кнопку ниже:",
-            reply_markup=send_phone_number_keyboard()
-        )
-        return
+    if not await check_registration(cb, state, db_session, user):
+        return # пользователь не зарегистрирован
+
     task_id = int(cb.data.replace('make_offer:', ''))
     offers = crud.get_offer_by_task_id(session=db_session, task_id=task_id)
     await user_services.unblock_user(user_id=user.id)
@@ -77,17 +87,16 @@ async def get_budget(msg, state):
         await msg.answer('Неправильный формат. Число должно быть ЦЕЛЫМ, БЕЗ ПРОБЕЛОВ, ЗАПЯТЫХ И ТОЧЕК')
     else:
         await state.set_state(MakeOfferState.deadline)
-        await msg.answer('Укажите срок в днях, в течении которого вы собираетесь сделать проект')
+        await msg.answer('Укажите срок (пример 10д 2ч, 12д, 5ч), в течении которого вы собираетесь сделать проект')
 
 
 @r.message(MakeOfferState.deadline)
 async def get_deadline(msg: types.Message, state, db_session, user):
-    
-    try:
-        await state.update_data(deadline_days=int(msg.text))
-    except ValueError:
-        await msg.answer('Неправильный формат. Напишите целое число дней.')
+    msg_validated = deadline_message_validate(msg.text)
+    if not msg_validated:
+        await msg.answer('Неправильный формат.')
     else:
+        await state.update_data(deadline_days=str_to_hours_converter(msg_validated))
         await msg.answer('Создаем и отправляем ваш отклик...')
 
         data = await state.get_data()
@@ -140,6 +149,11 @@ async def get_deadline(msg: types.Message, state, db_session, user):
 async def make_offer_lite_handler(cb, state, db_session, user):
 
     await state.clear()
+
+    # Проверка регистрации пользователя
+    if not await check_registration(cb, state, db_session, user):
+        return # Пользователь не зарегистрирован
+
     task_id = int(cb.data.replace('lite_make_offer:', ''))
     offers = crud.get_offer_by_task_id(session=db_session, task_id=task_id)
     task = crud.get_task_by_id(session=db_session, task_id=task_id)
@@ -183,11 +197,16 @@ async def make_offer_lite_handler(cb, state, db_session, user):
             profile_photo=pfp,
             is_private_chat=True
         )
-        await bot.send_message(
-            offer.task.author.telegram_id,
-            reply_msg,
-            reply_markup=task_offer_keyboard_for_author(offer),
-        )
+        if not task.all_auto_responses:
+            await bot.send_message(
+                offer.task.author.telegram_id,
+                reply_msg,
+                reply_markup=task_offer_keyboard_for_author(offer),
+            )
+        else:
+            return await cb.message.answer('Ваш отклик будет принят автоматически.',
+                             reply_markup=task_offer_keyboard_for_freelancer(offer))
+
 
         await bot.send_message(user.telegram_id, 'Ваш отклик успешно отправлен.')
         await state.clear()
@@ -245,7 +264,7 @@ async def get_budget(msg, state, db_session, bot):
 
 
 @r.callback_query(F.data.startswith('finish_apply_offer:'))
-async def apply_offer_handler(cb, db_session, user, bot):
+async def apply_offer_handler(cb, db_session, user, bot, service_manager):
     offer_id = int(cb.data.split(':')[1])
     status = cb.data.split(':')[2]
     if status == "apply" or status == "fast":
@@ -272,7 +291,8 @@ async def apply_offer_handler(cb, db_session, user, bot):
             task_id=offer_task.id,
             budget=offer.budget,
             deadline_days=offer.deadline_days,
-            deadline_at=datetime.now() + timedelta(days=offer.deadline_days),
+            #измененно на hours, потому что теперь задачи сохраняются в часах.
+            deadline_at=datetime.now() + timedelta(hours=offer.deadline_days),
             work_started_at=datetime.now()
         )
 
@@ -297,6 +317,9 @@ async def apply_offer_handler(cb, db_session, user, bot):
 
         if offer.task.number_of_reminders and offer.task.number_of_reminders > 0:
             await deadline_services.set_deadline_notification(contract_id=contract.id, task_id= offer.task.id, task_name='notification', method_name='deadline_notification_message')
+
+        await service_manager.rating_services.remove_weekly_rating_tasks(user.id)
+        await service_manager.rating_services.remove_weekly_rating_tasks(contract.freelancer.id)
 
         if status == "fast":
                 await bot.edit_message_reply_markup(
@@ -363,3 +386,128 @@ async def apply_offer_handler(cb, db_session, user, bot):
                 f'<b>Договор подписан</b>: {offer.task.title}\n'
                 f'<b>Исполнитель:</b> {contract.freelancer.full_name} @{contract.freelancer.username}'
             )
+
+
+@r.callback_query(F.data.startswith('return_task:'))
+async def return_task_to_cloud(cb, db_session):
+    task_id = cb.data.split(':')[1]
+    unarchive_task(
+        session=db_session,
+        task_id=int(task_id))
+    await cb.answer()
+    await cb.message.delete_reply_markup()
+    await cb.message.edit_text("Задача возвращена в облако.\nИсполнитель сброшен")
+
+
+@r.message(filters.Command('restart'))
+async def show_all_waiting_freelancers(msg: types.Message, state: FSMContext, db_session: Session, user: Optional[User]) -> None:
+    """Выводим заказчику всех ожидающих исполнителей"""
+    try:
+        # Проверка зарегистрирован ли пользователь
+        await state.clear()
+
+        if not await check_registration(msg, state, db_session, user):
+            return # Пользватель не зарегистрирован
+        
+        # Проверка есть ли пользователь в бд
+        user_db = db_session.query(User).filter_by(id=user.id).first()
+        if not user_db:
+            await msg.answer("Пользователь не найден")
+            return 
+        
+        # Является ли пользователь заказчиком
+        if RoleType.CLIENT not in user_db.roles:
+            await msg.answer(f"Вы не являетесь заказчиком")
+            return 
+        
+        # Получение всех ожидающих ипсолнителей
+        contracts = db_session.query(Contract).filter_by(client_id=user_db.id, status=ContractStatusType.INSPECTED).all()
+
+        if not contracts:
+            await msg.answer(f"У вас нет ожидающих исполнителей")
+            return
+
+        # Формирование сообщений заказчику
+        for idx, contract in enumerate(contracts):
+            if idx % 5 == 0 and idx != 0:
+                asyncio.sleep(1) # что бы не было флуда обрабатываем пачками по 5
+
+            # Получение очков лояльности
+            loyalty_points = crud.get_latest_active_loyalty_points(
+                db_session, 
+                contract.freelancer_id,
+                client_id=contract.task.author_id 
+            )
+            points_text = f" + {loyalty_points.amount} баллов" if loyalty_points else ""        
+            
+            text_comment_freelancer = f"Комментарий исполнителя: {contract.comment_freelancer}" if contract.comment_freelancer else ""
+    
+            time_passed = format_timedelta(contract.updated_at)
+
+            # Отправка оформленного сообщения
+            await msg.answer(
+                f"<b>Задача выполнена</b>.\n\n"
+                f"<b>Название задачи</b>:  {escape(contract.task.title)}\n\n"
+                f"<b>Описание задачи</b>:  {escape(contract.task.description) if contract.task.description else ''}\n\n"
+                f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
+                f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
+                f"Согласованная сумма договора: {contract.budget} руб.{points_text}\n\n"
+                f'{text_comment_freelancer}\n\n'
+                f"Сдано от {time_passed}",
+                reply_markup=contract_customer_keyboard(contract)
+            )
+            
+    except Exception as e:
+        logging.error(f"Error in show_all_waiting_freelancers: {str(e)}")
+        await msg.answer("Произошла ошибка при обработке вашего запроса")
+
+def format_timedelta(updated_time):
+    """Формирование времени от которого сдана задача"""
+
+    delta = datetime.now() - updated_time
+
+    days = delta.days
+    seconds = delta.seconds 
+    hours = seconds // 3600
+    minutes = (seconds % 3600) // 60
+
+    date_part = updated_time.strftime("%d.%m.%Y")
+    time_passed = f"{days}д {hours}ч {minutes}м" 
+
+    return f"{date_part} ({time_passed})"
+
+
+
+async def check_registration(
+        message_or_cb: types.Message | types.CallbackQuery,
+        state: FSMContext,
+        db_session: Session,
+        user: User,
+) -> bool:
+    """Проверяет завершил ли пользователь регистрацию. Если нет - запускает её."""
+    
+    if not user:
+        user = User(telegram_id=message_or_cb.from_user.id)
+        db_session.add(user)
+        db_session.commit()
+
+    if user.is_registered:
+        return True
+    
+    if isinstance(message_or_cb, types.CallbackQuery):
+
+        await message_or_cb.message.answer(
+        "❗ Для использования этой функции нужно завершить регистрацию.\n\n"
+        "📌 Выберите роли ниже:",
+        reply_markup=choose_role_keyboard(user.roles)
+    )
+    else:
+        await message_or_cb.answer(
+        "❗ Для использования этой функции нужно завершить регистрацию.\n\n"
+        "📌 Выберите роли ниже:",
+        reply_markup=choose_role_keyboard(user.roles)
+        
+        )
+
+    await state.set_state(Registration.role)
+    return False

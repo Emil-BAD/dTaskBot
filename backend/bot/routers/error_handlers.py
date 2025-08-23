@@ -5,8 +5,7 @@ from aiogram.types import ErrorEvent, Message
 
 from bot.constants.rating import USERS_INVOLVEMENT_RATING_DECREASE, USERS_INVOLVEMENT_RATING_DECREASE_COMMENT
 from db.database import SessionLocal
-from db.models import User, RaitingChangeDirection
-from bot.services.rating_services import RatingService
+from db.models import User, RatingHistory, RaitingChangeDirection
 
 r = Router()
 

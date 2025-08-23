@@ -3,11 +3,14 @@ from uuid import uuid4
 
 import pytz
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
+from bot.services.document_parser import DocumentParser
+from bot.services.s3_services import S3Services
+from bot.keyboards.resume_keyboards import question_keyboard
 from db.database import SessionLocal
-from db.models import SchedulerTask, LoyaltyPoints
+from db.models import Resume, SchedulerTask, LoyaltyPoints, User
 from sqlalchemy import and_
 
-from bot.services.scheduler.cron_jobs import monthly_rating_bonus, rating_weekly_update, segment_update, hourly_not_registered_users
+from bot.services.scheduler.cron_jobs import monthly_rating_bonus, segment_update, hourly_not_registered_users
 import loader 
 
 
@@ -78,6 +81,7 @@ class SchedulerServices:
         with SessionLocal() as session:
             scheduler_tasks = session.query(SchedulerTask).filter_by(is_completed=False).all()
             now = datetime.utcnow()
+            
 
             for scheduler_task in scheduler_tasks:
                 method_name = scheduler_task.method_name
@@ -88,8 +92,8 @@ class SchedulerServices:
 
                 if scheduler_task.deadline_date < now:
 
-                    # Логика обработки пропущенных задач
-                    new_run_date = now + timedelta(minutes=5)  # Переносим задачу на 5 минут вперёд
+                    #Логика обработки пропущенных задач
+                    new_run_date = now + timedelta(minutes=5)   # Переносим задачу на 5 минут вперёд
                     self.scheduler.add_job(
                         method_to_call,
                         'date',
@@ -123,8 +127,6 @@ class SchedulerServices:
 
 
     async def load_cron_jobs(self, methods_dict):
-        rating_weekly_update['func'] = methods_dict.get('rating_weekly_update')
-        self.scheduler.add_job(**rating_weekly_update)
         monthly_rating_bonus['func'] = methods_dict.get('monthly_rating_bonus')
         self.scheduler.add_job(**monthly_rating_bonus)
         segment_update['func'] = methods_dict.get('segment_update')
@@ -205,3 +207,59 @@ class SchedulerServices:
                 )
             except Exception as e:
                 print(f"Failed to send loyalty notification: {e}")
+
+    #  async def send_resume_question_to_users(self):
+    #      """
+    #      Отправляет клавиатуру с вопрос о новой подписке
+    #      """
+    #      async def _send_and_update():
+
+    #          s3_client = S3Services()
+
+
+    #          with SessionLocal() as session:
+    #              users = (
+    #          session.query(User)
+    #          .filter(User.checked_resume == False)
+    #          .join(Resume, Resume.user_id == User.id)
+    #          .filter(Resume.is_active == True)
+    #          .all()
+    #      )
+
+    #              for user in users:
+    #                  try:
+    #                      resume = next((r for r in user.resumes if r.is_active))
+    #                      if not resume:
+    #                          continue 
+
+    #                      file_content = await s3_client.get_file(resume.file_url.split("/")[-1])
+                        
+    #                      parsed_text = DocumentParser.parse_document(file_content, resume.file_type)
+                        
+    #                      if not parsed_text:
+    #                          print(f"Resume by user is empty")
+    #                          continue
+
+    #                      if "Навыки" in parsed_text:
+    #                          try:
+    #                              skills_text = parsed_text.split("Навыки")[-1].split("Дополнительная")[0].strip()
+    #                              final = [s for s in skills_text.split() if s.strip()]
+
+    #                              if len(final) > 0:
+    #                                  update_skills(db_session, final, user)
+    #                                  await state.update_data(resume_skills=final)
+
+                                        
+    #                                  await loader.bot.send_message(
+    #                                      chat_id=user.telegram_id,
+    #                                      text = f"""Мы обнаружили у вас {len(final)} доп.сегментов по вашему документу.
+    #                                      \nХотите чтобы мы вам создали сегменты и подписки по вашим навыкам?
+    #                                      \n{{{", ".join(final)}}}""",
+    #                                      reply_markup=question_keyboard()
+    #                                  )
+
+
+    #                          except Exception as e:
+    #                              print(f"Error send message to user {user.telegram_id}: {e}")
+
+    #      await _send_and_update()

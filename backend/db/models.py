@@ -241,6 +241,7 @@ class User(Base):
     :param updated_at: дата последнего изменения пользователя
     :param chat_id: идентификатор чата пользователя
     :param profile_photo_url: url фото профиля пользователя из хранилища S3
+    :param fromme: разрешил ли пользователь создать подписку
     """
 
     __tablename__ = "users"
@@ -290,6 +291,7 @@ class User(Base):
     rating = relationship("Rating", uselist=False, back_populates="user")
     rating_history = relationship("RatingHistory", back_populates="user")
     profile_photo_url = Column(String, nullable=True)
+    fromme = Column(Boolean, default=False, nullable=False)
 
     @hybrid_property
     def completed_tasks_count(self):
@@ -370,6 +372,7 @@ class Subscription(Base):
     :param type: тип подписки (и, или)
     :param created_at: дата добавления подписки
     :param updated_at: дата последнего изменения подписки
+    :param fromme: разрешил ли пользователь создать подписку
     """
 
     __tablename__ = "subscriptions"
@@ -385,6 +388,7 @@ class Subscription(Base):
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
     segments_processed = Column(Boolean, default=False)
+    fromme = Column(Boolean, default=False, nullable=False)
 
 
 class UserRelation(Base):
@@ -423,7 +427,7 @@ class Offer(Base):
     :param description: описание отклика
     :param status: статус отклика (выбран в выборку, ожидает ответа, отклонен, и т.д.)
     :param budget: бюджет оклика
-    :param deadline_days: срок отклика в днях
+    :param deadline_days: срок отклика в ЧАСАХ!!!
     :param author_id: foreign key фрилансера который сделал отклик
     :param author: фрилансер который сдал отклик
     :param task_id: foreign key задачи, на которую был сделан отклик
@@ -460,7 +464,7 @@ class Task(Base):
     :param budget: бюджет проекта, если указан заказчиком. Если нет, оплата по договору\n
     :param budget_from: минимум бюджета размещенной задачи
     :param budget_to: максимум бюджета размещенной задачи
-    :param deadline_days: срок проекта в днях\n
+    :param deadline_days: срок проекта в ЧАСАХ!!!\n
     :param tags: список тегов по задаче\n
     :param freelancer_id: foreign key фрилансерa, который работает над заказом, если он в работе
     :param freelancer: фрилансер, который работает над заказом, если он в работе
@@ -595,7 +599,7 @@ class Contract(Base):
     :param budget: бюджет договора
     :param evaluate: оценка исполнителя
     :param comment_freelancer: комментарий фрилансера в договоре
-    :param deadline_days: срок договора в днях
+    :param deadline_days: срок договора в ЧАСАХ!!!
     :param deadline_at: дата окончания договора
     :param miss_deadline: флаг пропуска срока договора
     :param status: статус договора
@@ -735,7 +739,7 @@ class TaskAutoResponse(Base):
 
     :param budget_from: минимум бюджета размещенной задачи, default=0
     :param budget_to: максимум бюджета размещенной задачи, default=100000
-    :param deadline_days: максимальный срок выполнения проекта в днях, default=100
+    :param deadline_days: максимальный срок выполнения проекта в ЧАСАХ!!!, default=100
     :param qty_freelancers: количество исполнителей, default=1
     :param created_at: дата создния в базе
     """
@@ -776,8 +780,11 @@ class UserSegment(Base):
     segment = relationship("Segment", backref="users", foreign_keys=[segment_id])
     claimed_tasks = Column(Integer, default=0)
     completed_tasks = Column(Integer, default=0)
+    fromme = Column(Boolean, default=False, nullable=False)
+    created_at = Column(DateTime, default=datetime.now)
+    updated_at = Column(DateTime, onupdate=datetime.now)
 
-
+    
 class LoyaltyPoints(Base):
     """
     Model for storing loyalty points

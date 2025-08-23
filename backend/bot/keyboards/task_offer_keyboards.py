@@ -27,3 +27,11 @@ def task_offer_keyboard_for_freelancer(offer):
             [InlineKeyboardButton(text='❌ Сбросить отклик', callback_data=f'apply_offer:{offer.id}:cancel')]
         ]
     )
+
+
+def task_offer_return(task):
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="🔄 Вернуть задачу в облако", callback_data=f"return_task:{task.id}")]
+        ]
+    )

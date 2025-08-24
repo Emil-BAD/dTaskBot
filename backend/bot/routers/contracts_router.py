@@ -688,3 +688,4 @@ async def handle_notifications_count(
 
     except ValueError:
         await message.answer("Пожалуйста, введите корректное число.")
+        

@@ -23,7 +23,7 @@ class SchedulerServices:
             cls._instance.scheduler = AsyncIOScheduler()
         return cls._instance
 
-    async def add_job(self, object_id: int, task_name: str, run_date: datetime, method, method_name: str,
+    def add_job(self, object_id: int, task_name: str, run_date: datetime, method, method_name: str,
                       interval = None,
                       message_id = None,
                       args = None
@@ -74,7 +74,8 @@ class SchedulerServices:
                     session.query(SchedulerTask).filter(and_(SchedulerTask.job_id == job.job_id)).delete()
                     session.commit()
             except Exception as e:
-                print(f'Не удалось удалить джоб {e}')
+                print(f'Не удалось удалить джоб ремувджоб {e}')
+                
 
 
     async def load_jobs_from_db(self, methods_dict):
@@ -82,15 +83,23 @@ class SchedulerServices:
             scheduler_tasks = session.query(SchedulerTask).filter_by(is_completed=False).all()
             now = datetime.utcnow()
             
+            print(f"Found {len(scheduler_tasks)} tasks in db for donwload")
 
             for scheduler_task in scheduler_tasks:
                 method_name = scheduler_task.method_name
                 method_to_call = methods_dict.get(method_name)
 
                 if not method_to_call:
+                    print(f"Method {method_name} not found in methods_dict")
+                    continue
+
+                existing_job = self.scheduler.get_job(scheduler_task.job_id)
+                if existing_job:
+                    print(f"Task {scheduler_task.job_id} already in scheduler, skiping")
                     continue
 
                 if scheduler_task.deadline_date < now:
+                    print(f"Task {scheduler_task.job_id} expired, moving")
 
                     #Логика обработки пропущенных задач
                     new_run_date = now + timedelta(minutes=5)   # Переносим задачу на 5 минут вперёд
@@ -103,9 +112,9 @@ class SchedulerServices:
                     )
 
                     scheduler_task.deadline_date = new_run_date
-                    session.commit()
 
-                if not self.scheduler.get_job(scheduler_task.job_id):
+                else:
+                    print(f"Donwloading task {scheduler_task.job_id} on {scheduler_task.deadline_date}")
                     self.scheduler.add_job(
                         method_to_call,
                         'date',
@@ -114,6 +123,8 @@ class SchedulerServices:
                         args=[scheduler_task.object_id, scheduler_task.job_id],
                     )
 
+                session.commit()
+        
         session.query(SchedulerTask).filter_by(is_completed=True).delete()
         session.commit()
 
@@ -151,7 +162,7 @@ class SchedulerServices:
             
             is_last = i == notification_count - 1
             
-            await self.add_job(
+            self.add_job(
                 object_id=points_id,
                 task_name=f"loyalty_notification_{points_id}_{i}",
                 run_date=notification_time,

@@ -1,3 +1,4 @@
+from psycopg import IntegrityError
 from aiogram.fsm.state import State, StatesGroup
 from aiogram import Router, F, types
 from aiogram.filters import Command
@@ -193,15 +194,18 @@ async def handle_resume_question_yes(callback: types.CallbackQuery, state : FSMC
     segments_in_db = db_session.query(Segment).filter(func.lower(Segment.name).in_(skills_lower)).all()
     existing_segment_names = {segment.name.lower() for segment in segments_in_db}
 
-    missing_skills = [skill for skill in skills if skill.lower() not in existing_segment_names]
+    missing_skills = [skill.lower() for skill in skills if skill.lower() not in existing_segment_names]
     for skill in missing_skills:
-        existing = db_session.query(Segment).filter(func.lower(Segment.name))
-        if not existing:
-            new_segment = Segment(name=skill)
-            db_session.add(new_segment)
-    db_session.commit()
+        new_segment = Segment(name=skill)
+        db_session.add(new_segment)
+    try:
+        db_session.commit()
+    except IntegrityError:
+        db_session.rollback()
+    finally:
+        segments_in_db = db_session.query(Segment).filter(func.lower(Segment.name).in_(skills_lower)).all()
 
-    segments_in_db = db_session.query(Segment).filter(func.lower(Segment.name).in_(skills_lower)).all()
+
 
     for segment in segments_in_db:
         if segment.id not in existing_segment_ids:

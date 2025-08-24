@@ -34,8 +34,8 @@ async def new_task_consumer():
                     # выводит айди нового заказа
                     print(message.body.decode())
                     # берем сессию из БД
-                    session = SessionLocal()
-                    # берем объект заказа
-                    task = session.query(Task).filter(Task.id == int(message.body.decode())).first()
-                    # список пользователей, которым подходит заказ
-                    await send_new_task(task, session)
+                    with SessionLocal() as session:
+                        # берем объект заказа
+                        task = session.query(Task).filter(Task.id == int(message.body.decode())).first()
+                        # список пользователей, которым подходит заказ
+                        await send_new_task(task, session)

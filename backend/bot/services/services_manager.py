@@ -58,12 +58,12 @@ class ServicesManager:
             'monthly_rating_bonus_message': self.rating_services.monthly_rating_bonus_message,
             'monthly_rating_advance_notification': self.rating_services.monthly_rating_advance_notification,
             'rating_weekly_update': self.rating_services.rating_weekly_update,
-            'first_weekly_rating_advance_notifications': self.rating_services.first_weekly_rating_advance_notification,
-            'second_weekly_rating_advance_notifications': self.rating_services.second_weekly_rating_advance_notification,
-            'third_weekly_rating_advance_notifications': self.rating_services.third_weekly_rating_advance_notification,
-            'fourth_weekly_rating_advance_notifications': self.rating_services.fourth_weekly_rating_advance_notification,
-            'fifth_weekly_rating_advance_notifications': self.rating_services.fifth_weekly_rating_advance_notification,
-            'sixth_weekly_rating_advance_notifications': self.rating_services.sixth_weekly_rating_advance_notification,
+            'first_weekly_rating_advance_notification': self.rating_services.first_weekly_rating_advance_notification,
+            'second_weekly_rating_advance_notification': self.rating_services.second_weekly_rating_advance_notification,
+            'third_weekly_rating_advance_notification': self.rating_services.third_weekly_rating_advance_notification,
+            'fourth_weekly_rating_advance_notification': self.rating_services.fourth_weekly_rating_advance_notification,
+            'fifth_weekly_rating_advance_notification': self.rating_services.fifth_weekly_rating_advance_notification,
+            'sixth_weekly_rating_advance_notification': self.rating_services.sixth_weekly_rating_advance_notification,
         }
         await self.scheduler_services.load_jobs_from_db(methods_dict)
 

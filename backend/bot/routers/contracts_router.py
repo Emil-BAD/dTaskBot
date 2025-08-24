@@ -190,8 +190,6 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
         contract.status = ContractStatusType.CANCELLED
         contract.cancelled_by_freelancer = True
 
-        await service_manager.rating_sevices.update_rating_weekly_tasks()
-
         all_contracts_by_task_id = crud.get_contracts_by_task_id(session=db_session, task_id=task.id)
         await RatingService.user_rating_change(
             session=db_session,
@@ -200,6 +198,7 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
             score=CANCELTASK_RATING_DECREASE,
             comment=CANCELTASK_RATING_DECREASE_COMMENT
         )
+
 
         if all_contracts_by_task_id:
             states = []
@@ -213,6 +212,8 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
             print(f"Не удалось удалить джоб {e}")
 
         db_session.commit()
+        await service_manager.rating_sevices.update_rating_weekly_tasks(user.id)
+
 
     if status == "comment":
         await state.set_state(ContractComment.comment)
@@ -363,7 +364,7 @@ async def customer_contract_callback(cb: types.CallbackQuery, db_session: Sessio
                 f"Время на реализацию задачи (план): {deadline_converted_output(contract.deadline_days)}\n"
                 f"Время на реализацию задачи (факт): {time_for_work.days*24 + time_for_work.seconds//3600} ч., "
                 f"{time_for_work.seconds%3600//60} м.\n"
-                f"Сорван дедлайн: {'Да' if contract.deadline_at<str(datetime.now()) else 'Нет'}\n"
+                f"Сорван дедлайн: {'Да' if contract.deadline_at<datetime.now() else 'Нет'}\n"
                 f"Комментарий исполнителя: {contract.comment_freelancer if contract.comment_freelancer else 'Нет'}"
             )
 
@@ -517,6 +518,7 @@ async def contract_work_evaluate(msg, state: FSMContext, db_session: Session):
     )
     
     contract.evaluate = evaluate
+    loyalty_mode = data.get('loyalty_mode', False)
     db_session.commit()
 
     
@@ -656,7 +658,7 @@ async def handle_notifications_count(
 
         deadline_at = data.get("deadline_at")
         deadline_missed = (
-            "Да" if deadline_at and deadline_at < str(datetime.now()) else "Нет"
+            "Да" if deadline_at and deadline_at < datetime.now() else "Нет"
         )
 
         await message.answer(

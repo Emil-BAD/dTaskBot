@@ -11,39 +11,39 @@ from bot.keyboards.task_offer_keyboards import task_offer_return
 
 
 async def archive_task(bot):
-	session = SessionLocal()
-	tasks = crud.get_tasks_by_status(
-		session=session,
-		status=TaskStatusType.ACCEPTSOFFERS
-	)
-
-	if not tasks:
-		return None
-
-	for task in tasks:
-		active_offers = crud.get_offers_by_task_id(
+	with SessionLocal() as session:
+		tasks = crud.get_tasks_by_status(
 			session=session,
-			task_id=task.id)
-		active_contracts = crud.get_contracts_by_task_id(
-			session=session,
-			task_id=task.id)
+			status=TaskStatusType.ACCEPTSOFFERS
+		)
 
-		task_days_delta = datetime.now() - task.created_at
+		if not tasks:
+			return None
 
-		if abs(task_days_delta.days) > 3:
-			if (
-				not active_offers or
-				(abs(task_days_delta.days) > 30 and not active_contracts) or
-				(active_offers and (abs(task_days_delta.days) > 30 and not active_contracts))
-			):
-				task.archived = True
-				task.status = TaskStatusType.ARCHIVED
-				session.add(task)
-				session.commit()
-				author_telegram_id = crud.get_user_by_id(session=session, user_id=task.author_id).telegram_id
-				await send_msg_to_rollback(bot, task, author_telegram_id)
-				await asyncio.sleep(1)
-				continue
+		for task in tasks:
+			active_offers = crud.get_offers_by_task_id(
+				session=session,
+				task_id=task.id)
+			active_contracts = crud.get_contracts_by_task_id(
+				session=session,
+				task_id=task.id)
+
+			task_days_delta = datetime.now() - task.created_at
+
+			if abs(task_days_delta.days) > 3:
+				if (
+					not active_offers or
+					(abs(task_days_delta.days) > 30 and not active_contracts) or
+					(active_offers and (abs(task_days_delta.days) > 30 and not active_contracts))
+				):
+					task.archived = True
+					task.status = TaskStatusType.ARCHIVED
+					session.add(task)
+					session.commit()
+					author_telegram_id = crud.get_user_by_id(session=session, user_id=task.author_id).telegram_id
+					await send_msg_to_rollback(bot, task, author_telegram_id)
+					await asyncio.sleep(1)
+					continue
 
 
 async def send_msg_to_rollback(bot, task, chat_id):

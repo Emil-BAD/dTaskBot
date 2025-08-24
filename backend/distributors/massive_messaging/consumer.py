@@ -31,8 +31,8 @@ async def massive_messaging_consumer():
                 # обработка поступающих сообщений
                 async with message.process():
                     # берем сессию из БД
-                    session = SessionLocal()
-                    # получаем объект рассылки из БД
-                    distribution = session.query(Distribution).filter(Distribution.id == int(message.body.decode())).first()
-                    # запускаем рассылку
-                    await deploy_new_distribution(distribution, session)
+                    with SessionLocal() as session:
+                        # получаем объект рассылки из БД
+                        distribution = session.query(Distribution).filter(Distribution.id == int(message.body.decode())).first()
+                        # запускаем рассылку
+                        await deploy_new_distribution(distribution, session)

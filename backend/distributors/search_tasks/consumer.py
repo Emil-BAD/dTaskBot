@@ -33,11 +33,11 @@ async def search_tasks_consumer():
                 # обработка сообщений
                 async with message.process():
                     # берем сессию БД
-                    session = SessionLocal()
-                    # берем подписку
-                    subscription = session.query(Subscription).filter(Subscription.id == int(message.body.decode())).first()
-                    # список актуальных заказов, подходящих подписке
-                    await send_tasks(subscription, session)
+                    with SessionLocal() as session:
+                        # берем подписку
+                        subscription = session.query(Subscription).filter(Subscription.id == int(message.body.decode())).first()
+                        # список актуальных заказов, подходящих подписке
+                        await send_tasks(subscription, session)
 
 
 if __name__ == '__main__':

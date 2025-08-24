@@ -115,7 +115,7 @@ class RatingService:
                 ).delete()
                 session.commit()
             except Exception as e:
-                print(f"Не удалось удалить джоб {e}")
+                print(f"Не удалось удалить джоб комплит {e}")
 
     async def monthly_rating_bonus_message(self, user_id: int, job_id):
         with SessionLocal() as session:
@@ -211,76 +211,77 @@ class RatingService:
                 SchedulerTask.method_name.in_(weekly_rating_task_names)
             )).all()
             if jobs:
-                await self.update_rating_weekly_tasks(user_id)
-                return
-        
-        tasks = []
-        now = datetime.now()
+                await self.remove_weekly_rating_tasks(user_id, "add_weekly")
+                
+            
+            tasks = []
+            now = datetime.now()
 
-        # Первое предупреждение за 6 дней до списания
-        tasks.append(self.scheduler_services.add_job(
-            user_id,
-            f"Первое предупреждение о бездействии {user_id}",
-            now + timedelta(days=1),
-            self.first_weekly_rating_advance_notification,
-            "first_weekly_rating_advance_notification",
-        ))
+            # Первое предупреждение за 6 дней до списания
+            self.scheduler_services.add_job(
+                user_id,
+                f"Первое предупреждение о бездействии {user_id}",
+                now + timedelta(days=1),
+                self.first_weekly_rating_advance_notification,
+                "first_weekly_rating_advance_notification",
+            )
 
-        # Второе предупреждение за 5 дней до списания
-        tasks.append(self.scheduler_services.add_job(
-            user_id,
-            f"Второе предупреждение о бездействии {user_id}",
-            now + timedelta(days=2),
-            self.second_weekly_rating_advance_notification,
-            "second_weekly_rating_advance_notification",
-        ))
+            # Второе предупреждение за 5 дней до списания
+            self.scheduler_services.add_job(
+                user_id,
+                f"Второе предупреждение о бездействии {user_id}",
+                now + timedelta(days=2),
+                self.second_weekly_rating_advance_notification,
+                "second_weekly_rating_advance_notification",
+            )
 
-        # Третье предупреждение за 4 дня до списания
-        tasks.append(self.scheduler_services.add_job(
-            user_id,
-            f"Третье предупреждение о бездействии {user_id}",
-            now + timedelta(days=3),
-            self.third_weekly_rating_advance_notification,
-            "third_weekly_rating_advance_notification",
-        ))
+            # Третье предупреждение за 4 дня до списания
+            self.scheduler_services.add_job(
+                user_id,
+                f"Третье предупреждение о бездействии {user_id}",
+                now + timedelta(days=3),
+                self.third_weekly_rating_advance_notification,
+                "third_weekly_rating_advance_notification",
+            )
 
-        # Четвертое предупреждение за 3 дня до списания
-        tasks.append(self.scheduler_services.add_job(
-            user_id,
-            f"Четвертое предупреждение о бездействии {user_id}",
-            now + timedelta(days=4),
-            self.fourth_weekly_rating_advance_notification,
-            "fourth_weekly_rating_advance_notification",
-        ))
+            # Четвертое предупреждение за 3 дня до списания
+            self.scheduler_services.add_job(
+                user_id,
+                f"Четвертое предупреждение о бездействии {user_id}",
+                now + timedelta(days=4),
+                self.fourth_weekly_rating_advance_notification,
+                "fourth_weekly_rating_advance_notification",
+            )
 
-        # Пятое предупреждение за 2 дня до списания
-        tasks.append(self.scheduler_services.add_job(
-            user_id,
-            f"Пятое предупреждение о бездействии {user_id}",
-            now + timedelta(days=5),
-            self.fifth_weekly_rating_advance_notification,
-            "fifth_weekly_rating_advance_notification",
-        ))
+            # Пятое предупреждение за 2 дня до списания
+            self.scheduler_services.add_job(
+                user_id,
+                f"Пятое предупреждение о бездействии {user_id}",
+                now + timedelta(days=5),
+                self.fifth_weekly_rating_advance_notification,
+                "fifth_weekly_rating_advance_notification",
+            )
 
-        # Шестое предупреждение за 1 день до списания
-        tasks.append(self.scheduler_services.add_job(
-            user_id,
-            f"Шестое предупреждение о бездействии {user_id}",
-            now + timedelta(days=6),
-            self.sixth_weekly_rating_advance_notification,
-            "sixth_weekly_rating_advance_notification",
-        ))
-        
-        # Само списание через 7 дней
-        tasks.append(self.scheduler_services.add_job(
-            user_id,
-            f"Снижение рейтинга в связи с бездействием {user_id}",
-            now + timedelta(days=7),
-            self.rating_weekly_update,
-            "rating_weekly_update",
-        ))
-        
-        await asyncio.gather(*tasks)
+            # Шестое предупреждение за 1 день до списания
+            self.scheduler_services.add_job(
+                user_id,
+                f"Шестое предупреждение о бездействии {user_id}",
+                now + timedelta(days=6),
+                self.sixth_weekly_rating_advance_notification,
+                "sixth_weekly_rating_advance_notification",
+            )
+            
+            # Само списание через 7 дней
+            self.scheduler_services.add_job(
+                user_id,
+                f"Снижение рейтинга в связи с бездействием {user_id}",
+                now + timedelta(days=7),
+                self.rating_weekly_update,
+                "rating_weekly_update",
+            )
+            
+            # ------- Нет смысла в этом гезере, таски не awaitable ------ не нужно пихать асинхрон туда где это не нжуно
+            # await asyncio.gather(*tasks)
 
 
     @staticmethod
@@ -295,7 +296,7 @@ class RatingService:
             "sixth_weekly_rating_advance_notification"
         ]
     
-    async def remove_weekly_rating_tasks(self, user_id: int):
+    async def remove_weekly_rating_tasks(self, user_id: int, string):
         weekly_rating_task_names = self.weekly_rating_task_names()
         with SessionLocal() as session:
             jobs = session.query(SchedulerTask).where(and_(
@@ -306,14 +307,13 @@ class RatingService:
                 try:
                     self.scheduler_services.scheduler.remove_job(
                         job_id=job.job_id)
-                    session.query(SchedulerTask).filter(
-                        and_(SchedulerTask.job_id == job.job_id)).delete()
+                    session.query(SchedulerTask).filter(and_(SchedulerTask.job_id == job.job_id)).delete()
                     session.commit()
                 except Exception as e:
-                    print(f'Не удалось удалить джоб {e}')
+                    print(f'Не удалось удалить джоб ремув have called by {string} {e}')
 
     async def update_rating_weekly_tasks(self, user_id: id):
-        await self.remove_weekly_rating_tasks(user_id)
+        await self.remove_weekly_rating_tasks(user_id, "update")
         await self.add_weekly_rating_tasks(user_id)
 
 

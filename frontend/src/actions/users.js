@@ -1,4 +1,4 @@
-import {ARCHIVATE_TASK_FAIL, GET_ME_FAIL, GET_ME_SUCCESS} from "./types";
+import {GET_ME_FAIL, GET_ME_SUCCESS, GET_ME_REQUEST} from "./types";
 import axios from "axios";
 
 export const getMe = (token) => async dispatch => {
@@ -8,12 +8,16 @@ export const getMe = (token) => async dispatch => {
         }
     }
 
-    if (config.params.token === null) {
-        // TODO: unauthorized
+    if (!config.params.token) {
         dispatch({
             type: GET_ME_FAIL
         });
+        return;
     }
+
+    dispatch({
+        type: GET_ME_REQUEST
+    });
 
     try {
         const res = await axios.get(`${process.env.REACT_APP_DTASKBOT_API_URL}/users`, config)
@@ -22,10 +26,14 @@ export const getMe = (token) => async dispatch => {
                 type: GET_ME_SUCCESS,
                 payload: res.data
             })
+        } else {
+            dispatch({
+                type: GET_ME_FAIL
+            });
         }
     } catch (err) {
         console.log(`ERROR WHILE GETTING ME ${err}`)
-        if (err.response.status === 401) {
+        if (err.response && err.response.status === 401) {
             // TODO: handle 401
         }
         dispatch({

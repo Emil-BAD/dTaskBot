@@ -212,7 +212,7 @@ async def executor_contract_callback(cb: types.CallbackQuery, db_session: Sessio
             print(f"Не удалось удалить джоб {e}")
 
         db_session.commit()
-        await service_manager.rating_sevices.update_rating_weekly_tasks(user.id)
+        await service_manager.rating_services.update_rating_weekly_tasks(user.id)
 
 
     if status == "comment":
@@ -332,6 +332,17 @@ async def customer_contract_callback(cb: types.CallbackQuery, db_session: Sessio
                 await scheduler_services.remove_job(contract_id=contract_id)
             except Exception as e:
                 print(f'Не удалось удалить джоб {e}')
+
+            await RatingService.user_rating_change(
+                session=db_session,
+                users_id=contract.freelancer_id,
+                change_direction=RaitingChangeDirection.PLUS,
+                score=FINISH_WORK_RATING_INCREASE,
+                comment=FINISH_WORK_RATING_INCREASE_COMMENT,
+            )
+
+            await service_manager.rating_services.update_rating_weekly_tasks(user.id)
+
 
             db_session.commit()
 
@@ -498,24 +509,6 @@ async def contract_work_evaluate(msg, state: FSMContext, db_session: Session):
     evaluate = data.get("evaluate")
     contract = crud.get_contract_by_id(session=db_session, contract_id=contract_id)
 
-    await msg.answer("Результат отправлен исполнителю.")
-    await msg.bot.send_message(
-        chat_id=contract.freelancer.telegram_id,
-        text=f"<b>Заказчик принял задачу</b>.\n\n"
-        f"<b>Название задачи</b>:  {escape(contract.task.title)}\n\n"
-        f"<b>Описание задачи</b>:  {escape(contract.task.description) if contract.task.description else ''}\n\n"
-        f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
-        f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
-        f"Согласованная сумма договора: {contract.budget} руб.\n\n"
-        f"Комментарий исполнителя: {contract.comment_freelancer if contract.comment_freelancer else 'Нет'}",
-    )
-    await RatingService.user_rating_change(
-        session=db_session,
-        users_id=contract.freelancer_id,
-        change_direction=RaitingChangeDirection.PLUS,
-        score=FINISH_WORK_RATING_INCREASE,
-        comment=FINISH_WORK_RATING_INCREASE_COMMENT,
-    )
     
     contract.evaluate = evaluate
     loyalty_mode = data.get('loyalty_mode', False)
@@ -525,6 +518,7 @@ async def contract_work_evaluate(msg, state: FSMContext, db_session: Session):
     if loyalty_mode:
         await state.set_state(LoyaltyStates.waiting_for_amount)
         await msg.answer("Введите бонусные баллы")
+        return
     else:
         await msg.answer('Результат отправлен исполнителю.')
         await msg.bot.send_message(
@@ -538,8 +532,9 @@ async def contract_work_evaluate(msg, state: FSMContext, db_session: Session):
             f"Согласованная сумма договора: {contract.budget} руб.\n\n"
             f"Комментарий исполнителя: {contract.comment_freelancer if contract.comment_freelancer else 'Нет'}",
         )
+        
     
-        await state.clear()
+    await state.clear()
 
 
 @r.message(ContractStates.contract_return_comment)
@@ -675,6 +670,19 @@ async def handle_notifications_count(
             f"Сорван дедлайн: {deadline_missed}\n"
             f"Комментарий исполнителя: {contract.comment_freelancer if contract.comment_freelancer else 'Нет'}"
         )
+        await message.answer('Результат отправлен исполнителю.')
+        await message.bot.send_message(
+            chat_id=contract.freelancer.telegram_id,
+            text=
+            f"<b>Заказчик принял задачу</b>.\n\n"
+            f"<b>Название задачи</b>:  {escape(contract.task.title)}\n\n"
+            f"<b>Описание задачи</b>:  {escape(contract.task.description) if contract.task.description else ''}\n\n"
+            f"Исполнитель: {contract.freelancer.full_name} @{contract.freelancer.username}\n"
+            f"Заказчик: {contract.task.author.full_name} @{contract.task.author.username}\n\n"
+            f"Согласованная сумма договора: {contract.budget} руб.\n\n"
+            f"Комментарий исполнителя: {contract.comment_freelancer if contract.comment_freelancer else 'Нет'}",
+        )
+    
 
         await message.bot.send_message(
             contract.freelancer.telegram_id,

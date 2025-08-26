@@ -14,6 +14,7 @@ from db.models import (
 )
 from bot.services.scheduler.scheduler_services import SchedulerServices
 import loader
+import asyncio
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +38,10 @@ class SegmentService:
         with SessionLocal() as session:
             overall_segments = self._collect_segments(session)
             self._compare_and_store_segments(session, overall_segments)
+
+        await self.add_user_segments()
+
+        logger.info("Segment parsing and user sync completed")
 
     async def add_user_segments(self):
         """Синхронизирует сегменты у пользователей"""
@@ -68,7 +73,7 @@ class SegmentService:
 
     async def prepare_task(self):
         """Запланировать задачу"""
-        await self.scheduler_services.add_job(
+        self.scheduler_services.add_job(
             object_id=0,
             task_name="segment parsing",
             run_date=self.current_date + timedelta(seconds=60),
@@ -136,21 +141,27 @@ class SegmentService:
 
     def _compare_and_store_segments(self, session, overall_segments: Dict[str, int]):
         """Добавляет новые сегменты в БД"""
-        existing = set([name for (name,) in session.query(Segment.name).all()])
+        existing = {seg.name.lower() for seg in session.query(Segment).all()}
 
-        new_segments = {
-            seg for seg, count in overall_segments.items()
-            if count >= self.MIN_SEGMENT_THRESHOLD and seg not in existing
-        }
+        new_segments = []
+
+        for seg_name, count in overall_segments.items():
+            seg_name_lower = seg_name.lower()
+
+            if (count >= self.MIN_SEGMENT_THRESHOLD  and
+                seg_name_lower not in existing and
+                len(seg_name_lower) >= 2):
+                new_segments.append(Segment(name=seg_name_lower))
+                existing.add(seg_name_lower)
+
 
         if new_segments:
-            for seg in new_segments:
-                session.add(Segment(name=seg))
+            session.add_all(new_segments)
             session.commit()
-            logger.info(f"Added new segments: {new_segments}")
-            # уведомления админам запускаем отдельно
-            import asyncio
-            asyncio.create_task(self._notify_admins(new_segments))
+
+            logger.info(f"Added {len(new_segments)} new segments: {[seg.name for seg in new_segments]}")
+           
+            asyncio.create_task(self._notify_admins([seg.name for seg in new_segments]))
 
     def _sync_user_segments(self, session, user_id: int, new_ids: Set[int], existing_map: Dict[int, UserSegment]):
         """Синхронизирует сегменты пользователя"""

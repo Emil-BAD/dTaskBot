@@ -104,7 +104,7 @@ class DeadlineServices:
             now += timedelta(seconds=interval_seconds)
 
             # Добавляем первую задачу
-            await self.scheduler_services.add_job(
+            self.scheduler_services.add_job(
                 object_id=contract_id,
                 task_name=task_name,
                 run_date=now,
@@ -211,7 +211,7 @@ class DeadlineServices:
                 message_id = None
 
             # Добавляем новую задачу с пересчитанным временем
-            await self.scheduler_services.add_job(
+            self.scheduler_services.add_job(
                 object_id=contract_id,
                 task_name=job.task_name,
                 run_date=next_run_time,
@@ -238,7 +238,7 @@ class DeadlineServices:
         deadline_date: datetime,
         method_name: str,
     ):
-        await self.scheduler_services.add_job(
+        self.scheduler_services.add_job(
             object_id=contract_id,
             task_name=task_name,
             method=self.trigger_deadline_actions,

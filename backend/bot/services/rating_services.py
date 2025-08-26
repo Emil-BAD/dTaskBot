@@ -296,21 +296,27 @@ class RatingService:
             "sixth_weekly_rating_advance_notification"
         ]
     
-    async def remove_weekly_rating_tasks(self, user_id: int, string):
+    async def remove_weekly_rating_tasks(self, user_id: int, string: str = "Default"):
         weekly_rating_task_names = self.weekly_rating_task_names()
+        
         with SessionLocal() as session:
             jobs = session.query(SchedulerTask).where(and_(
                 SchedulerTask.object_id == user_id,
                 SchedulerTask.method_name.in_(weekly_rating_task_names)
             )).all()
+
+            print(f"Was found for delete: {len(jobs)}")
             for job in jobs:
+                print(f"Deleting: {job.method_name}")
                 try:
                     self.scheduler_services.scheduler.remove_job(
                         job_id=job.job_id)
-                    session.query(SchedulerTask).filter(and_(SchedulerTask.job_id == job.job_id)).delete()
-                    session.commit()
+                    session.delete(job)
                 except Exception as e:
                     print(f'Не удалось удалить джоб ремув have called by {string} {e}')
+            
+            session.commit()
+            print("Commit completed")
 
     async def update_rating_weekly_tasks(self, user_id: id):
         await self.remove_weekly_rating_tasks(user_id, "update")

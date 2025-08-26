@@ -73,7 +73,7 @@ class SegmentService:
 
     async def prepare_task(self):
         """Запланировать задачу"""
-        await self.scheduler_services.add_job(
+        self.scheduler_services.add_job(
             object_id=0,
             task_name="segment parsing",
             run_date=self.current_date + timedelta(seconds=60),

@@ -333,6 +333,17 @@ async def customer_contract_callback(cb: types.CallbackQuery, db_session: Sessio
             except Exception as e:
                 print(f'Не удалось удалить джоб {e}')
 
+            await RatingService.user_rating_change(
+                session=db_session,
+                users_id=contract.freelancer_id,
+                change_direction=RaitingChangeDirection.PLUS,
+                score=FINISH_WORK_RATING_INCREASE,
+                comment=FINISH_WORK_RATING_INCREASE_COMMENT,
+            )
+
+            await service_manager.rating_services.update_rating_weekly_tasks(user.id)
+
+
             db_session.commit()
 
             try:
@@ -507,6 +518,7 @@ async def contract_work_evaluate(msg, state: FSMContext, db_session: Session):
     if loyalty_mode:
         await state.set_state(LoyaltyStates.waiting_for_amount)
         await msg.answer("Введите бонусные баллы")
+        return
     else:
         await msg.answer('Результат отправлен исполнителю.')
         await msg.bot.send_message(
@@ -520,8 +532,9 @@ async def contract_work_evaluate(msg, state: FSMContext, db_session: Session):
             f"Согласованная сумма договора: {contract.budget} руб.\n\n"
             f"Комментарий исполнителя: {contract.comment_freelancer if contract.comment_freelancer else 'Нет'}",
         )
+        
     
-        await state.clear()
+    await state.clear()
 
 
 @r.message(ContractStates.contract_return_comment)

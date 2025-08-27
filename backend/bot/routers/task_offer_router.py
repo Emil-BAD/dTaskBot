@@ -39,6 +39,8 @@ async def make_offer_handler(cb, state, db_session, user):
     await state.clear()
     # Если пользователь не зарегистрирован – отправляем его в процесс регистрации
     if not await check_registration(cb, state, db_session, user):
+        open_task_id = int(cb.data.replace('make_offer:', ''))
+        await state.update_data(open_task=open_task_id)
         return # пользователь не зарегистрирован
 
     task_id = int(cb.data.replace('make_offer:', ''))
@@ -475,7 +477,6 @@ def format_timedelta(updated_time):
     time_passed = f"{days}д {hours}ч {minutes}м" 
 
     return f"{date_part} ({time_passed})"
-
 
 
 async def check_registration(

@@ -6,6 +6,7 @@ from html import escape
 from aiogram import Router, F, types
 from aiogram.filters.command import Command
 from aiogram.fsm.context import FSMContext
+from aiogram.types import CallbackQuery
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.types import CallbackQuery
 from sqlalchemy.orm.session import Session
@@ -464,6 +465,7 @@ async def new_user_notification(bot, user):
     except Exception as e:
         logging.error(f"Critical error in new_user_notification: {e}")
 
+
 @r.callback_query(Registration.notifications)
 async def get_notifications(cb: CallbackQuery, state: FSMContext, db_session, user, service_manager):
     """Получение типов уведомлений (такой же множественный выбор как при выборе ролей и оплат).
@@ -505,8 +507,7 @@ async def get_notifications(cb: CallbackQuery, state: FSMContext, db_session, us
                     "Вам начислено 10 баллов за регистрацию.\n",
                     reply_markup=info_rating_keyboard(),
                 )
-                await cb.bot.send_message(cb.from_user.id, 'Вам начислено 10 баллов за регистрацию.\n', reply_markup=info_rating_keyboard())
-            
+
             await service_manager.rating_services.add_weekly_rating_tasks(user.id)
 
             if user.reff_telegram_id:
@@ -547,7 +548,7 @@ async def get_notifications(cb: CallbackQuery, state: FSMContext, db_session, us
                 task = db_session.query(Task).get(data['open_task'])
                 await cb.bot.send_message(
                     cb.from_user.id,
-                    "Для создания нового заказа отправьте команду /newtask"
+                    "Откликнитесь на ваше тестовое задание:",
                 )
                 message_text = f"<b>Заказ:</b> {task.title}\n\n" \
                                f"<b>Разместил:</b> {task.author.full_name + (' @' + task.author.username if task.author.username else '')}\n" \

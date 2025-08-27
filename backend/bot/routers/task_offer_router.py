@@ -479,7 +479,6 @@ def format_timedelta(updated_time):
     return f"{date_part} ({time_passed})"
 
 
-
 async def check_registration(
         message_or_cb: types.Message | types.CallbackQuery,
         state: FSMContext,

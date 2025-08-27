@@ -5,29 +5,30 @@ import {getMe} from "../actions/users";
 import Landing from './Landing/index';
 import Dashboard from './Dashboard';
 
-function Welcome ({ getMe, user }) {
+function Welcome ({ getMe, user, loading, error }) {
     const [searchParams] = useSearchParams();
-    const [tokenInput, setTokenInput] = useState('');
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
+    const [tokenInput, setTokenInput] = useState(() => {
+        return sessionStorage.getItem('authToken') || '';
+    });
 
     useEffect(() => {
         const token = searchParams.get('token');
-        if (token && !user) {
-            setLoading(true);
-            setError('');
-            getMe(token);
+        if (token) {
+            sessionStorage.setItem('authToken', token);
+            setTokenInput(token);
+            if (!user) {
+                getMe(token);
+            }
         }
     }, [searchParams, user, getMe]);
 
     const checkToken = (token) => {
-        setLoading(true);
-        setError('');
+        sessionStorage.setItem('authToken', token);
         setTokenInput(token);
         getMe(token);
     }
 
-    if (user === null) {
+    if (user === null && !loading) {
         return <Landing onTokenSubmit={checkToken} />;
     }
 
@@ -84,7 +85,9 @@ function Welcome ({ getMe, user }) {
 }
 
 const mapStateToProps = state => ({
-    user: state.users.user
+    user: state.users.user,
+    loading: state.users.loading,
+    error: state.users.error
 });
 
 export default connect(mapStateToProps, {getMe})(Welcome);

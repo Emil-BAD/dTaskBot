@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 import re
 import logging
 from collections import defaultdict
@@ -27,6 +28,7 @@ class SegmentService:
         self.scheduler_services = scheduler_services
         self.bot = loader.bot
         self.moscow_tz = pytz.timezone("Europe/Moscow")
+        self.executor = ThreadPoolExecutor(max_workers=3, thread_name_prefix="segment_service")
 
     # ---------------------------
     # PUBLIC METHODS
@@ -35,18 +37,35 @@ class SegmentService:
         """Парсит сегменты по всем пользователям"""
         logger.info("Start parsing segments")
 
+        try:
+
+            await asyncio.get_running_loop().run_in_executor(
+                self.executor,
+                self._sync_parse_segments,
+            )
+
+            await self.add_user_segments()
+            logger.info("Segment parsing and user sync completed")
+        except Exception as e:
+            logger.error(f"Segment parsing failed: {e}")
+        
+
+    def _sync_parse_segments(self):
+
         with SessionLocal() as session:
             overall_segments = self._collect_segments(session)
             self._compare_and_store_segments(session, overall_segments)
 
-        await self.add_user_segments()
-
-        logger.info("Segment parsing and user sync completed")
 
     async def add_user_segments(self):
         """Синхронизирует сегменты у пользователей"""
         logger.info("Start syncing user segments")
+        await asyncio.get_running_loop().run_in_executor(
+            self.executor,
+            self._sync_add_user_segments,
+        )
 
+    def _sync_add_user_segments(self):
         with SessionLocal() as session:
             all_segments = session.query(Segment).all()
             segment_name_to_id = {seg.name.lower(): seg.id for seg in all_segments}
@@ -125,7 +144,7 @@ class SegmentService:
                 segments.update(tag.lower() for tag in sub.tags)
 
         # contracts
-        contracts = session.query(Contract).filter(Contract.freelancer_id == user.id).all()
+        contracts = session.query(Contract).filter(Contract.freelancer_id == user.id).yield_per(100)
         for contract in contracts:
             if contract.task:
                 if contract.task.description:
@@ -161,7 +180,11 @@ class SegmentService:
 
             logger.info(f"Added {len(new_segments)} new segments: {[seg.name for seg in new_segments]}")
            
-            asyncio.create_task(self._notify_admins([seg.name for seg in new_segments]))
+
+            asyncio.run_coroutine_threadsafe(
+                self._notify_admins([seg.name for seg in new_segments]),
+                asyncio.get_running_loop()
+            )
 
     def _sync_user_segments(self, session, user_id: int, new_ids: Set[int], existing_map: Dict[int, UserSegment]):
         """Синхронизирует сегменты пользователя"""
@@ -180,8 +203,8 @@ class SegmentService:
                 claimed_tasks=claimed,
                 completed_tasks=completed,
                 fromme=False,
-                created_at=datetime.now(),
-                updated_at=datetime.now(),
+                created_at=datetime.now(self.moscow_tz),
+                updated_at=datetime.now(self.moscow_tz),
             ))
 
         # обновить существующие
@@ -191,11 +214,11 @@ class SegmentService:
             if user_segment.claimed_tasks != claimed or user_segment.completed_tasks != completed:
                 user_segment.claimed_tasks = claimed
                 user_segment.completed_tasks = completed
-                user_segment.updated_at = datetime.now()
+                user_segment.updated_at = datetime.now(self.moscow_tz)
 
     def _calc_segment_stats(self, session, user_id: int, seg_id: int):
         """Считает статистику по сегменту"""
-        segment = session.query(Segment).get(seg_id)
+        segment = session.get(Segment, seg_id)
         if not segment:
             return 0, 0
 
@@ -221,4 +244,4 @@ class SegmentService:
 
     @property
     def current_date(self):
-        return datetime.now()
+        return datetime.now(self.moscow_tz)

@@ -11,7 +11,7 @@ monthly_rating_bonus = {
 segment_update = {
     "func": "parse_segments",
     "trigger": "interval",
-    "minutes": 1,
+    "minutes": 5,
     "timezone": "Europe/Moscow",
 }
 

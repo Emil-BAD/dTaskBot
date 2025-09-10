@@ -83,7 +83,7 @@ const TalentShowcase = ({ selectedSegment, setSelectedSegment }) => {
     : TOP.filter(p => p.skills.some(skill => skill === selectedSegment));
 
   return (
-    <section className="bg-white py-20 transition-all duration-1000 ease-in-out section-animate">
+    <section id="executors" className="bg-white py-20 transition-all duration-1000 ease-in-out section-animate">
       <div className="max-w-6xl mx-auto px-6">
         {/* Header */}
         <div className="text-center mb-16">

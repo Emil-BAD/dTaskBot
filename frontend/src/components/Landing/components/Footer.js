@@ -14,11 +14,6 @@ const Footer = () => {
           <p className="text-gray-600 mb-8">
             Комплексная платформа-посредник между заказчиками и фрилансерами с полным циклом управления проектами
           </p>
-          <div className="flex justify-center space-x-8">
-            <button className="text-gray-400 hover:text-gray-600 transition-colors font-medium">Условия использования</button>
-            <button className="text-gray-400 hover:text-gray-600 transition-colors font-medium">Политика конфиденциальности</button>
-            <button className="text-gray-400 hover:text-gray-600 transition-colors font-medium">Поддержка</button>
-          </div>
         </div>
       </div>
     </footer>

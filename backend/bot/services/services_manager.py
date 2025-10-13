@@ -64,6 +64,7 @@ class ServicesManager:
             'fourth_weekly_rating_advance_notification': self.rating_services.fourth_weekly_rating_advance_notification,
             'fifth_weekly_rating_advance_notification': self.rating_services.fifth_weekly_rating_advance_notification,
             'sixth_weekly_rating_advance_notification': self.rating_services.sixth_weekly_rating_advance_notification,
+            'send_resume_reminder': self.rating_services.send_resume_reminder,
         }
         await self.scheduler_services.load_jobs_from_db(methods_dict)
 

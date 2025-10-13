@@ -509,6 +509,9 @@ async def get_notifications(cb: CallbackQuery, state: FSMContext, db_session, us
                 )
 
             await service_manager.rating_services.add_weekly_rating_tasks(user.id)
+            
+            # Добавляем напоминания о загрузке резюме
+            await service_manager.rating_services.add_resume_reminder_tasks(user.id)
 
             if user.reff_telegram_id:
                 ref = (

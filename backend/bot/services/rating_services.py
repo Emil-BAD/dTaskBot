@@ -396,3 +396,90 @@ class RatingService:
                 f"Через 1 день ваш рейтинг будет снижен в связи с бездействием."
             )
             await self.complete_job(session, job_id)
+
+    async def add_resume_reminder_tasks(self, user_id: int):
+        """
+        Создает 6 задач для напоминания о загрузке резюме.
+        Отправляет уведомления каждые 10 минут в течение 1 часа.
+        
+        :param user_id: ID пользователя
+        """
+        now = datetime.now()
+        
+        # Создаем 6 напоминаний с интервалом в 10 минут
+        for i in range(6):
+            notification_time = now + timedelta(minutes=10 * (i + 1))
+            self.scheduler_services.add_job(
+                user_id,
+                f"Напоминание о загрузке резюме {user_id}",
+                notification_time,
+                self.send_resume_reminder,
+                "send_resume_reminder",
+            )
+
+    async def send_resume_reminder(self, user_id: int, job_id):
+        """
+        Отправляет напоминание о загрузке резюме с кнопкой 'У меня нет резюме'
+        
+        :param user_id: ID пользователя
+        :param job_id: ID задачи в планировщике
+        """
+        from bot.keyboards.resume_keyboards import resume_reminder_keyboard
+        
+        with SessionLocal() as session:
+            user = session.query(User).where(User.id == user_id).one_or_none()
+            if not user:
+                await self.complete_job(session, job_id)
+                return
+            
+            # Проверяем, загрузил ли пользователь уже резюме
+            from db.models import Resume
+            active_resume = session.query(Resume).filter(
+                Resume.user_id == user_id,
+                Resume.is_active == True
+            ).first()
+            
+            if active_resume:
+                # Если резюме уже загружено, отменяем дальнейшие напоминания
+                await self.remove_resume_reminder_tasks(user_id)
+                await self.complete_job(session, job_id)
+                return
+            
+            try:
+                await loader.bot.send_message(
+                    user.telegram_id,
+                    "📄 Пожалуйста, загрузите ваше резюме используя команду /me\n\n"
+                    "🎁 За загрузку резюме вы получите 2 балла к рейтингу!",
+                    reply_markup=resume_reminder_keyboard()
+                )
+            except (TelegramForbiddenError, TelegramBadRequest) as e:
+                print(
+                    f"Пользователь {user.full_name} ({user.telegram_id}) заблокировал бота или чат не найден!\n{e}"
+                )
+            
+            await self.complete_job(session, job_id)
+
+    async def remove_resume_reminder_tasks(self, user_id: int):
+        """
+        Удаляет все задачи напоминания о резюме для пользователя
+        
+        :param user_id: ID пользователя
+        """
+        with SessionLocal() as session:
+            jobs = session.query(SchedulerTask).filter(
+                and_(
+                    SchedulerTask.object_id == user_id,
+                    SchedulerTask.method_name == "send_resume_reminder"
+                )
+            ).all()
+
+            print(f"Найдено задач напоминания о резюме для удаления: {len(jobs)}")
+            for job in jobs:
+                try:
+                    self.scheduler_services.scheduler.remove_job(job_id=job.job_id)
+                    session.delete(job)
+                except Exception as e:
+                    print(f'Не удалось удалить задачу напоминания о резюме: {e}')
+            
+            session.commit()
+            print("Удаление задач напоминания о резюме завершено")

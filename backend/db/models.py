@@ -241,6 +241,7 @@ class User(Base):
     :param updated_at: дата последнего изменения пользователя
     :param chat_id: идентификатор чата пользователя
     :param profile_photo_url: url фото профиля пользователя из хранилища S3
+    :param registration_start_parameter: параметр команды /start при регистрации пользователя
     :param fromme: разрешил ли пользователь создать подписку
     """
 
@@ -291,6 +292,7 @@ class User(Base):
     rating = relationship("Rating", uselist=False, back_populates="user")
     rating_history = relationship("RatingHistory", back_populates="user")
     profile_photo_url = Column(String, nullable=True)
+    registration_start_parameter = Column(String, nullable=True)
     fromme = Column(Boolean, default=False, nullable=False)
 
     @hybrid_property

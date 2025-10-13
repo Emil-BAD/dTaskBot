@@ -32,10 +32,21 @@ class UserRegistrationMiddleware(BaseMiddleware):
         user = db_session.query(User).filter(User.telegram_id == user_id).first()
 
         if not user:
+            # Извлекаем параметр старта для новых пользователей
+            start_parameter = None
+            if isinstance(event, types.Message) and event.text and event.text.startswith('/start'):
+                # Извлекаем все после "/start " (7 символов)
+                if len(event.text) > 7:
+                    start_parameter = event.text[7:].strip()
+                    logging.info(f"Captured start parameter for new user {user_id}: {start_parameter}")
+                else:
+                    logging.debug(f"User {user_id} started bot without parameter")
+            
             user = User(
                 telegram_id=user_id,
                 username=event.from_user.username,
                 full_name=event.from_user.full_name,
+                registration_start_parameter=start_parameter,
             )
 
             # Сохраняем аватарку при создании пользователя

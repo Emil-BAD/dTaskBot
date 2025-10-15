@@ -4,6 +4,7 @@ from loader import bot
 from aiogram.exceptions import TelegramForbiddenError
 
 from bot.keyboards.contract_keyboard import contract_customer_keyboard
+from bot.services.user_services import UserServices
 from db.crud import CommonCRUDOperations as crud
 
 async def send_new_message(task, session):
@@ -20,8 +21,6 @@ async def send_new_message(task, session):
                 reply_markup=contract_customer_keyboard(contract),
             )
         except TelegramForbiddenError:
-            user = session.query(User).filter(User.id == sub.user.id).first()
-            user.is_dead = True
-            session.commit()
+            await UserServices.handle_user_blocked_bot(session, task.author.id)
         await asyncio.sleep(1)
         session.close()

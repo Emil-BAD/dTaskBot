@@ -5,6 +5,7 @@ from loader import bot
 from bot.utils.deadline_utils import deadline_converted_output
 from bot.keyboards.new_task_keyboards import new_task
 from distributors.common_filters import filter_task_notif_by_relations
+from bot.services.user_services import UserServices
 
 from sqlalchemy import and_, or_
 from aiogram.exceptions import TelegramForbiddenError, TelegramBadRequest
@@ -80,9 +81,7 @@ async def send_new_task(task, session):
             )
             received.add(sub.user.id)
         except TelegramForbiddenError:
-            user = session.query(User).filter(User.id == sub.user.id).first()
-            user.is_dead = True
-            session.commit()
+            await UserServices.handle_user_blocked_bot(session, sub.user.id)
         except TelegramBadRequest as e:
             print(f"[{sub.user.telegram_id}]: {e}")
 
@@ -91,6 +90,8 @@ async def send_new_task(task, session):
         await bot.send_message(task.author.telegram_id, "\n".join([
             f"Задача была поставлена на рассылку для {len(sent)} подписчиков.",
             f"Успешно удалось отправить рассылку <b>{len(received)}</b> пользователям."]))
-    except (TelegramForbiddenError, TelegramBadRequest) as e:
-        print(f"Создатель задачи {task.author.full_name} ({task.author.telegram_id}) заблокировал бота или чат не найден!\n{e}")
+    except TelegramForbiddenError:
+        await UserServices.handle_user_blocked_bot(session, task.author.id)
+    except TelegramBadRequest as e:
+        print(f"Создатель задачи {task.author.full_name} ({task.author.telegram_id}): ошибка отправки - {e}")
     session.close()

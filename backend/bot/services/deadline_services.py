@@ -174,8 +174,8 @@ class DeadlineServices:
                     )
                 except TelegramForbiddenError:
                     # Если бот заблокирован пользователем
-                    contract.freelancer.is_dead = True
-                    session.commit()
+                    from bot.services.user_services import UserServices
+                    await UserServices.handle_user_blocked_bot(session, contract.freelancer.id)
                 except TelegramBadRequest as e:
                     # Если есть проблемы с форматом сообщения (например, некорректная разметка)
                     pass

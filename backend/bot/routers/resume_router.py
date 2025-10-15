@@ -11,10 +11,12 @@ from bot.keyboards.resume_keyboards import question_keyboard
 from bot.routers.subscribe_router import publish_search_task_message
 from bot.services.s3_services import S3Services
 from db.crud import CommonCRUDOperations as crud
-from db.models import Contract, ContractStatusType, Resume, Segment, Subscription, SubscriptionType, Task, User, UserSegment
+from db.models import Contract, ContractStatusType, Resume, Segment, Subscription, SubscriptionType, Task, User, UserSegment, RaitingChangeDirection
 from bot.services.document_parser import DocumentParser
+from bot.services.rating_services import RatingService
 import logging
 from aiogram.exceptions import TelegramBadRequest
+from datetime import datetime, timedelta
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +59,8 @@ async def handle_resume_upload(
     message: types.Message,
     state: FSMContext,
     db_session: Session,
-    user: User
+    user: User,
+    service_manager
 ):
     """Handle resume file upload"""
     document = message.document
@@ -118,10 +121,35 @@ async def handle_resume_upload(
             source=None
         )
 
-        await message.answer(
-            "✅ Ваше резюме успешно загружено и обработано! "
-            "Теперь вы будете получать более релевантные предложения."
-        )
+        # Проверяем, загружено ли резюме в течение часа после регистрации
+        reward_given = False
+        if user.registered_at:
+            time_since_registration = datetime.now() - user.registered_at
+            if time_since_registration <= timedelta(hours=1):
+                # Награждаем пользователя 2 баллами
+                await RatingService.user_rating_change(
+                    session=db_session,
+                    users_id=user.id,
+                    change_direction=RaitingChangeDirection.PLUS,
+                    score=2,
+                    comment="Загрузка резюме в течение часа после регистрации",
+                )
+                reward_given = True
+        
+        # Отменяем все напоминания о резюме
+        await service_manager.rating_services.remove_resume_reminder_tasks(user.id)
+        
+        if reward_given:
+            await message.answer(
+                "✅ Ваше резюме успешно загружено и обработано!\n"
+                "🎁 Вы получили 2 балла к рейтингу за быструю загрузку резюме!\n\n"
+                "Теперь вы будете получать более релевантные предложения."
+            )
+        else:
+            await message.answer(
+                "✅ Ваше резюме успешно загружено и обработано! "
+                "Теперь вы будете получать более релевантные предложения."
+            )
  
 
         if "Навыки" in parsed_text:
@@ -272,4 +300,24 @@ def update_bio(db_session: Session, bio: str, user : User):
     if user_from_bd:
         user_from_bd.bio = bio
         db_session.commit()
+
+@r.callback_query(F.data == "no_resume")
+async def handle_no_resume(callback: types.CallbackQuery, db_session: Session, user: User, service_manager):
+    """
+    Обработчик кнопки 'У меня нет резюме'
+    Отменяет все напоминания о загрузке резюме
+    """
+    try:
+        await callback.message.delete()
+    except Exception:
+        pass
+    
+    # Отменяем все напоминания о резюме
+    await service_manager.rating_services.remove_resume_reminder_tasks(user.id)
+    
+    await callback.bot.send_message(
+        callback.from_user.id,
+        "Хорошо, мы больше не будем напоминать вам о загрузке резюме.\n\n"
+        "Вы всегда можете загрузить его позже используя команду /me"
+    )
     

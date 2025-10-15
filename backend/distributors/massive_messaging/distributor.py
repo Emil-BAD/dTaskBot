@@ -8,6 +8,7 @@ from db.models import (
     Rating,
     RaitingChangeDirection,
 )
+from bot.services.user_services import UserServices
 
 from sqlalchemy import or_, and_
 from aiogram.exceptions import TelegramForbiddenError, TelegramBadRequest
@@ -44,24 +45,7 @@ async def deploy_new_distribution(distribution: Distribution, db_session):
             )
             sent += 1
         except TelegramForbiddenError:
-            # учет мертвого
-            receiver.is_dead = True
-            user_rating = (
-                db_session.query(Rating)
-                .where(Rating.user_id == receiver.id)
-                .one_or_none()
-            )
-            if user_rating.score > 0:
-                db_session.add(
-                    RatingHistory(
-                        user_id=receiver.id,
-                        change_direction=RaitingChangeDirection.MINUS,
-                        score=user_rating.score,
-                        comment="Снижение рейтинга в связи с блокировкой бота.",
-                    )
-                )
-                user_rating.score = 0
-            db_session.commit()
+            await UserServices.handle_user_blocked_bot(db_session, receiver.id)
             deads_count += 1
         except TelegramBadRequest as e:
             print(f"[{receiver.telegram_id}]: {e}")

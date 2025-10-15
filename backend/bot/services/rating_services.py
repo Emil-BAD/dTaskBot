@@ -92,10 +92,12 @@ class RatingService:
                 f"{change_direction} {score} - {comment}\n"
                 f"Рейтинг - {round(user_rating.score, 2)}",
             )
-        except (TelegramForbiddenError, TelegramBadRequest) as e:
-            print(
-                f"Пользователь {user.full_name} ({user.telegram_id}) заблокировал бота или чат не найден!\n{e}"
-            )
+        except TelegramForbiddenError:
+            # Note: We don't call handle_user_blocked_bot here to avoid infinite recursion
+            # since this method is called BY handle_user_blocked_bot
+            print(f"Пользователь {user.full_name} ({user.telegram_id}) заблокировал бота.")
+        except TelegramBadRequest as e:
+            print(f"Ошибка отправки сообщения пользователю {user.full_name} ({user.telegram_id}): {e}")
 
     @staticmethod
     async def complete_job(session: Session, job_id):
@@ -127,10 +129,11 @@ class RatingService:
                     f"Предложение действительно в течении 1 часа",
                     reply_markup=rating_bonus_button(datetime.now()),
                 )
-            except (TelegramForbiddenError, TelegramBadRequest) as e:
-                print(
-                    f"Пользователь {user.full_name} ({user.telegram_id}) заблокировал бота или чат не найден!\n{e}"
-                )
+            except TelegramForbiddenError:
+                from bot.services.user_services import UserServices
+                await UserServices.handle_user_blocked_bot(session, user.id)
+            except TelegramBadRequest as e:
+                print(f"Ошибка отправки сообщения пользователю {user.full_name} ({user.telegram_id}): {e}")
             await self.complete_job(session, job_id)
 
     async def monthly_rating_advance_notification(self, user_id: int, job_id):
@@ -141,10 +144,11 @@ class RatingService:
                     user.telegram_id,
                     f"Сегодня Вы получите сообщение с бонусом. Предложение будет активно в течении 1 часа. Не упусти его!!!",
                 )
-            except (TelegramForbiddenError, TelegramBadRequest) as e:
-                print(
-                    f"Пользователь {user.full_name} ({user.telegram_id}) заблокировал бота или чат не найден!\n{e}"
-                )
+            except TelegramForbiddenError:
+                from bot.services.user_services import UserServices
+                await UserServices.handle_user_blocked_bot(session, user.id)
+            except TelegramBadRequest as e:
+                print(f"Ошибка отправки сообщения пользователю {user.full_name} ({user.telegram_id}): {e}")
             await self.complete_job(session, job_id)
 
     async def monthly_rating_bonus(self):
@@ -191,16 +195,21 @@ class RatingService:
 
     @staticmethod
     async def send_message(user: User, message: str, reply_markup: ReplyKeyboardMarkup = None):
+        from bot.services.user_services import UserServices
         try:
             await loader.bot.send_message(
                 user.telegram_id,
                 message,
                 reply_markup=reply_markup
             )
-        except (TelegramForbiddenError, TelegramBadRequest) as e:
-            print(
-                f"Пользователь {user.full_name} ({user.telegram_id}) заблокировал бота или чат не найден!\n{e}")
-            raise e
+        except TelegramForbiddenError:
+            # Create a session to handle blocked user
+            with SessionLocal() as session:
+                await UserServices.handle_user_blocked_bot(session, user.id)
+            raise
+        except TelegramBadRequest as e:
+            print(f"Ошибка отправки сообщения пользователю {user.full_name} ({user.telegram_id}): {e}")
+            raise
 
 
     async def add_weekly_rating_tasks(self, user_id: int):
@@ -452,10 +461,11 @@ class RatingService:
                     "🎁 За загрузку резюме вы получите 2 балла к рейтингу!",
                     reply_markup=resume_reminder_keyboard()
                 )
-            except (TelegramForbiddenError, TelegramBadRequest) as e:
-                print(
-                    f"Пользователь {user.full_name} ({user.telegram_id}) заблокировал бота или чат не найден!\n{e}"
-                )
+            except TelegramForbiddenError:
+                from bot.services.user_services import UserServices
+                await UserServices.handle_user_blocked_bot(session, user.id)
+            except TelegramBadRequest as e:
+                print(f"Ошибка отправки сообщения пользователю {user.full_name} ({user.telegram_id}): {e}")
             
             await self.complete_job(session, job_id)
 

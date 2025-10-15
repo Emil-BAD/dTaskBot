@@ -1,10 +1,12 @@
 from aiogram.exceptions import TelegramForbiddenError, TelegramBadRequest
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 
-from bot.constants.rating import WORKING_HOURS
+from bot.constants.rating import WORKING_HOURS, USERS_INVOLVEMENT_RATING_DECREASE, USERS_INVOLVEMENT_RATING_DECREASE_COMMENT
 from db.database import SessionLocal
 from datetime import datetime, timedelta
 from db.crud import CommonCRUDOperations
+from db.models import User, RaitingChangeDirection
+from sqlalchemy.orm import Session
 
 from bot.services.utils_services import UtilsServices
 import loader
@@ -70,6 +72,51 @@ class UserServices:
         """Текущая дата"""
         return datetime.now()
 
+    @staticmethod
+    async def handle_user_blocked_bot(session: Session, user_id: int):
+        """
+        Centralized handler for when a user blocks the bot.
+        Sets user as dead, sets rating to 0 with comment, and decreases referrer's rating.
+        
+        :param session: Database session
+        :param user_id: User ID (not telegram_id)
+        """
+        from bot.services.rating_services import RatingService
+        
+        user = session.query(User).filter(User.id == user_id).first()
+        if not user:
+            return
+            
+        user.is_dead = True
+        
+        # Get current rating score to set it to 0
+        rating = user.rating
+        if rating and rating.score > 0:
+            current_score = int(rating.score)
+            # Use RatingService to properly decrease rating to 0 with comment
+            await RatingService.user_rating_change(
+                session=session,
+                users_id=user.id,
+                change_direction=RaitingChangeDirection.MINUS,
+                score=current_score,
+                comment="Пользователь заблокировал бота"
+            )
+        
+        # Handle referrer rating decrease
+        if user.reff_telegram_id:
+            ref_user = session.query(User).filter(User.telegram_id == user.reff_telegram_id).first()
+            if ref_user:
+                await RatingService.user_rating_change(
+                    session=session,
+                    users_id=ref_user.id,
+                    change_direction=RaitingChangeDirection.MINUS,
+                    score=USERS_INVOLVEMENT_RATING_DECREASE,
+                    comment=USERS_INVOLVEMENT_RATING_DECREASE_COMMENT
+                )
+        
+        session.commit()
+        print(f"Пользователь {user.full_name} ({user.telegram_id}) заблокировал бота. Рейтинг обнулен.")
+
     @classmethod
     def get_not_registered_users_message(cls):
         return (
@@ -96,5 +143,10 @@ class UserServices:
                                 ]
                             )
                     )
-                except (TelegramForbiddenError, TelegramBadRequest) as e:
-                    print(f"Пользователь ({x}) заблокировал бота или чат не найден!\n{e}")
+                except TelegramForbiddenError:
+                    # User blocked the bot - find user by telegram_id and handle
+                    user = session.query(User).filter(User.telegram_id == x).first()
+                    if user:
+                        await UserServices.handle_user_blocked_bot(session, user.id)
+                except TelegramBadRequest as e:
+                    print(f"Ошибка отправки сообщения пользователю ({x}): {e}")

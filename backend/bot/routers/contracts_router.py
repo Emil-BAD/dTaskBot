@@ -506,7 +506,6 @@ async def contract_work_evaluate(msg, state: FSMContext, db_session: Session):
     data = await state.get_data()
 
     contract_id = data.get("contract_id")
-    evaluate = data.get("evaluate")
     contract = crud.get_contract_by_id(session=db_session, contract_id=contract_id)
 
     

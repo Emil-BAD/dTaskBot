@@ -11,7 +11,9 @@ from bot.keyboards.resume_keyboards import question_keyboard
 from bot.routers.subscribe_router import publish_search_task_message
 from bot.services.s3_services import S3Services
 from db.crud import CommonCRUDOperations as crud
-from db.models import Contract, ContractStatusType, Resume, Segment, Subscription, SubscriptionType, Task, User, UserSegment, RaitingChangeDirection
+from db.models import (Contract, ContractStatusType, Resume, Segment, Subscription, 
+                       SubscriptionType, Task, User, UserSegment, RaitingChangeDirection,
+                       UserSegmentReasonType, SubscriptionReasonType, SkillLevelType)
 from bot.services.document_parser import DocumentParser
 from bot.services.rating_services import RatingService
 import logging
@@ -24,6 +26,16 @@ class ResumeStates(StatesGroup):
     waiting_for_resume = State()
 
 r = Router(name='resume_router')
+
+
+def _calculate_skill_level(claimed_tasks: int, completed_tasks: int) -> SkillLevelType:
+    """Вычисляет уровень навыка на основе статистики"""
+    if completed_tasks >= 3:
+        return SkillLevelType.IN
+    elif claimed_tasks > 0 and completed_tasks < 3:
+        return SkillLevelType.WILL
+    else:
+        return SkillLevelType.WANT
 
 ALLOWED_TYPES = [
     'application/pdf', 
@@ -207,6 +219,7 @@ async def handle_resume_question_yes(callback: types.CallbackQuery, state : FSMC
         budget_from = None,
         budget_to = None,
         type = SubscriptionType.OR,
+        reason_added=SubscriptionReasonType.USER_RESUME,
         segments_processed=True,
         fromme=True
     )
@@ -248,11 +261,15 @@ async def handle_resume_question_yes(callback: types.CallbackQuery, state : FSMC
                 Task.description.ilike(f'%{segment.name}%')
             ).scalar() or 0
 
+            skill_level = _calculate_skill_level(claimed, completed)
+
             new_user_segment = UserSegment(
                 user_id=user.id,
                 segment_id=segment.id,
                 claimed_tasks=claimed,
                 completed_tasks=completed,
+                skill_level=skill_level,
+                reason_added=UserSegmentReasonType.USER_RESUME,
                 fromme=True
             )
             db_session.add(new_user_segment)

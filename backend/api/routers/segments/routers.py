@@ -45,17 +45,17 @@ async def get_freelancer_type(freelancer_type: FreelancerTypes, segment: str, to
             .join(Segment, UserSegment.segment_id == Segment.id) \
             .filter(Segment.name == segment)
 
+        from db.models import SkillLevelType
+        
         if freelancer_type == FreelancerTypes.WANT:
             return [{"segment": i[0], "user": i[1]} for i in query.filter(
-                UserSegment.completed_tasks == 0,
-                UserSegment.claimed_tasks == 0).all()]
+                UserSegment.skill_level == SkillLevelType.WANT).all()]
         elif freelancer_type == FreelancerTypes.WILL:
             return [{"segment": i[0], "user": i[1]} for i in query.filter(
-                UserSegment.completed_tasks < 3,
-                UserSegment.claimed_tasks > 0).all()]
+                UserSegment.skill_level == SkillLevelType.WILL).all()]
         elif freelancer_type == FreelancerTypes.IN:
             return [{"segment": i[0], "user": i[1]} for i in query.filter(
-                UserSegment.completed_tasks >= 3).all()]
+                UserSegment.skill_level == SkillLevelType.IN).all()]
 
 
 @router.get("/freelancer_type_segments/{segment}")
@@ -68,41 +68,23 @@ async def get_freelancer_type_segments(
         if not segment_obj:
             return []
 
-        subquery = session.query(
-            UserSegment.user_id,
-            func.max(UserSegment.completed_tasks).label('max_completed'),
-            func.max(UserSegment.claimed_tasks).label('max_claimed')
-        ).filter(
-            UserSegment.segment_id == segment_obj.id
-        ).group_by(
-            UserSegment.user_id
-        ).subquery()
-
-        query = session.query(UserSegment, User, Segment, Rating).distinct(User.id) \
+        from db.models import SkillLevelType
+        
+        query = session.query(UserSegment, User, Segment, Rating) \
             .join(User, UserSegment.user_id == User.id) \
             .join(Segment, UserSegment.segment_id == Segment.id) \
             .outerjoin(Rating, User.id == Rating.user_id) \
-            .join(
-                subquery,
-                and_(
-                    UserSegment.user_id == subquery.c.user_id,
-                    UserSegment.completed_tasks == subquery.c.max_completed,
-                    UserSegment.claimed_tasks == subquery.c.max_claimed
-                )
-            ) \
-            .filter(Segment.name == segment)
+            .filter(
+                Segment.name == segment,
+                UserSegment.segment_id == segment_obj.id
+            )
 
         if freelancer_type == FreelancerTypes.WANT:
-            users = query.filter(
-                subquery.c.max_completed == 0,
-                subquery.c.max_claimed == 0).all()
+            users = query.filter(UserSegment.skill_level == SkillLevelType.WANT).all()
         elif freelancer_type == FreelancerTypes.WILL:
-            users = query.filter(
-                subquery.c.max_completed < 3,
-                subquery.c.max_claimed > 0).all()
+            users = query.filter(UserSegment.skill_level == SkillLevelType.WILL).all()
         elif freelancer_type == FreelancerTypes.IN:
-            users = query.filter(
-                subquery.c.max_completed >= 3).all()
+            users = query.filter(UserSegment.skill_level == SkillLevelType.IN).all()
 
         return [{
             "segment": {

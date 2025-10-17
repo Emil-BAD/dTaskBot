@@ -176,6 +176,38 @@ class TokenStatus(enum.StrEnum):
     DISABLED = "DISABLED"
 
 
+class SkillLevelType(enum.StrEnum):
+    """
+    ENUM с уровнями навыков пользователя в сегменте
+    """
+
+    WANT = "WANT"  # Хочет (0 claimed, 0 completed)
+    WILL = "WILL"  # Будет (>0 claimed, <3 completed)
+    IN = "IN"      # В теме (>=3 completed)
+
+
+class UserSegmentReasonType(enum.StrEnum):
+    """
+    ENUM с причинами добавления сегмента пользователю
+    """
+
+    USER_SKILLS = "USER_SKILLS"                      # Из навыков пользователя
+    USER_BIO_DESCRIPTIONS = "USER_BIO_DESCRIPTIONS"  # Из описания профиля
+    USER_SUBSCRIBED = "USER_SUBSCRIBED"              # Из подписок пользователя
+    USER_RESUME = "USER_RESUME"                      # Из резюме пользователя
+    TASK_OFFER = "TASK_OFFER"                        # Из отклика на задачу
+
+
+class SubscriptionReasonType(enum.StrEnum):
+    """
+    ENUM с причинами создания подписки
+    """
+
+    USER_SUBSCRIBED = "USER_SUBSCRIBED"  # Пользователь создал вручную
+    USER_RESUME = "USER_RESUME"          # Создана из резюме
+    TASK_OFFER = "TASK_OFFER"            # Создана из отклика на задачу
+
+
 class MutableList(Mutable, list):
     """
     Кастомная модель, делающая массив изменяемым (mutable)
@@ -387,6 +419,7 @@ class Subscription(Base):
     budget_to = Column(Integer, nullable=True)
     status = Column(Enum(SubscriptionStatusType), default=SubscriptionStatusType.SEND)
     type = Column(Enum(SubscriptionType))
+    reason_added = Column(Enum(SubscriptionReasonType), nullable=True)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)
     segments_processed = Column(Boolean, default=False)
@@ -782,6 +815,8 @@ class UserSegment(Base):
     segment = relationship("Segment", backref="users", foreign_keys=[segment_id])
     claimed_tasks = Column(Integer, default=0)
     completed_tasks = Column(Integer, default=0)
+    skill_level = Column(Enum(SkillLevelType), nullable=True)
+    reason_added = Column(Enum(UserSegmentReasonType), nullable=True)
     fromme = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime, default=datetime.now)
     updated_at = Column(DateTime, onupdate=datetime.now)

@@ -5,7 +5,7 @@ import loader
 from bot.states.subscription_states import SubscriptionState
 from bot.keyboards.subscription_keyboards import *
 
-from db.models import Subscription, SubscriptionType, SubscriptionStatusType
+from db.models import Subscription, SubscriptionType, SubscriptionStatusType, SubscriptionReasonType
 
 import aio_pika
 
@@ -187,6 +187,7 @@ async def get_subscription_type(cb, state, db_session, user):
     subscription = Subscription(
         user_id=user.id,
         type=SubscriptionType[cb.data],
+        reason_added=SubscriptionReasonType.USER_SUBSCRIBED,
         **data
     )
     # добавление в базу и коммит

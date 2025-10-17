@@ -11,7 +11,8 @@ from sqlalchemy import func
 from db.database import SessionLocal
 from db.models import (
     Contract, User, ContractStatusType, RoleType,
-    UserSegment, Subscription, SubscriptionStatusType, Task, Segment
+    UserSegment, Subscription, SubscriptionStatusType, Task, Segment,
+    SkillLevelType, UserSegmentReasonType
 )
 from bot.services.scheduler.scheduler_services import SchedulerServices
 import loader
@@ -78,14 +79,15 @@ class SegmentService:
             ).yield_per(100)
 
             for user in users:
-                current_segment_ids = self._extract_user_segments(session, user, segment_name_to_id)
+                # Get segments with their sources
+                segment_sources = self._extract_user_segments_with_sources(session, user, segment_name_to_id)
 
                 existing_segments = session.query(UserSegment).filter(
                     UserSegment.user_id == user.id
                 ).all()
                 existing_map = {us.segment_id: us for us in existing_segments}
 
-                self._sync_user_segments(session, user.id, current_segment_ids, existing_map)
+                self._sync_user_segments(session, user.id, segment_sources, existing_map)
 
             session.commit()
             logger.info("User segments sync finished")
@@ -158,6 +160,64 @@ class SegmentService:
             return {segment_name_to_id[s] for s in segments if s in segment_name_to_id}
         return segments
 
+    def _extract_user_segments_with_sources(self, session, user: User, segment_name_to_id: Dict[str, int]) -> Dict[int, UserSegmentReasonType]:
+        """Вытаскивает сегменты пользователя с указанием источника
+        
+        Returns:
+            Dict mapping segment_id -> reason (priority: TASK_OFFER > USER_RESUME > USER_SUBSCRIBED > USER_BIO > USER_SKILLS)
+        """
+        segment_sources = {}  # segment_id -> reason (with priority)
+        
+        # Helper to add with priority (higher value = higher priority)
+        reason_priority = {
+            UserSegmentReasonType.USER_SKILLS: 1,
+            UserSegmentReasonType.USER_BIO_DESCRIPTIONS: 2,
+            UserSegmentReasonType.USER_SUBSCRIBED: 3,
+            UserSegmentReasonType.USER_RESUME: 4,
+            UserSegmentReasonType.TASK_OFFER: 5,
+        }
+        
+        def add_segment(segment_name: str, reason: UserSegmentReasonType):
+            if segment_name in segment_name_to_id:
+                seg_id = segment_name_to_id[segment_name]
+                if seg_id not in segment_sources or reason_priority[reason] > reason_priority.get(segment_sources[seg_id], reason):
+                    segment_sources[seg_id] = reason
+
+        # skills
+        if user.skills:
+            for skill in user.skills:
+                if skill:
+                    add_segment(skill.strip().lower(), UserSegmentReasonType.USER_SKILLS)
+
+        # bio
+        if user.bio:
+            for match in re.finditer(self.SEARCH_REGEX, user.bio):
+                add_segment(match.group().lower(), UserSegmentReasonType.USER_BIO_DESCRIPTIONS)
+
+        # subscriptions
+        subscriptions = session.query(Subscription).filter(
+            Subscription.user_id == user.id,
+            Subscription.status == SubscriptionStatusType.SEND,
+        ).all()
+        for sub in subscriptions:
+            if sub.tags:
+                reason = UserSegmentReasonType.USER_RESUME if sub.fromme else UserSegmentReasonType.USER_SUBSCRIBED
+                for tag in sub.tags:
+                    add_segment(tag.lower(), reason)
+
+        # contracts (task offers)
+        contracts = session.query(Contract).filter(Contract.freelancer_id == user.id).yield_per(100)
+        for contract in contracts:
+            if contract.task:
+                if contract.task.description:
+                    for match in re.finditer(self.SEARCH_REGEX, contract.task.description):
+                        add_segment(match.group().lower(), UserSegmentReasonType.TASK_OFFER)
+                if contract.task.tags:
+                    for tag in contract.task.tags:
+                        add_segment(tag.lower(), UserSegmentReasonType.TASK_OFFER)
+
+        return segment_sources
+
     def _compare_and_store_segments(self, session, overall_segments: Dict[str, int]):
         """Добавляет новые сегменты в БД"""
         existing = {seg.name.lower() for seg in session.query(Segment).all()}
@@ -186,9 +246,10 @@ class SegmentService:
                 asyncio.get_running_loop()
             )
 
-    def _sync_user_segments(self, session, user_id: int, new_ids: Set[int], existing_map: Dict[int, UserSegment]):
+    def _sync_user_segments(self, session, user_id: int, segment_sources: Dict[int, UserSegmentReasonType], existing_map: Dict[int, UserSegment]):
         """Синхронизирует сегменты пользователя"""
         old_ids = set(existing_map.keys())
+        new_ids = set(segment_sources.keys())
 
         # удалить лишние
         for seg_id in old_ids - new_ids:
@@ -197,11 +258,16 @@ class SegmentService:
         # добавить новые
         for seg_id in new_ids - old_ids:
             claimed, completed = self._calc_segment_stats(session, user_id, seg_id)
+            skill_level = self._calculate_skill_level(claimed, completed)
+            reason_added = segment_sources[seg_id]
+            
             session.add(UserSegment(
                 user_id=user_id,
                 segment_id=seg_id,
                 claimed_tasks=claimed,
                 completed_tasks=completed,
+                skill_level=skill_level,
+                reason_added=reason_added,
                 fromme=False,
                 created_at=datetime.now(self.moscow_tz),
                 updated_at=datetime.now(self.moscow_tz),
@@ -211,10 +277,20 @@ class SegmentService:
         for seg_id in old_ids & new_ids:
             user_segment = existing_map[seg_id]
             claimed, completed = self._calc_segment_stats(session, user_id, seg_id)
-            if user_segment.claimed_tasks != claimed or user_segment.completed_tasks != completed:
+            skill_level = self._calculate_skill_level(claimed, completed)
+            
+            # Update if stats or skill_level changed
+            if (user_segment.claimed_tasks != claimed or 
+                user_segment.completed_tasks != completed or
+                user_segment.skill_level != skill_level):
                 user_segment.claimed_tasks = claimed
                 user_segment.completed_tasks = completed
+                user_segment.skill_level = skill_level
                 user_segment.updated_at = datetime.now(self.moscow_tz)
+            
+            # Update reason if not set
+            if user_segment.reason_added is None:
+                user_segment.reason_added = segment_sources[seg_id]
 
     def _calc_segment_stats(self, session, user_id: int, seg_id: int):
         """Считает статистику по сегменту"""
@@ -234,6 +310,20 @@ class SegmentService:
         ).scalar() or 0
 
         return claimed, completed
+
+    def _calculate_skill_level(self, claimed_tasks: int, completed_tasks: int) -> SkillLevelType:
+        """Вычисляет уровень навыка на основе статистики
+        
+        WANT: 0 claimed, 0 completed (хочет попробовать)
+        WILL: >0 claimed, <3 completed (в процессе)
+        IN: >=3 completed (в теме)
+        """
+        if completed_tasks >= 3:
+            return SkillLevelType.IN
+        elif claimed_tasks > 0 and completed_tasks < 3:
+            return SkillLevelType.WILL
+        else:
+            return SkillLevelType.WANT
 
     async def _notify_admins(self, segments: Set[str]):
         for admin in loader.ADMINS:

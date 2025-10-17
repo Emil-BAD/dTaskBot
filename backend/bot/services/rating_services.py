@@ -434,10 +434,18 @@ class RatingService:
         :param job_id: ID задачи в планировщике
         """
         from bot.keyboards.resume_keyboards import resume_reminder_keyboard
+        from db.models import RoleType
         
         with SessionLocal() as session:
             user = session.query(User).where(User.id == user_id).one_or_none()
             if not user:
+                await self.complete_job(session, job_id)
+                return
+            
+            # Проверяем, является ли пользователь фрилансером
+            if RoleType.FREELANCER not in user.roles:
+                # Отменяем напоминания для не-фрилансеров
+                await self.remove_resume_reminder_tasks(user_id)
                 await self.complete_job(session, job_id)
                 return
             

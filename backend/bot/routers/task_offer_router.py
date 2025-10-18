@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import re
 from datetime import datetime, timedelta
 from html import escape
 from typing import Optional
@@ -24,15 +25,175 @@ from db.crud import CommonCRUDOperations as crud
 from db.models import (Contract, ContractStatusType, CountryType,
                        JuridicalType, Message, MessageContextType,
                        MessageSourceType, MessageType, OfferStatusType,
-                       PaymentType, RoleType, Task, TaskStatusType, User)
+                       PaymentType, RoleType, Task, TaskStatusType, User,
+                       Segment, UserSegment, Subscription, SubscriptionType,
+                       SubscriptionStatusType, UserSegmentReasonType,
+                       SubscriptionReasonType, SkillLevelType)
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from bot.services.auto_archiving import unarchive_task
 
 
 user_services = service_manager.get_user_services()
 deadline_services = service_manager.get_deadline_services()
 utils_services = service_manager.get_utils_service()
+segment_services = service_manager.segment_services
 r = Router()
+
+SEARCH_REGEX = r"[a-zA-Z\.\-\#\+]+"
+
+
+def _calculate_skill_level(claimed_tasks: int, completed_tasks: int) -> SkillLevelType:
+    """Вычисляет уровень навыка на основе статистики"""
+    if completed_tasks >= 3:
+        return SkillLevelType.IN
+    elif claimed_tasks > 0 and completed_tasks < 3:
+        return SkillLevelType.WILL
+    else:
+        return SkillLevelType.WANT
+
+
+def process_offer_segments_and_subscription(db_session: Session, user: User, task: Task):
+    """Обрабатывает сегменты и подписку при создании отклика на задачу
+    
+    Args:
+        db_session: Сессия базы данных
+        user: Пользователь, который сделал отклик
+        task: Задача, на которую был сделан отклик
+    """
+    try:
+        # Extract segments from task
+        segment_names = set()
+        
+        # From task tags
+        if task.tags:
+            segment_names.update(tag.lower() for tag in task.tags if tag)
+        
+        # From task description
+        if task.description:
+            segment_names.update(
+                match.group().lower() 
+                for match in re.finditer(SEARCH_REGEX, task.description)
+            )
+        
+        if not segment_names:
+            return
+        
+        # Get or create segments
+        existing_segments = db_session.query(Segment).filter(
+            func.lower(Segment.name).in_(segment_names)
+        ).all()
+        
+        existing_segment_names = {seg.name.lower() for seg in existing_segments}
+        segment_name_to_id = {seg.name.lower(): seg.id for seg in existing_segments}
+        
+        # Create missing segments
+        missing_segments = segment_names - existing_segment_names
+        if missing_segments:
+            new_segments = [Segment(name=name) for name in missing_segments]
+            db_session.add_all(new_segments)
+            db_session.flush()  # Get IDs for new segments
+            
+            for seg in new_segments:
+                segment_name_to_id[seg.name.lower()] = seg.id
+        
+        # Process user segments
+        existing_user_segments = db_session.query(UserSegment).filter(
+            UserSegment.user_id == user.id
+        ).all()
+        existing_user_segment_ids = {us.segment_id for us in existing_user_segments}
+        
+        for seg_name, seg_id in segment_name_to_id.items():
+            if seg_id not in existing_user_segment_ids:
+                # Calculate stats for this segment
+                claimed = db_session.query(func.count(Contract.id)).join(Task).filter(
+                    Contract.freelancer_id == user.id,
+                    Task.description.ilike(f'%{seg_name}%')
+                ).scalar() or 0
+                
+                completed = db_session.query(func.count(Contract.id)).join(Task).filter(
+                    Contract.freelancer_id == user.id,
+                    Contract.status == ContractStatusType.COMPLETED,
+                    Task.description.ilike(f'%{seg_name}%')
+                ).scalar() or 0
+                
+                skill_level = _calculate_skill_level(claimed, completed)
+                
+                new_user_segment = UserSegment(
+                    user_id=user.id,
+                    segment_id=seg_id,
+                    claimed_tasks=claimed,
+                    completed_tasks=completed,
+                    skill_level=skill_level,
+                    reason_added=UserSegmentReasonType.TASK_OFFER,
+                    fromme=False
+                )
+                db_session.add(new_user_segment)
+        
+        # Create subscription if it doesn't exist
+        tags_list = list(segment_names)
+        
+        # Check if similar subscription already exists
+        existing_subscription = db_session.query(Subscription).filter(
+            Subscription.user_id == user.id,
+            Subscription.tags.contains(tags_list),
+            Subscription.type == SubscriptionType.OR
+        ).first()
+        
+        if not existing_subscription:
+            # Check if any subscription with overlapping tags exists
+            all_user_subscriptions = db_session.query(Subscription).filter(
+                Subscription.user_id == user.id,
+                Subscription.status == SubscriptionStatusType.SEND
+            ).all()
+            
+            # Only create if there's no subscription with all these tags
+            has_all_tags = False
+            for sub in all_user_subscriptions:
+                if sub.tags and set(tags_list).issubset(set(tag.lower() for tag in sub.tags)):
+                    has_all_tags = True
+                    break
+            
+            if not has_all_tags:
+                new_subscription = Subscription(
+                    user_id=user.id,
+                    tags=tags_list,
+                    budget_from=None,
+                    budget_to=None,
+                    type=SubscriptionType.OR,
+                    status=SubscriptionStatusType.SEND,
+                    reason_added=SubscriptionReasonType.TASK_OFFER,
+                    fromme=False,
+                    segments_processed=True
+                )
+                db_session.add(new_subscription)
+                db_session.flush()
+                
+                # Publish to search tasks queue
+                import aio_pika
+                asyncio.create_task(_publish_subscription_async(new_subscription.id))
+        
+        db_session.commit()
+        logger.info(f"Processed segments and subscription for user {user.id} from task {task.id}")
+        
+    except Exception as e:
+        logger.error(f"Error processing offer segments: {e}", exc_info=True)
+        db_session.rollback()
+
+
+async def _publish_subscription_async(subscription_id: int):
+    """Публикует сообщение о новой подписке в очередь"""
+    try:
+        connection = await aio_pika.connect_robust(host=loader.RABBIT_HOST, port=5672, timeout=10)
+        async with connection:
+            routing_key = 'search_tasks'
+            channel = await connection.channel()
+            await channel.default_exchange.publish(
+                aio_pika.Message(body=str(subscription_id).encode()),
+                routing_key=routing_key
+            )
+    except Exception as e:
+        logger.error(f"Failed to publish subscription message: {e}")
 
 @r.callback_query(F.data.startswith('make_offer'))
 async def make_offer_handler(cb, state, db_session, user):
@@ -103,6 +264,9 @@ async def get_deadline(msg: types.Message, state, db_session, user):
 
         data = await state.get_data()
         offer = crud.create_offer(db_session, author_id=user.id, **data)
+
+        # Process segments and subscription from this offer
+        process_offer_segments_and_subscription(db_session, user, offer.task)
 
         # проверяем на автоприем откликов
         if offer.task.all_auto_responses:
@@ -189,6 +353,9 @@ async def make_offer_lite_handler(cb, state, db_session, user):
 
         data = await state.get_data()
         offer = crud.create_offer(db_session, author_id=user.id, **data)
+
+        # Process segments and subscription from this offer
+        process_offer_segments_and_subscription(db_session, user, offer.task)
 
         pfp = await bot.get_user_profile_photos(user_id=user.telegram_id, limit=1)
 

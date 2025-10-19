@@ -13,7 +13,7 @@ from bot.services.s3_services import S3Services
 from db.crud import CommonCRUDOperations as crud
 from db.models import (Contract, ContractStatusType, Resume, Segment, Subscription, 
                        SubscriptionType, Task, User, UserSegment, RaitingChangeDirection,
-                       UserSegmentReasonType, SubscriptionReasonType, SkillLevelType)
+                       UserSegmentReasonType, SubscriptionReasonType, SkillLevelType, RatingHistory)
 from bot.services.document_parser import DocumentParser
 from bot.services.rating_services import RatingService
 import logging
@@ -135,18 +135,27 @@ async def handle_resume_upload(
 
         # Проверяем, загружено ли резюме в течение часа после регистрации
         reward_given = False
+        RESUME_REWARD_COMMENT = "Загрузка резюме в течение часа после регистрации"
+        
         if user.registered_at:
             time_since_registration = datetime.now() - user.registered_at
             if time_since_registration <= timedelta(hours=1):
-                # Награждаем пользователя 2 баллами
-                await RatingService.user_rating_change(
-                    session=db_session,
-                    users_id=user.id,
-                    change_direction=RaitingChangeDirection.PLUS,
-                    score=2,
-                    comment="Загрузка резюме в течение часа после регистрации",
-                )
-                reward_given = True
+                # Проверяем, не был ли уже выдан бонус за загрузку резюме
+                existing_reward = db_session.query(RatingHistory).filter(
+                    RatingHistory.user_id == user.id,
+                    RatingHistory.comment == RESUME_REWARD_COMMENT
+                ).first()
+                
+                if not existing_reward:
+                    # Награждаем пользователя 2 баллами только если раньше не награждали
+                    await RatingService.user_rating_change(
+                        session=db_session,
+                        users_id=user.id,
+                        change_direction=RaitingChangeDirection.PLUS,
+                        score=2,
+                        comment=RESUME_REWARD_COMMENT,
+                    )
+                    reward_given = True
         
         # Отменяем все напоминания о резюме
         await service_manager.rating_services.remove_resume_reminder_tasks(user.id)

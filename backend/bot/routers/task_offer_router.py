@@ -4,8 +4,11 @@ import re
 from datetime import datetime, timedelta
 from html import escape
 from typing import Optional
- 
+
+import aio_pika
 import loader
+
+logger = logging.getLogger(__name__)
 
 from aiogram import Router, F, types, Bot, filters
 from aiogram.fsm.context import FSMContext
@@ -170,7 +173,6 @@ def process_offer_segments_and_subscription(db_session: Session, user: User, tas
                 db_session.flush()
                 
                 # Publish to search tasks queue
-                import aio_pika
                 asyncio.create_task(_publish_subscription_async(new_subscription.id))
         
         db_session.commit()

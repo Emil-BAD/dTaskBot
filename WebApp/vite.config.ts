@@ -4,10 +4,14 @@ import react from '@vitejs/plugin-react'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
-  base: '/webapp/',
   server: {
-    allowedHosts: ['social-stirred-polliwog.ngrok-free.app'],
-    host: true,
-    port: 5173
+    host: '0.0.0.0',
+    port: 5173,
+    allowedHosts: [
+      'localhost',
+      'elusively-glorious-stonefish.cloudpub.ru',
+    ],
+    cors: true,
+    strictPort: true
   },
 })
